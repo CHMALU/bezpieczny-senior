@@ -1,0 +1,233 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { EV } from '../../shared/bus.js';
+import { SCAM_SMS } from '../../shared/data.js';
+import {
+  STEPS, STEP_LABELS, initialState, stateForStep, stepOf, nextStep, prevStep, reduce, eventsForTransition, makeEvent,
+} from '../../shared/scenario.js';
+
+const SCAM_THREAD = '#/thread/scam-inpost';
+
+// --- Testy z planu ---
+
+test('stateForStep zgodny z tabelą i stepOf odwraca', () => {
+  for (const s of STEPS) assert.equal(stepOf(stateForStep(s)), s);
+  assert.deepEqual(stateForStep('sms'), { ...initialState(), route: '#/home', sms: 'unread', banner: true });
+});
+
+test('kolejność kroków', () => {
+  assert.equal(nextStep('launcher'), 'home'); assert.equal(nextStep('reported'), null); assert.equal(prevStep('launcher'), null);
+});
+
+test('drugi SMS nie przychodzi', () => {
+  const once = reduce(stateForStep('home'), { type: 'receiveSms' });
+  assert.deepEqual(reduce(once, { type: 'receiveSms' }), once);
+});
+
+test('usunięta wiadomość nie otwiera się ponownie', () => {
+  const s = reduce(stateForStep('reported'), { type: 'open', route: '#/thread/scam-inpost' });
+  assert.equal(s.route, '#/inbox');
+});
+
+test('połączenie z blokady wraca do rozmowy', () => {
+  const s = reduce(reduce(stateForStep('blocked'), { type: 'call' }), { type: 'hangUp' });
+  assert.equal(s.route, '#/thread/scam-inpost'); assert.equal(s.finished, true);
+});
+
+test('zdarzenia przejść', () => {
+  assert.deepEqual(eventsForTransition(stateForStep('launcher'), stateForStep('call')), [EV.SMS_SUSPICIOUS, EV.CALL_STARTED]);
+  assert.deepEqual(eventsForTransition(stateForStep('call'), stateForStep('reported')), [EV.SMS_REPORTED]);
+});
+
+test('zdarzenie nie niesie treści SMS-a ani numeru', () => {
+  const json = JSON.stringify(makeEvent(EV.SMS_SUSPICIOUS));
+  for (const bad of [SCAM_SMS.text, SCAM_SMS.link, '7700']) assert.ok(!json.includes(bad));
+  assert.equal(JSON.parse(json).openedLink, false);
+});
+
+// --- Kroki ---
+
+test('stan początkowy: pulpit, bez SMS-a', () => {
+  assert.deepEqual(initialState(),
+    { route: '#/launcher', sms: 'none', banner: false, toast: null, finished: false, returnTo: null });
+});
+
+test('tabela kroków: wszystkie pola', () => {
+  const base = initialState();
+  const table = {
+    launcher: base,
+    home: { ...base, route: '#/home' },
+    sms: { ...base, route: '#/home', sms: 'unread', banner: true },
+    inbox: { ...base, route: '#/inbox', sms: 'unread' },
+    thread: { ...base, route: SCAM_THREAD, sms: 'read' },
+    blocked: { ...base, route: '#/blocked', sms: 'read', returnTo: SCAM_THREAD },
+    call: { ...base, route: '#/call', sms: 'read', returnTo: SCAM_THREAD },
+    reported: { ...base, route: '#/inbox', sms: 'deleted', toast: 'reported', finished: true },
+  };
+  assert.deepEqual(Object.keys(table), STEPS);
+  for (const step of STEPS) assert.deepEqual(stateForStep(step), table[step], step);
+  assert.deepEqual(Object.keys(STEP_LABELS), STEPS);
+});
+
+test('stateForStep daje za każdym razem nowy obiekt i odrzuca nieznany krok', () => {
+  const first = stateForStep('call');
+  first.route = '#/home';
+  assert.equal(stateForStep('call').route, '#/call');
+  assert.throws(() => stateForStep('helper'), RangeError);
+});
+
+test('nextStep i prevStep na całej ścieżce', () => {
+  STEPS.forEach((step, i) => {
+    assert.equal(nextStep(step), STEPS[i + 1] ?? null, step);
+    assert.equal(prevStep(step), STEPS[i - 1] ?? null, step);
+  });
+  for (const odd of ['helper', null, undefined]) {
+    assert.equal(nextStep(odd), null);
+    assert.equal(prevStep(odd), null);
+  }
+});
+
+test('stepOf rozpoznaje krok po trasie i stanie SMS-a, poza tabelą daje null', () => {
+  const afterHangUp = { ...stateForStep('thread'), finished: true };
+  const toastGone = { ...stateForStep('reported'), toast: null };
+  const smsNotYetOpened = { ...stateForStep('sms'), banner: false };
+  assert.equal(stepOf(afterHangUp), 'thread');
+  assert.equal(stepOf(toastGone), 'reported');
+  assert.equal(stepOf(smsNotYetOpened), 'sms');
+  assert.equal(stepOf({ ...initialState(), route: '#/helper' }), null);
+  assert.equal(stepOf({ ...stateForStep('inbox'), route: '#/thread/anna' }), null);
+  assert.equal(stepOf({ ...initialState(), route: '#/home', sms: 'read' }), null);
+  assert.equal(stepOf(reduce(stateForStep('home'), { type: 'call' })), null);
+});
+
+// --- Reduktor ---
+
+test('akcje prowadzą przez stany z tabeli', () => {
+  const path = [
+    [{ type: 'open', route: '#/home' }, stateForStep('home')],
+    [{ type: 'receiveSms' }, stateForStep('sms')],
+    [{ type: 'open', route: '#/inbox' }, stateForStep('inbox')],
+    [{ type: 'openThread', id: 'scam-inpost' }, stateForStep('thread')],
+    [{ type: 'tapLink' }, stateForStep('blocked')],
+    [{ type: 'call' }, stateForStep('call')],
+    [{ type: 'hangUp' }, { ...stateForStep('thread'), finished: true, returnTo: SCAM_THREAD }],
+    [{ type: 'deleteAndReport' }, { ...stateForStep('reported'), returnTo: SCAM_THREAD }],
+    [{ type: 'dismissToast' }, { ...stateForStep('reported'), returnTo: SCAM_THREAD, toast: null }],
+    [{ type: 'reset' }, initialState()],
+  ];
+  let state = initialState();
+  for (const [action, expected] of path) {
+    state = reduce(state, action);
+    assert.deepEqual(state, expected, action.type);
+  }
+});
+
+test('dotknięcie banera otwiera rozmowę oszustwa jako przeczytaną', () => {
+  assert.deepEqual(reduce(stateForStep('sms'), { type: 'openThread', id: 'scam-inpost' }), stateForStep('thread'));
+});
+
+test('zwykła rozmowa nie zmienia SMS-a ani banera', () => {
+  const s = reduce(stateForStep('sms'), { type: 'openThread', id: 'anna' });
+  assert.deepEqual(s, { ...stateForStep('sms'), route: '#/thread/anna' });
+});
+
+test('baner chowa się tylko przy wejściu do rozmowy oszustwa lub listy', () => {
+  const sms = stateForStep('sms');
+  assert.equal(reduce(sms, { type: 'open', route: '#/helper' }).banner, true);
+  assert.equal(reduce(sms, { type: 'open', route: '#/thread/anna' }).banner, true);
+  assert.equal(reduce(sms, { type: 'open', route: '#/inbox' }).banner, false);
+  assert.equal(reduce(sms, { type: 'open', route: SCAM_THREAD }).banner, false);
+  assert.equal(reduce(sms, { type: 'open', route: '#/helper' }).route, '#/helper');
+});
+
+test('usunięta wiadomość nie otwiera się też przez openThread', () => {
+  const s = reduce(stateForStep('reported'), { type: 'openThread', id: 'scam-inpost' });
+  assert.equal(s.route, '#/inbox');
+  assert.equal(s.sms, 'deleted');
+});
+
+test('drugi SMS nie przychodzi także po przeczytaniu i usunięciu', () => {
+  for (const step of ['sms', 'inbox', 'thread', 'reported']) {
+    assert.deepEqual(reduce(stateForStep(step), { type: 'receiveSms' }), stateForStep(step), step);
+  }
+});
+
+test('link w rozmowie prowadzi do blokady z powrotem do rozmowy', () => {
+  assert.deepEqual(reduce(stateForStep('thread'), { type: 'tapLink' }), stateForStep('blocked'));
+});
+
+test('połączenie wraca tam, skąd dzwoniono', () => {
+  const fromHome = reduce(stateForStep('home'), { type: 'call' });
+  assert.equal(fromHome.route, '#/call');
+  assert.equal(fromHome.returnTo, '#/home');
+  const back = reduce(fromHome, { type: 'hangUp' });
+  assert.equal(back.route, '#/home');
+  assert.equal(back.finished, false, 'bez SMS-a scenariusz się nie kończy');
+
+  const fromThread = reduce(stateForStep('thread'), { type: 'call' });
+  assert.equal(fromThread.returnTo, SCAM_THREAD);
+  assert.equal(reduce(fromThread, { type: 'hangUp' }).route, SCAM_THREAD);
+
+  const afterReport = reduce(reduce(stateForStep('reported'), { type: 'call' }), { type: 'hangUp' });
+  assert.equal(afterReport.route, '#/inbox');
+  assert.equal(afterReport.finished, true);
+});
+
+test('powtórne „Zadzwoń” i „Rozłącz” poza połączeniem nic nie zmieniają', () => {
+  const call = stateForStep('call');
+  assert.deepEqual(reduce(call, { type: 'call' }), call);
+  const thread = stateForStep('thread');
+  assert.deepEqual(reduce(thread, { type: 'hangUp' }), thread);
+});
+
+test('usuń i zgłoś: lista z komunikatem, scenariusz skończony', () => {
+  assert.deepEqual(reduce(stateForStep('thread'), { type: 'deleteAndReport' }), stateForStep('reported'));
+  assert.equal(reduce(stateForStep('sms'), { type: 'deleteAndReport' }).banner, false, 'baner usuniętej wiadomości znika');
+  assert.equal(reduce(stateForStep('reported'), { type: 'dismissToast' }).toast, null);
+});
+
+test('reset wraca do stanu początkowego, nieznana akcja nic nie zmienia', () => {
+  for (const step of STEPS) assert.deepEqual(reduce(stateForStep(step), { type: 'reset' }), initialState(), step);
+  assert.deepEqual(reduce(stateForStep('call'), { type: 'nope' }), stateForStep('call'));
+});
+
+test('reduktor zwraca nowy obiekt i nie zmienia stanu wejściowego', () => {
+  const actions = [
+    { type: 'open', route: '#/inbox' }, { type: 'open', route: SCAM_THREAD }, { type: 'receiveSms' },
+    { type: 'openThread', id: 'scam-inpost' }, { type: 'openThread', id: 'anna' }, { type: 'tapLink' },
+    { type: 'call' }, { type: 'hangUp' }, { type: 'deleteAndReport' }, { type: 'dismissToast' }, { type: 'reset' },
+    { type: 'nope' },
+  ];
+  for (const step of STEPS) {
+    for (const action of actions) {
+      const state = Object.freeze(stateForStep(step));
+      assert.notEqual(reduce(state, action), state, `${step} + ${action.type}`);
+    }
+  }
+});
+
+// --- Zdarzenia ---
+
+test('zdarzenia kolejnych kroków', () => {
+  const expected = {
+    home: [], sms: [EV.SMS_SUSPICIOUS], inbox: [], thread: [], blocked: [EV.LINK_BLOCKED],
+    call: [EV.CALL_STARTED], reported: [EV.SMS_REPORTED],
+  };
+  for (const [step, events] of Object.entries(expected)) {
+    assert.deepEqual(eventsForTransition(stateForStep(prevStep(step)), stateForStep(step)), events, step);
+  }
+});
+
+test('bez zmiany kroku i przy resecie nie ma zdarzeń', () => {
+  for (const step of STEPS) assert.deepEqual(eventsForTransition(stateForStep(step), stateForStep(step)), [], step);
+  assert.deepEqual(eventsForTransition(stateForStep('reported'), initialState()), []);
+});
+
+test('makeEvent: typ, rodzaj oszustwa, czas ISO i dodatkowe pola', () => {
+  const event = makeEvent(EV.CALL_STARTED, { afterScam: true });
+  assert.equal(event.type, EV.CALL_STARTED);
+  assert.equal(event.scamType, 'doplata-do-paczki');
+  assert.equal(event.openedLink, false);
+  assert.equal(event.afterScam, true);
+  assert.equal(new Date(event.at).toISOString(), event.at);
+});
