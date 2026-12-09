@@ -30,6 +30,35 @@ export function guardExternalRequests(page) {
 export const installClock = (page) => page.clock.install({ time: new Date(2026, 11, 9, 10, 24) });
 export const pauseClock = (page) => page.clock.pauseAt(new Date(2026, 11, 9, 10, 25));
 
+// Aplikacja poza trybem demo (telefon z sali) na ekranie głównym. W zadaniu 7 przejdzie przez ekran startowy.
+export async function openStandalone(page) {
+  await page.goto('senior/#/home');
+  await expect(page.locator('[data-screen=home]')).toBeVisible();
+}
+
+// Podmiana syntezy mowy przed skryptami strony (każda ramka ma własną). getVoices zwraca kopię window.__voices:
+// angielski i polski lokalny albo tylko angielski; test może dopisać głos i wysłać voiceschanged. speak dopisuje
+// tekst wypowiedzi do window.__spoken, cancel liczy window.__cancels. Utterance też podmieniona: prawdziwa
+// SpeechSynthesisUtterance przyjmuje tylko prawdziwe głosy.
+export const stubVoice = (page, { polish = true } = {}) => page.addInitScript((withPolish) => {
+  window.__spoken = [];
+  window.__cancels = 0;
+  window.__voices = [{ name: 'English', lang: 'en-US', localService: true, default: true, voiceURI: 'en' }];
+  if (withPolish) window.__voices.push({ name: 'Polski', lang: 'pl-PL', localService: true, default: false, voiceURI: 'pl' });
+  const synth = new EventTarget();
+  Object.assign(synth, {
+    speaking: false, pending: false, paused: false,
+    getVoices: () => [...window.__voices],
+    speak: (utterance) => { window.__spoken.push(utterance.text); },
+    cancel: () => { window.__cancels += 1; },
+    pause() {}, resume() {},
+  });
+  Object.defineProperty(window, 'speechSynthesis', { configurable: true, get: () => synth });
+  window.SpeechSynthesisUtterance = class {
+    constructor(text = '') { this.text = text; this.lang = ''; this.voice = null; }
+  };
+}, polish);
+
 // Polecenie panelu wysłane z drugiej instancji kanału (jak widok demo).
 export const sendCommand = (page, type, payload = {}) => page.evaluate(([t, p]) =>
   new BroadcastChannel('bezpieczny-senior').postMessage({ type: t, payload: p }), [type, payload]);

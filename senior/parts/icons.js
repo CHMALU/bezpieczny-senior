@@ -33,6 +33,7 @@ const PATHS = {
   trash: '<path d="M4.5 7h15M9.5 7V4.75h5V7M10 11v5.5M14 11v5.5"/>'
     + '<path d="M6.5 7l.9 11.6a2 2 0 0 0 2 1.85h5.2a2 2 0 0 0 2-1.85L17.5 7"/>',
   hangUp: `<path transform="rotate(135 12 12)" d="${HANDSET}"/>`,
+  speaker: '<path d="M4 9.5h3.5l5-4v13l-5-4H4z"/><path d="M16 9a4.25 4.25 0 0 1 0 6M18.75 6.25a8 8 0 0 1 0 11.5"/>',
   // Pasek stanu
   signal: [[2.5, 16], [7.8, 12], [13.1, 8], [18.4, 4]]
     .map(([x, y]) => `<rect x="${x}" y="${y}" width="3.4" height="${21 - y}" rx="1" ${FILL}/>`).join(''),

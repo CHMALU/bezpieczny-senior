@@ -123,8 +123,8 @@
 .toast .icon { animation: pop 320ms 300ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
 
 /* Reakcja na dotyk */
-.btn, .btn-back, .thread-item__btn, .app-icon__tile, .link-struck { transition: transform 100ms ease-out; }
-.btn:active, .btn-back:active, .thread-item__btn:active { transform: scale(0.97); }
+.btn, .btn-pill, .thread-item__btn, .app-icon__tile, .link-struck { transition: transform 100ms ease-out; }
+.btn:active, .btn-pill:active, .thread-item__btn:active { transform: scale(0.97); }
 .link-struck:active { transform: scale(0.97); }
 button.app-icon:active .app-icon__tile { transform: scale(0.9); }
 

@@ -9,8 +9,11 @@ export function button(action, iconName, label, { variant = '', extra = '' } = {
     + `${icon(iconName)}<span class="btn__label">${label}</span>${extra}</button>`;
 }
 
-// „Wróć” na górze ekranu: węższy niż duże przyciski, ale też co najmniej 64 px wysokości, z ikoną i podpisem.
-export function backButton() {
-  return '<button type="button" class="btn-back" data-action="back">'
-    + `${icon('back')}<span>${COPY.btnBack}</span></button>`;
+// Przycisk w pasku na górze ekranu („Wróć”, 🔊 „Przeczytaj”): węższy niż duże przyciski, ale też co najmniej 64 px
+// wysokości, z ikoną i podpisem.
+export function pillButton(action, iconName, label) {
+  return `<button type="button" class="btn-pill" data-action="${action}">`
+    + `${icon(iconName)}<span>${label}</span></button>`;
 }
+
+export const backButton = () => pillButton('back', 'back', COPY.btnBack);

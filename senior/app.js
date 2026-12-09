@@ -2,11 +2,13 @@
 // render(state, env) -> string. Każda zmiana stanu idzie przez commit(): adres → widok → zdarzenia dla widoku demo.
 // Kliknięcia i ruchy historii przechodzą przez reduce (dispatch), polecenia panelu ustawiają krok wprost.
 // Ruch (wejścia ekranów, pokaz sprawdzania SMS-a) jest tylko warstwą widoku: motion.js i parts/scan.js.
+// Głos (shared/voice.js) też: czyta ostrzeżenie, nigdy nie blokuje ani nie opóźnia zmiany stanu.
 import {
   STEPS, initialState, reduce, stateForStep, stepOf, anchorStep, nextStep, prevStep, eventsForTransition, makeEvent,
 } from '../shared/scenario.js';
 import { createBus, CMD, EV } from '../shared/bus.js';
-import { SCAM_SMS } from '../shared/data.js';
+import { COPY, SCAM_SMS } from '../shared/data.js';
+import { createVoice } from '../shared/voice.js';
 import { renderStatusBar, updateClock, CLOCK_REFRESH_MS } from './parts/statusbar.js';
 import { renderBanner } from './parts/banner.js';
 import { playBannerScan } from './parts/scan.js';
@@ -56,6 +58,8 @@ const ACTIONS = {
   // Po rozłączeniu i zgłoszeniu Wstecz nie pokazuje już zamkniętego ekranu.
   'hang-up': () => dispatch({ type: 'hangUp' }, { history: 'return' }),
   'delete-report': () => dispatch({ type: 'deleteAndReport' }, { history: 'return' }),
+  // 🔊 czyta zawsze, także gdy panel wyłączył czytanie automatyczne (dotknięcie to wyraźna prośba).
+  speak: () => voice.speak(COPY.warningSpeech),
   // Cofa o jeden ekran w aplikacji, nigdy z niej nie wychodzi: bez własnych wpisów wstecz → ekran główny w miejscu.
   // Z blokady prowadzi do rozmowy, z której ją otwarto.
   back: () => {
@@ -70,11 +74,14 @@ const ACTIONS = {
 };
 
 const params = new URLSearchParams(location.search);
+const voice = createVoice();
 const env = {
   demo: params.has('demo'),
   standalone: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true,
-  voiceAvailable: false, // głos dochodzi w zadaniu 6
+  voiceAvailable: voice.isAvailable(), // odświeżane, gdy przeglądarka wczyta głosy (zob. niżej)
 };
+// Czytanie automatyczne w trybie demo: domyślnie włączone, przełącza je panel (CMD.VOICE).
+let autoRead = true;
 
 const root = document.getElementById('app');
 root.innerHTML = `${renderStatusBar(new Date())}<div class="banner-slot"></div><main class="view"></main>`;
@@ -109,6 +116,7 @@ function commit(next, { history: mode = 'push', from = null } = {}) {
   render(from);
   announce(prev, state);
   scheduleToast(prev, state);
+  speakForTransition(prev, state);
 }
 
 // Jedyne miejsce, które zmienia adres. 'push' dodaje wpis (z blokady i połączenia zastępuje bieżący), 'replace'
@@ -199,6 +207,18 @@ function announce(prev, next) {
   bus.emit(EV.STEP, { step: stepOf(next) });
 }
 
+// Wyjście z rozmowy oszustwa ucisza głos. W trybie demo (projektor) ostrzeżenie czyta się samo przy otwarciu SMS-a,
+// czyli przy wejściu do rozmowy, zanim był przeczytany (jak pokaz sprawdzania przy pierwszym wejściu); powrót
+// z blokady, połączenia czy listy już nie czyta, od tego jest 🔊. Poza trybem demo tylko 🔊: na sali nie może
+// mówić 20 telefonów naraz. Bez polskiego głosu speak nic nie robi.
+function speakForTransition(prev, next) {
+  if (next.route !== SCAM_THREAD) {
+    if (prev.route === SCAM_THREAD) voice.cancel();
+  } else if (env.demo && autoRead && prev.sms !== 'read') {
+    voice.speak(COPY.warningSpeech);
+  }
+}
+
 let toastTimer = null;
 
 function scheduleToast(prev, next) {
@@ -215,6 +235,12 @@ bus.on(CMD.PREV, () => goStep(prevStep(anchorStep(state))));
 bus.on(CMD.RESET, () => {
   bus.emit(EV.RESET);
   dispatch({ type: 'reset' }, { history: 'replace' });
+});
+// Przełącznik głosu w panelu: wyłączenie od razu ucisza czytanie. Polecenie bez wartości logicznej pomijamy.
+bus.on(CMD.VOICE, ({ enabled }) => {
+  if (typeof enabled !== 'boolean') return;
+  autoRead = enabled;
+  if (!enabled) voice.cancel();
 });
 
 // Podwójne dotknięcie: drugie trafia już w nowy ekran (np. ikona aplikacji → „Pomóż mi” w tym samym miejscu).
@@ -267,6 +293,13 @@ window.addEventListener('hashchange', onHistoryMove);
 history.replaceState({ depth, prev: null }, '', state.route);
 render();
 bus.emit(EV.STEP, { step: stepOf(state) });
+// Głosy dochodzą później (Chrome wczytuje je w tle) albo znikają: 🔊 pojawia się lub znika w otwartej rozmowie.
+voice.onAvailabilityChange((available) => {
+  env.voiceAvailable = available;
+  render();
+});
+// Niektóre przeglądarki czytają dalej po zamknięciu albo przeładowaniu strony.
+window.addEventListener('pagehide', () => voice.cancel());
 // Jeden zegar dla paska stanu i ekranu, który pokazuje godzinę (zegar na pulpicie).
 setInterval(() => {
   const now = new Date();

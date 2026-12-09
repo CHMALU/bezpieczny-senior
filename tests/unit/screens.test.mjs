@@ -78,6 +78,21 @@ test('karta ostrzeżenia: trzy sprawdzenia w stanie końcowym, każde z tekstem 
   }
 });
 
+test('rozmowa oszustwa: 🔊 „Przeczytaj” w pasku u góry obok „Wróć”, tylko gdy jest polski głos', () => {
+  assert.ok(!thread.render(stateForStep('thread'), env).includes('data-action="speak"'));
+  const html = thread.render(stateForStep('thread'), { ...env, voiceAvailable: true });
+  const topbar = /<div class="topbar">[^]*?<\/div>/.exec(html)[0];
+  const speak = /<button type="button"[^>]*data-action="speak">[^]*?<\/button>/.exec(topbar)?.[0];
+  assert.ok(speak, 'przycisk w pasku u góry');
+  assert.ok(topbar.indexOf('data-action="back"') < topbar.indexOf('data-action="speak"'), 'po „Wróć”');
+  assert.match(speak, /<svg[^>]*aria-hidden="true"/, 'z ikoną');
+  assert.equal(text(speak).trim(), COPY.btnSpeak);
+  for (const t of THREADS) {
+    const plain = thread.render(at(`#/thread/${t.id}`, 'inbox'), { ...env, voiceAvailable: true });
+    assert.ok(!plain.includes('data-action="speak"'), `zwykła rozmowa ${t.id} bez 🔊`);
+  }
+});
+
 test('zwykła rozmowa: jeden dymek z treścią, bez ostrzeżenia i bez „Usuń i zgłoś”', () => {
   for (const t of THREADS) {
     const html = thread.render(at(`#/thread/${t.id}`, 'inbox'), env);

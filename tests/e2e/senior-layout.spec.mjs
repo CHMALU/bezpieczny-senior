@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { COPY } from '../../shared/data.js';
-import { coveredByBanner, gotoStep } from './helpers.mjs';
+import { coveredByBanner, gotoStep, stubVoice } from './helpers.mjs';
 
 // Projekt phone-small (360×640): Review Focus 2.
 test('mały telefon: bez przewijania w poziomie, trzy przyciski ekranu głównego w całości widoczne', async ({ page }) => {
@@ -49,4 +49,16 @@ test('mały telefon: pod banerem trzy przyciski ekranu głównego, ikona aplikac
   await page.evaluate(() => { location.hash = '#/launcher'; });
   await expect(page.getByRole('button', { name: COPY.appName, exact: true })).toBeInViewport({ ratio: 1 });
   expect(await coveredByBanner(page)).toEqual([]);
+});
+
+test('mały telefon: „Wróć” i 🔊 „Przeczytaj” w jednym wierszu, bez przewijania w poziomie', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // układ bez wejścia ekranu w trakcie pomiaru
+  await stubVoice(page);
+  await page.goto('senior/?demo=1#/home');
+  await gotoStep(page, 'thread');
+  const back = page.getByRole('button', { name: COPY.btnBack });
+  const speak = page.getByRole('button', { name: COPY.btnSpeak });
+  for (const button of [back, speak]) await expect(button).toBeInViewport({ ratio: 1 });
+  expect((await speak.boundingBox()).y).toBe((await back.boundingBox()).y);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
