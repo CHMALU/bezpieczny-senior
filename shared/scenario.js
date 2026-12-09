@@ -55,11 +55,15 @@ export function prevStep(step) {
   return i < 1 ? null : STEPS[i - 1];
 }
 
-// Wejście na trasę: usunięta rozmowa oszustwa prowadzi na listę; baner chowa się tylko w tej rozmowie i na liście.
+// Wejście na trasę, wspólne dla open, openThread i hangUp: rozmowa oszustwa oznacza SMS jako przeczytany, a po
+// usunięciu prowadzi na listę; baner chowa się tylko w tej rozmowie i na liście.
 function enter(state, route) {
-  const target = route === SCAM_THREAD && state.sms === 'deleted' ? INBOX : route;
-  const hidesBanner = target === SCAM_THREAD || target === INBOX;
-  return { ...state, route: target, banner: state.banner && !hidesBanner };
+  if (route === SCAM_THREAD) {
+    return state.sms === 'deleted'
+      ? { ...state, route: INBOX, banner: false }
+      : { ...state, route, sms: 'read', banner: false };
+  }
+  return { ...state, route, banner: state.banner && route !== INBOX };
 }
 
 export function reduce(state, action) {
@@ -69,9 +73,6 @@ export function reduce(state, action) {
     case 'receiveSms':
       return state.sms === 'none' ? { ...state, sms: 'unread', banner: true } : { ...state };
     case 'openThread':
-      if (action.id === SCAM_SMS.id && state.sms !== 'deleted') {
-        return { ...state, route: SCAM_THREAD, sms: 'read', banner: false };
-      }
       return enter(state, `#/thread/${action.id}`);
     case 'tapLink':
       return { ...state, route: BLOCKED, returnTo: SCAM_THREAD };

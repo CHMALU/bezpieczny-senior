@@ -126,6 +126,18 @@ test('dotknięcie banera otwiera rozmowę oszustwa jako przeczytaną', () => {
   assert.deepEqual(reduce(stateForStep('sms'), { type: 'openThread', id: 'scam-inpost' }), stateForStep('thread'));
 });
 
+test('wejście na rozmowę oszustwa przez open działa jak openThread', () => {
+  for (const step of ['sms', 'inbox', 'thread', 'reported']) {
+    const state = stateForStep(step);
+    assert.deepEqual(reduce(state, { type: 'open', route: SCAM_THREAD }),
+      reduce(state, { type: 'openThread', id: 'scam-inpost' }), step);
+  }
+  const s = reduce(stateForStep('sms'), { type: 'open', route: SCAM_THREAD });
+  assert.equal(s.sms, 'read');
+  assert.equal(s.banner, false);
+  assert.equal(stepOf(s), 'thread');
+});
+
 test('zwykła rozmowa nie zmienia SMS-a ani banera', () => {
   const s = reduce(stateForStep('sms'), { type: 'openThread', id: 'anna' });
   assert.deepEqual(s, { ...stateForStep('sms'), route: '#/thread/anna' });
