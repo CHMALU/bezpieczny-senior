@@ -1,0 +1,341 @@
+import { test, expect } from '@playwright/test';
+import { COPY, SCAM_SMS } from '../../shared/data.js';
+import { EV } from '../../shared/bus.js';
+import { AUTO_SMS_DELAY_MS, LONG_PRESS_MS } from '../../shared/scenario.js';
+import {
+  expectNoA11yViolations, guardExternalRequests, gotoStep, installClock, openStandalone, pauseClock,
+} from './helpers.mjs';
+
+// Telefon z sali (QR, bez ?demo): ekran startowy, pulsująca ikona, SMS sam po AUTO_SMS_DELAY_MS, „Pokaż jeszcze raz”
+// po zakończeniu i ukryty reset (przytrzymanie zegara na pasku stanu).
+
+const IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) '
+  + 'Version/18.1 Mobile/15E148 Safari/604.1';
+
+const screen = (page, name) => page.locator(`[data-screen=${name}]`);
+const banner = (page) => page.locator('[data-banner]');
+// Klik w przycisk banera, nie w jego kontener: na początku wjazdu kontener jest jeszcze zwinięty pod paskiem stanu
+// i klik w jego środek nie trafiłby w przycisk (Playwright sprawdza trafienie tylko dla wskazanego elementu).
+const tapBanner = (page) => page.locator('[data-banner] [data-action=tap-banner]').click();
+const tile = (page) => page.locator('[data-action=open-app] .app-icon__tile');
+const showAgain = (page) => page.getByRole('button', { name: COPY.showAgain });
+const scamItems = (page) => page.locator('[data-thread=scam-inpost]');
+const animationName = (locator) => locator.evaluate((el) => getComputedStyle(el).animationName);
+
+function collectErrors(page) {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  return errors;
+}
+
+// Zdarzenia aplikacji zbiera osobna instancja kanału (jak widok demo).
+const collectEvents = (page) => page.addInitScript(() => {
+  window.__events = [];
+  window.__eventsChannel = new BroadcastChannel('bezpieczny-senior');
+  window.__eventsChannel.onmessage = ({ data }) => window.__events.push(data.type);
+});
+const countEvents = (page, type) => page.evaluate((t) => window.__events.filter((e) => e === t).length, type);
+
+// Ekran startowy z zatrzymanym zegarem: od tej chwili czas płynie tylko przez runFor (licznik SMS-a co do milisekundy).
+async function openStart(page) {
+  await installClock(page);
+  await page.goto('senior/');
+  await pauseClock(page);
+  await expect(screen(page, 'start')).toBeVisible();
+}
+
+async function launch(page) {
+  await page.getByRole('button', { name: COPY.btnLaunch }).click();
+  await expect(screen(page, 'launcher')).toBeVisible();
+}
+
+async function enterApp(page) {
+  await page.getByRole('button', { name: COPY.appName, exact: true }).click();
+  await expect(screen(page, 'home')).toBeVisible();
+}
+
+// Przytrzymanie zegara na pasku stanu przez ms (zdarzenia wprost na elemencie, czas z zegara strony).
+async function holdClock(page, ms) {
+  const clock = page.locator('[data-clock]');
+  await clock.dispatchEvent('pointerdown');
+  await page.clock.runFor(ms);
+  await clock.dispatchEvent('pointerup');
+}
+
+test('ekran startowy: zdanie i stopka; odrzucony pełny ekran i tak prowadzi na pulpit (Review Focus 4); ikona pulsuje', async ({ page }) => {
+  const errors = collectErrors(page);
+  const external = guardExternalRequests(page);
+  await page.addInitScript(() => {
+    window.__fullscreenCalls = 0;
+    Element.prototype.requestFullscreen = function () {
+      window.__fullscreenCalls += 1;
+      return Promise.reject(new Error('nie'));
+    };
+  });
+  await page.goto('senior/');
+  const start = screen(page, 'start');
+  await expect(start).toContainText(COPY.startLead);
+  await expect(start).toContainText(COPY.footer);
+  await expect(start.getByRole('heading', { name: COPY.appName })).toBeVisible();
+  await expect(start.getByText(COPY.iosHint)).toHaveCount(0);
+  await expect(page.locator('[data-statusbar]')).toBeHidden(); // udawany pasek stanu dopiero w „telefonie”
+  await expect(page).toHaveURL(/\/senior\/#\/start$/);
+  const launchButton = page.getByRole('button', { name: COPY.btnLaunch });
+  expect((await launchButton.boundingBox()).height).toBeGreaterThanOrEqual(64);
+  await expect(launchButton.locator('svg')).toHaveCount(1);
+  await expectNoA11yViolations(page);
+  const length = await page.evaluate(() => history.length);
+
+  await launchButton.click();
+  await expect(screen(page, 'launcher')).toBeVisible();
+  await expect(page).toHaveURL(/\/senior\/#\/launcher$/);
+  expect(await page.evaluate(() => history.length)).toBe(length); // Wstecz nie wraca na ekran startowy
+  expect(await page.evaluate(() => window.__fullscreenCalls)).toBe(1);
+  await expect(tile(page)).toHaveClass(/\bis-pulsing\b/);
+  expect(await animationName(tile(page))).not.toBe('none');
+  await expectNoA11yViolations(page);
+  expect(errors).toEqual([]);
+  expect(external()).toEqual([]);
+});
+
+const FULLSCREEN_STUBS = {
+  'brak requestFullscreen': () => { Element.prototype.requestFullscreen = undefined; },
+  'requestFullscreen rzuca wyjątek': () => {
+    Element.prototype.requestFullscreen = () => { throw new Error('nie'); };
+  },
+  'pełny ekran działa, blokada obrotu odrzucona': () => {
+    Element.prototype.requestFullscreen = function () { window.__fullscreen = this === document.documentElement; return Promise.resolve(); };
+    ScreenOrientation.prototype.lock = (o) => { window.__lock = o; return Promise.reject(new Error('nie')); };
+  },
+  'pełny ekran działa, blokada obrotu rzuca wyjątek': () => {
+    Element.prototype.requestFullscreen = function () { window.__fullscreen = this === document.documentElement; return Promise.resolve(); };
+    ScreenOrientation.prototype.lock = (o) => { window.__lock = o; throw new Error('nie'); };
+  },
+};
+
+for (const [name, stub] of Object.entries(FULLSCREEN_STUBS)) {
+  test(`„Uruchom”: ${name} → pulpit, bez błędów JS`, async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.addInitScript(stub);
+    await page.goto('senior/');
+    await launch(page);
+    if (name.startsWith('pełny ekran działa')) {
+      expect(await page.evaluate(() => window.__fullscreen)).toBe(true);
+      await expect.poll(() => page.evaluate(() => window.__lock)).toBe('portrait'); // pion dopiero na pełnym ekranie
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
+test('każde wczytanie na telefonie zaczyna od ekranu startowego, także z adresem ekranu w aplikacji', async ({ page }) => {
+  for (const hash of ['#/home', '#/inbox', '#/launcher']) {
+    await page.goto('about:blank');
+    await page.goto(`senior/${hash}`);
+    await expect(screen(page, 'start')).toBeVisible();
+    await expect(page).toHaveURL(/\/senior\/#\/start$/);
+  }
+});
+
+test('SMS przychodzi sam AUTO_SMS_DELAY_MS po wejściu na ekran główny, na pulpicie licznik nie rusza', async ({ page }) => {
+  await openStart(page);
+  await launch(page);
+  await page.clock.runFor(2 * AUTO_SMS_DELAY_MS);
+  await expect(banner(page)).toHaveCount(0);
+  await enterApp(page);
+  await page.clock.runFor(4900);
+  await expect(banner(page)).toHaveCount(0);
+  await page.clock.runFor(200);
+  await expect(banner(page)).toBeVisible();
+  await expect(page.getByRole('button', { name: new RegExp(COPY.btnMessages) })).toContainText('1');
+});
+
+test('licznik rusza raz, przy pierwszym wejściu: powrót na ekran główny go nie przesuwa', async ({ page }) => {
+  await openStart(page);
+  await launch(page);
+  await enterApp(page);
+  await page.clock.runFor(3000);
+  await page.getByRole('button', { name: COPY.btnHelp }).click();
+  await page.getByRole('button', { name: COPY.btnBack }).click();
+  await expect(screen(page, 'home')).toBeVisible();
+  await page.clock.runFor(AUTO_SMS_DELAY_MS - 3000 - 1);
+  await expect(banner(page)).toHaveCount(0);
+  await page.clock.runFor(1);
+  await expect(banner(page)).toBeVisible();
+});
+
+test('„Usuń i zgłoś” → „Pokaż jeszcze raz” → pulpit; drugi raz SMS znów po 5 s, jeden (Review Focus 5)', async ({ page }) => {
+  await collectEvents(page);
+  await openStart(page);
+  await launch(page);
+  await enterApp(page);
+  await page.clock.runFor(AUTO_SMS_DELAY_MS);
+  await tapBanner(page);
+  await expect(screen(page, 'thread')).toContainText(SCAM_SMS.text);
+  await expect(showAgain(page)).toHaveCount(0); // scenariusz jeszcze trwa
+  await page.getByRole('button', { name: COPY.btnDeleteReport }).click();
+  const inbox = screen(page, 'inbox');
+  await expect(inbox).toContainText(COPY.reportedText);
+
+  // Podpowiedź u dołu, pod ekranem (układ bez przesunięcia z wejścia ekranu): duży przycisk z ikoną i podpisem.
+  await expect(showAgain(page)).toBeVisible();
+  const [hintTop, screenBottom] = await page.evaluate(() => {
+    const hint = document.querySelector('[data-action=show-again]');
+    const section = document.querySelector('[data-screen]');
+    return [hint.offsetTop, section.offsetTop + section.offsetHeight];
+  });
+  expect(hintTop).toBeGreaterThanOrEqual(screenBottom);
+  expect((await showAgain(page).boundingBox()).height).toBeGreaterThanOrEqual(64);
+  await expect(showAgain(page).locator('svg')).toHaveCount(1);
+  await expect(showAgain(page)).toHaveText(COPY.showAgain);
+
+  await showAgain(page).click();
+  await expect(screen(page, 'launcher')).toBeVisible();
+  await expect(showAgain(page)).toHaveCount(0);
+  await expect.poll(() => countEvents(page, EV.RESET)).toBe(1);
+  await page.clock.runFor(2 * AUTO_SMS_DELAY_MS);
+  await expect(banner(page)).toHaveCount(0); // na pulpicie nic nie przychodzi samo
+  await enterApp(page);
+  await page.clock.runFor(4900);
+  await expect(banner(page)).toHaveCount(0);
+  await page.clock.runFor(10000 - 4900);
+  await expect(banner(page)).toHaveCount(1);
+  await page.getByRole('button', { name: COPY.btnMessages }).click();
+  await expect(scamItems(page)).toHaveCount(1);
+  await expect.poll(() => countEvents(page, EV.SMS_SUSPICIOUS)).toBe(2); // po jednym w każdej rundzie
+});
+
+test('reset w trakcie odliczania: przytrzymanie zegara kasuje licznik; potem jeden baner i jedna wiadomość (Review Focus 5)', async ({ page }) => {
+  await collectEvents(page);
+  await openStart(page);
+  await launch(page);
+  await enterApp(page);
+  // Reset 3 s po wejściu, przed końcem odliczania: stary licznik przysłałby SMS 5 s po wejściu, na pulpicie.
+  await page.clock.runFor(1000);
+  await holdClock(page, LONG_PRESS_MS);
+  await expect(screen(page, 'launcher')).toBeVisible();
+  await expect(page).toHaveURL(/\/senior\/#\/launcher$/);
+  await page.clock.runFor(AUTO_SMS_DELAY_MS);
+  await expect(banner(page)).toHaveCount(0);
+  await enterApp(page);
+  await page.clock.runFor(10000);
+  await expect(banner(page)).toHaveCount(1);
+  await page.getByRole('button', { name: COPY.btnMessages }).click();
+  await expect(scamItems(page)).toHaveCount(1);
+  await expect.poll(() => countEvents(page, EV.SMS_SUSPICIOUS)).toBe(1);
+  expect(await countEvents(page, EV.RESET)).toBe(1);
+});
+
+test('Wstecz z połączenia po ostrzeżeniu też kończy scenariusz; podpowiedź nie zasłania połączenia', async ({ page }) => {
+  await openStart(page);
+  await launch(page);
+  await enterApp(page);
+  await page.clock.runFor(AUTO_SMS_DELAY_MS);
+  await tapBanner(page);
+  await expect(screen(page, 'thread')).toContainText(SCAM_SMS.text);
+  await page.getByRole('button', { name: COPY.btnCallAnna }).click();
+  await expect(screen(page, 'call')).toBeVisible();
+  await page.goBack(); // Wstecz telefonu zamiast „Rozłącz”
+  await expect(screen(page, 'thread')).toContainText(SCAM_SMS.text);
+  await expect(showAgain(page)).toBeVisible();
+  // Ponowne połączenie: bez podpowiedzi na ekranie połączenia, po „Rozłącz” wraca.
+  await page.getByRole('button', { name: COPY.btnCallAnna }).click();
+  await expect(screen(page, 'call')).toBeVisible();
+  await expect(showAgain(page)).toHaveCount(0);
+  await page.getByRole('button', { name: COPY.btnHangUp }).click();
+  await expect(screen(page, 'thread')).toContainText(SCAM_SMS.text);
+  await expect(showAgain(page)).toBeVisible();
+  await page.clock.resume(); // axe potrzebuje płynącego czasu
+  await expectNoA11yViolations(page);
+});
+
+test('„Rozłącz” po ostrzeżeniu: „Pokaż jeszcze raz” na każdym ekranie aplikacji i na pulpicie', async ({ page }) => {
+  await openStart(page);
+  await launch(page);
+  await enterApp(page);
+  await page.clock.runFor(AUTO_SMS_DELAY_MS);
+  await tapBanner(page);
+  await page.getByRole('button', { name: COPY.btnCallAnna }).click();
+  await page.getByRole('button', { name: COPY.btnHangUp }).click();
+  await expect(screen(page, 'thread')).toContainText(SCAM_SMS.text);
+  await expect(showAgain(page)).toBeVisible();
+  await page.getByRole('button', { name: COPY.btnBack }).click();
+  await expect(screen(page, 'home')).toBeVisible();
+  await expect(showAgain(page)).toBeVisible();
+  await page.evaluate(() => { location.hash = '#/launcher'; });
+  await expect(screen(page, 'launcher')).toBeVisible();
+  await expect(showAgain(page)).toBeVisible();
+  await showAgain(page).click();
+  await expect(screen(page, 'launcher')).toBeVisible();
+  await expect(showAgain(page)).toHaveCount(0);
+});
+
+test.describe('iPhone (Safari)', () => {
+  test.use({ userAgent: IPHONE_UA });
+
+  test('instrukcja „Do ekranu początkowego”, „Pomiń” prowadzi na pulpit bez pełnego ekranu', async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.addInitScript(() => {
+      window.__fullscreenCalls = 0;
+      Element.prototype.requestFullscreen = function () { window.__fullscreenCalls += 1; return Promise.resolve(); };
+    });
+    await page.goto('senior/');
+    const start = screen(page, 'start');
+    await expect(start).toContainText(COPY.iosHint);
+    await expect(start).toContainText(COPY.startLead);
+    await expect(start).toContainText(COPY.footer);
+    await expect(page.getByRole('button', { name: COPY.btnLaunch })).toHaveCount(0);
+    await expectNoA11yViolations(page);
+    await page.getByRole('button', { name: COPY.btnSkip }).click();
+    await expect(screen(page, 'launcher')).toBeVisible();
+    await expect(tile(page)).toHaveClass(/\bis-pulsing\b/);
+    expect(await page.evaluate(() => window.__fullscreenCalls)).toBe(0);
+    expect(errors).toEqual([]);
+  });
+});
+
+test('ograniczony ruch: ikona nie pulsuje', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('senior/');
+  await launch(page);
+  await expect(tile(page)).toHaveClass(/\bis-pulsing\b/);
+  expect(await animationName(tile(page))).toBe('none');
+});
+
+test('tryb demo: bez ekranu startowego, pulsowania, SMS-a samego i „Pokaż jeszcze raz”', async ({ page }) => {
+  await installClock(page);
+  await page.goto('senior/?demo=1');
+  await pauseClock(page);
+  await expect(screen(page, 'launcher')).toBeVisible();
+  await expect(tile(page)).not.toHaveClass(/is-pulsing/);
+  await enterApp(page);
+  await page.clock.runFor(2 * AUTO_SMS_DELAY_MS);
+  await expect(banner(page)).toHaveCount(0);
+  await gotoStep(page, 'reported');
+  await expect(screen(page, 'inbox')).toContainText(COPY.reportedText);
+  await expect(showAgain(page)).toHaveCount(0);
+  await page.evaluate(() => { location.hash = '#/start'; }); // ekranu startowego w demo nie ma
+  await expect(screen(page, 'launcher')).toBeVisible();
+});
+
+test('tryb demo też ma ukryty reset: krótkie dotknięcie zegara nic nie robi, przytrzymanie wraca na pulpit', async ({ page }) => {
+  await collectEvents(page);
+  await installClock(page);
+  await page.goto('senior/?demo=1#/home');
+  await pauseClock(page);
+  await gotoStep(page, 'sms');
+  await expect(banner(page)).toBeVisible();
+  await holdClock(page, LONG_PRESS_MS - 1);
+  await page.clock.runFor(2 * LONG_PRESS_MS);
+  await expect(screen(page, 'home')).toBeVisible();
+  await expect(banner(page)).toBeVisible();
+  await holdClock(page, LONG_PRESS_MS);
+  await expect(screen(page, 'launcher')).toBeVisible();
+  await expect(banner(page)).toHaveCount(0);
+  await expect(page).toHaveURL(/\?demo=1#\/launcher$/);
+  await expect.poll(() => countEvents(page, EV.RESET)).toBe(1);
+});
+
+test('openStandalone: przez ekran startowy na ekran główny', async ({ page }) => {
+  await openStandalone(page);
+  await expect(page).toHaveURL(/\/senior\/#\/home$/);
+});

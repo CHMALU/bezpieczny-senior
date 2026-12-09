@@ -14,6 +14,11 @@ otwiera, a strona nie zbiera żadnych danych.
 | `/` | widok demo na projektor: telefon seniora w ramce i panel sterowania scenariuszem |
 | `/senior/` | aplikacja seniora, samodzielnie na telefonie |
 
+Telefon z QR (`/senior/` bez `?demo`) prowadzi sam: ekran startowy („Uruchom” włącza pełny ekran na Androidzie, na
+iPhonie jest instrukcja i „Pomiń”), pulsująca ikona aplikacji na pulpicie, SMS przychodzi 5 s po wejściu do aplikacji,
+a po zakończeniu u dołu jest „Pokaż jeszcze raz”. Ukryty reset (także w widoku demo): przytrzymać zegar na pasku stanu
+przez 2 s.
+
 Strona to statyczne pliki (HTML, CSS, moduły ES) bez kroku budowania i bez zapytań na zewnątrz. Wszystkie ścieżki są
 względne, więc działa też pod podkatalogiem (GitHub Pages: `/bezpieczny-senior/`).
 

@@ -24,6 +24,8 @@
   --on-wallpaper: #FFFFFF;
 
   --font: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  /* Zegary udawanego telefonu jak w systemie (Atkinson ma przekreślone zero, „1∅:24” wygląda obco). */
+  --font-clock: system-ui, sans-serif;
   --text-base: 20px;
   --tap-min: 64px;
 }

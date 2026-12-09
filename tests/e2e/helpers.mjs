@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { COPY } from '../../shared/data.js';
 
 // axe liczy kontrast na ustalonych kolorach: najpierw czekamy na koniec skończonych animacji (wejście ekranu, pokaz
 // sprawdzania; nieskończone, np. tarcza „Telefon chroniony”, nie niosą tekstu). axe potrzebuje płynącego czasu:
@@ -30,9 +31,13 @@ export function guardExternalRequests(page) {
 export const installClock = (page) => page.clock.install({ time: new Date(2026, 11, 9, 10, 24) });
 export const pauseClock = (page) => page.clock.pauseAt(new Date(2026, 11, 9, 10, 25));
 
-// Aplikacja poza trybem demo (telefon z sali) na ekranie głównym. W zadaniu 7 przejdzie przez ekran startowy.
+// Aplikacja poza trybem demo (telefon z sali) na ekranie głównym, jak po zeskanowaniu QR: ekran startowy, „Uruchom”
+// (w Chromium bez iPhone'a w userAgent), ikona na pulpicie. Wejście na ekran główny uruchamia licznik SMS-a
+// (AUTO_SMS_DELAY_MS).
 export async function openStandalone(page) {
-  await page.goto('senior/#/home');
+  await page.goto('senior/');
+  await page.getByRole('button', { name: COPY.btnLaunch }).click();
+  await page.getByRole('button', { name: COPY.appName, exact: true }).click();
   await expect(page.locator('[data-screen=home]')).toBeVisible();
 }
 

@@ -1,5 +1,6 @@
 // Udawany pulpit Androida w trybie łatwym: duży zegar z datą, ogólne ikony (dotknięcie nic nie robi) i ikona naszej
-// aplikacji na pierwszym wolnym miejscu, jak po zainstalowaniu.
+// aplikacji na pierwszym wolnym miejscu, jak po zainstalowaniu. Na telefonie z sali (poza demo) ikona pulsuje
+// (motion.css), żeby było wiadomo, gdzie dotknąć.
 import { COPY } from '../../shared/data.js';
 import { icon, shieldMark } from '../parts/icons.js';
 import { formatClock, updateClock } from '../parts/statusbar.js';
@@ -21,7 +22,7 @@ export function render(state, env) {
   const generic = Object.entries(COPY.launcherApps).map(([name, label]) =>
     `<li><span class="app-icon">${tile(icon(name))}${caption(label)}</span></li>`);
   const ours = '<li><button type="button" class="app-icon" data-action="open-app">'
-    + `${tile(shieldMark(), 'app-icon__tile--ours')}${caption(COPY.appName)}</button></li>`;
+    + `${tile(shieldMark(), `app-icon__tile--ours${env.demo ? '' : ' is-pulsing'}`)}${caption(COPY.appName)}</button></li>`;
   return `<section data-screen="launcher" class="screen launcher">
   <div class="clock-widget" data-clock-widget>
     <time class="clock-widget__time" data-widget-time datetime="${time}">${time}</time>

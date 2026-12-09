@@ -4,7 +4,7 @@ import { EV } from '../../shared/bus.js';
 import { SCAM_SMS } from '../../shared/data.js';
 import {
   STEPS, STEP_LABELS, initialState, stateForStep, stepOf, anchorStep, nextStep, prevStep, reduce, eventsForTransition,
-  makeEvent, SCAN_MS, CHECK_STEP_MS,
+  makeEvent, SCAN_MS, CHECK_STEP_MS, AUTO_SMS_DELAY_MS, LONG_PRESS_MS,
 } from '../../shared/scenario.js';
 
 const SCAM_THREAD = '#/thread/scam-inpost';
@@ -226,6 +226,22 @@ test('połączenie wraca tam, skąd dzwoniono', () => {
   assert.equal(afterReport.finished, true);
 });
 
+test('wyjście z połączenia inną drogą niż „Rozłącz” (Wstecz, adres) też kończy scenariusz po ostrzeżeniu', () => {
+  for (const route of [SCAM_THREAD, '#/home', '#/inbox', '#/launcher']) {
+    const left = reduce(stateForStep('call'), { type: 'open', route });
+    assert.equal(left.finished, true, route);
+  }
+  // Bez przeczytanego ostrzeżenia nie: połączenie przed SMS-em i przy nieprzeczytanym SMS-ie.
+  const beforeSms = reduce(stateForStep('home'), { type: 'call' });
+  assert.equal(reduce(beforeSms, { type: 'open', route: '#/home' }).finished, false);
+  const unread = reduce(stateForStep('sms'), { type: 'call' });
+  assert.equal(reduce(unread, { type: 'open', route: '#/home' }).finished, false);
+  assert.equal(reduce(unread, { type: 'hangUp' }).finished, false);
+  // Wejście na inne ekrany poza połączeniem nie kończy scenariusza.
+  assert.equal(reduce(stateForStep('blocked'), { type: 'open', route: SCAM_THREAD }).finished, false);
+  assert.equal(reduce(stateForStep('thread'), { type: 'open', route: '#/home' }).finished, false);
+});
+
 test('powtórne „Zadzwoń” i „Rozłącz” poza połączeniem nic nie zmieniają', () => {
   const call = stateForStep('call');
   assert.deepEqual(reduce(call, { type: 'call' }), call);
@@ -288,4 +304,9 @@ test('makeEvent: typ, rodzaj oszustwa, czas ISO i dodatkowe pola', () => {
 test('stałe czasu pokazu sprawdzania: baner SCAN_MS, jedno sprawdzenie w karcie CHECK_STEP_MS', () => {
   assert.equal(SCAN_MS, 1000);
   assert.equal(CHECK_STEP_MS, 600);
+});
+
+test('tryb samodzielny: SMS 5 s po wejściu na ekran główny, ukryty reset po 2 s przytrzymania zegara', () => {
+  assert.equal(AUTO_SMS_DELAY_MS, 5000);
+  assert.equal(LONG_PRESS_MS, 2000);
 });

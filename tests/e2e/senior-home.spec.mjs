@@ -90,6 +90,17 @@ test('pulpit: duży zegar i data po polsku, odświeżane razem z paskiem stanu',
   await expectNoA11yViolations(page);
 });
 
+test('zegary: czcionka systemowa z cyframi stałej szerokości (bez przekreślonego zera Atkinsona)', async ({ page }) => {
+  await page.goto('senior/?demo=1');
+  for (const selector of ['[data-clock]', '[data-widget-time]']) {
+    const style = await page.locator(selector).evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { family: s.fontFamily, numeric: s.fontVariantNumeric };
+    });
+    expect(style, selector).toEqual({ family: 'system-ui, sans-serif', numeric: 'tabular-nums' });
+  }
+});
+
 test('podwójne kliknięcie ikony otwiera tylko ekran główny', async ({ page }) => {
   await page.goto('senior/?demo=1');
   await page.getByRole('button', { name: COPY.appName, exact: true }).dblclick();

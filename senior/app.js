@@ -3,16 +3,21 @@
 // Kliknięcia i ruchy historii przechodzą przez reduce (dispatch), polecenia panelu ustawiają krok wprost.
 // Ruch (wejścia ekranów, pokaz sprawdzania SMS-a) jest tylko warstwą widoku: motion.js i parts/scan.js.
 // Głos (shared/voice.js) też: czyta ostrzeżenie, nigdy nie blokuje ani nie opóźnia zmiany stanu.
+// Telefon z sali (bez ?demo) dostaje ekran startowy, SMS sam po AUTO_SMS_DELAY_MS i „Pokaż jeszcze raz” po zakończeniu;
+// ukryty reset (przytrzymanie zegara) działa w obu trybach.
 import {
   STEPS, initialState, reduce, stateForStep, stepOf, anchorStep, nextStep, prevStep, eventsForTransition, makeEvent,
+  AUTO_SMS_DELAY_MS, LONG_PRESS_MS,
 } from '../shared/scenario.js';
 import { createBus, CMD, EV } from '../shared/bus.js';
 import { COPY, SCAM_SMS } from '../shared/data.js';
 import { createVoice } from '../shared/voice.js';
-import { renderStatusBar, updateClock, CLOCK_REFRESH_MS } from './parts/statusbar.js';
+import { renderStatusBar, updateClock, onLongPress, CLOCK_REFRESH_MS } from './parts/statusbar.js';
 import { renderBanner } from './parts/banner.js';
+import { pillButton } from './parts/button.js';
 import { playBannerScan } from './parts/scan.js';
 import { reducedMotion, enterScreen } from './motion.js';
+import * as startScreen from './screens/start.js';
 import * as launcher from './screens/launcher.js';
 import * as home from './screens/home.js';
 import * as helper from './screens/helper.js';
@@ -21,6 +26,7 @@ import * as thread from './screens/thread.js';
 import * as blocked from './screens/blocked.js';
 import * as call from './screens/call.js';
 
+const START = '#/start';
 const LAUNCHER = '#/launcher';
 const HOME = '#/home';
 const INBOX = '#/inbox';
@@ -39,13 +45,21 @@ function screenFor(route) {
   return id && thread.hasThread(id) ? thread : null;
 }
 
-// Trasy, od których wolno zacząć po wczytaniu strony; każda inna albo jej brak → pulpit.
+// Trasy, od których wolno zacząć po wczytaniu strony (demo, PWA); każda inna albo jej brak → pulpit. Telefon z sali
+// zaczyna zawsze od ekranu startowego (zob. firstRoute).
 const ENTRY_ROUTES = [LAUNCHER, HOME, '#/helper', INBOX];
 // Blokady i połączenia nie zostawiamy pod nowym wpisem historii: Wstecz nie może do nich wrócić.
 const TRANSIENT = new Set([BLOCKED, CALL]);
 
 // Przyciski [data-action] → akcje; handler dostaje kliknięty element (np. do odczytu data-id).
 const ACTIONS = {
+  // Ekran startowy: na Androidzie najpierw pełny ekran i pion (gdzie się da), potem zawsze pulpit. Ekran startowy
+  // znika z historii: Wstecz do niego nie wraca.
+  launch: () => {
+    if (env.start === 'fullscreen') enterFullscreen();
+    dispatch({ type: 'open', route: LAUNCHER }, { history: 'replace' });
+  },
+  'show-again': () => resetScenario(),
   // Ekran główny rośnie z ikony aplikacji.
   'open-app': (el) => dispatch({ type: 'open', route: HOME },
     { from: el.querySelector('.app-icon__tile').getBoundingClientRect() }),
@@ -78,20 +92,28 @@ const voice = createVoice();
 const env = {
   demo: params.has('demo'),
   standalone: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true,
+  ios: startScreen.isIOS(navigator.userAgent, navigator.maxTouchPoints),
   voiceAvailable: voice.isAvailable(), // odświeżane, gdy przeglądarka wczyta głosy (zob. niżej)
 };
+// Ekran startowy: 'fullscreen' (Android i reszta), 'ios' albo 'skip' (ramka demo, PWA); w trybie skip go nie ma.
+env.start = startScreen.startMode(env);
+if (env.start !== 'skip') SCREENS.set(START, startScreen);
 // Czytanie automatyczne w trybie demo: domyślnie włączone, przełącza je panel (CMD.VOICE).
 let autoRead = true;
 
 const root = document.getElementById('app');
-root.innerHTML = `${renderStatusBar(new Date())}<div class="banner-slot"></div><main class="view"></main>`;
+root.innerHTML = `${renderStatusBar(new Date())}<div class="banner-slot"></div><main class="view"></main>`
+  + '<div class="again-slot"></div>';
 const bannerSlot = root.querySelector('.banner-slot');
 const view = root.querySelector('.view');
+const againSlot = root.querySelector('.again-slot');
 const clock = root.querySelector('[data-clock]');
 const bus = createBus();
 
+// Telefon z sali zaczyna każde wczytanie od ekranu startowego (przeładowanie i tak wychodzi z pełnego ekranu).
 const entry = location.hash;
-let state = { ...initialState(), route: ENTRY_ROUTES.includes(entry) ? entry : LAUNCHER };
+const firstRoute = env.start !== 'skip' ? START : ENTRY_ROUTES.includes(entry) ? entry : LAUNCHER;
+let state = { ...initialState(), route: firstRoute };
 
 // Każdy wpis historii aplikacji niesie { depth, prev }: głębokość (0 = wpis, od którego aplikacja ruszyła po
 // wczytaniu, n = n-ty wpis nad nim) i trasę wpisu pod nim (null = nieznana). Wstecz i Dalej przeglądarki czytają je
@@ -117,6 +139,7 @@ function commit(next, { history: mode = 'push', from = null } = {}) {
   announce(prev, state);
   scheduleToast(prev, state);
   speakForTransition(prev, state);
+  startAutoSms(state);
 }
 
 // Jedyne miejsce, które zmienia adres. 'push' dodaje wpis (z blokady i połączenia zastępuje bieżący), 'replace'
@@ -162,6 +185,7 @@ const applySurface = () => { root.dataset.surface = screenFor(state.route).surfa
 function render(from = null) {
   renderView(from);
   renderBannerSlot();
+  renderAgainSlot();
 }
 
 function renderView(from) {
@@ -199,6 +223,17 @@ function renderBannerSlot() {
   shownBanner = state.banner;
 }
 
+// „Pokaż jeszcze raz” u dołu, pod ekranem (niczego nie zasłania): telefon z sali po zakończeniu scenariusza, na każdym
+// ekranie poza połączeniem i blokadą. W demo od tego jest „Od nowa” w panelu.
+let shownAgain = false;
+
+function renderAgainSlot() {
+  const show = !env.demo && state.finished && !TRANSIENT.has(state.route);
+  if (show === shownAgain) return;
+  againSlot.innerHTML = show ? `<div class="again">${pillButton('show-again', 'replay', COPY.showAgain)}</div>` : '';
+  shownAgain = show;
+}
+
 // Zdarzenia dla widoku demo: bez treści SMS-a i numeru nadawcy (makeEvent), potem bieżący krok.
 function announce(prev, next) {
   for (const type of eventsForTransition(prev, next)) {
@@ -227,15 +262,60 @@ function scheduleToast(prev, next) {
   toastTimer = next.toast ? setTimeout(() => dispatch({ type: 'dismissToast' }), inbox.TOAST_MS) : null;
 }
 
-// Polecenia panelu prezentera. Nieznany krok pomijamy: wyjątek w obsłudze zatrzymałby resztę poleceń.
-const goStep = (step) => { if (STEPS.includes(step)) commit(stateForStep(step)); };
+// Telefon z sali: SMS przychodzi sam AUTO_SMS_DELAY_MS po pierwszym wejściu na ekran główny w rundzie. Licznik rusza
+// raz na rundę (kolejne wejścia go nie przesuwają ani nie dublują); nową rundę zaczyna reset.
+let autoSmsTimer = null;
+let autoSmsStarted = false;
+
+function startAutoSms(next) {
+  if (env.demo || autoSmsStarted || next.route !== HOME || next.sms !== 'none') return;
+  autoSmsStarted = true;
+  autoSmsTimer = setTimeout(() => {
+    autoSmsTimer = null;
+    if (state.sms === 'none') dispatch({ type: 'receiveSms' });
+  }, AUTO_SMS_DELAY_MS);
+}
+
+function stopAutoSms() {
+  clearTimeout(autoSmsTimer);
+  autoSmsTimer = null;
+  autoSmsStarted = false;
+}
+
+// „Od nowa” w panelu, „Pokaż jeszcze raz” i przytrzymanie zegara: pulpit bez SMS-a, licznik SMS-a od nowa.
+function resetScenario() {
+  stopAutoSms();
+  bus.emit(EV.RESET);
+  dispatch({ type: 'reset' }, { history: 'replace' });
+}
+
+// Pełny ekran i pion: przeglądarka może odmówić (iPhone, komputer, brak wsparcia) albo rzucić wyjątek, wtedy aplikacja
+// działa dalej w karcie. Pion da się zablokować dopiero na pełnym ekranie.
+function enterFullscreen() {
+  const lockPortrait = () => {
+    try {
+      window.screen.orientation.lock('portrait').catch(() => {});
+    } catch { /* bez blokady obrotu */ }
+  };
+  try {
+    document.documentElement.requestFullscreen().then(lockPortrait).catch(() => {});
+  } catch { /* bez pełnego ekranu */ }
+}
+
+// Polecenia panelu prezentera. Nieznany krok pomijamy: wyjątek w obsłudze zatrzymałby resztę poleceń. Krok bez SMS-a
+// (pulpit, ekran główny) zaczyna rundę od nowa, jak reset.
+const goStep = (step) => {
+  if (!STEPS.includes(step)) return;
+  const next = stateForStep(step);
+  if (next.sms === 'none') stopAutoSms();
+  commit(next);
+};
 bus.on(CMD.GOTO, ({ step }) => goStep(step));
 bus.on(CMD.NEXT, () => goStep(nextStep(anchorStep(state))));
 bus.on(CMD.PREV, () => goStep(prevStep(anchorStep(state))));
-bus.on(CMD.RESET, () => {
-  bus.emit(EV.RESET);
-  dispatch({ type: 'reset' }, { history: 'replace' });
-});
+bus.on(CMD.RESET, resetScenario);
+// Ukryty reset w obu trybach: przytrzymanie zegara na pasku stanu.
+onLongPress(clock, LONG_PRESS_MS, resetScenario);
 // Przełącznik głosu w panelu: wyłączenie od razu ucisza czytanie. Polecenie bez wartości logicznej pomijamy.
 bus.on(CMD.VOICE, ({ enabled }) => {
   if (typeof enabled !== 'boolean') return;
@@ -293,6 +373,7 @@ window.addEventListener('hashchange', onHistoryMove);
 history.replaceState({ depth, prev: null }, '', state.route);
 render();
 bus.emit(EV.STEP, { step: stepOf(state) });
+startAutoSms(state); // wejście prosto na ekran główny (PWA z adresem #/home)
 // Głosy dochodzą później (Chrome wczytuje je w tle) albo znikają: 🔊 pojawia się lub znika w otwartej rozmowie.
 voice.onAvailabilityChange((available) => {
   env.voiceAvailable = available;

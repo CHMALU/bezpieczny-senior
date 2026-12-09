@@ -21,3 +21,10 @@ test('pulpit: zegar z godziną i datą z env.now nad ikonami', () => {
   assert.ok(html.indexOf('data-clock-widget') < html.indexOf('app-grid'), 'zegar nad ikonami');
   assert.doesNotMatch(html, /data-clock[ >=]/, 'data-clock zostaje tylko na pasku stanu');
 });
+
+test('pulpit: ikona aplikacji pulsuje tylko poza trybem demo (telefon z sali ma wiedzieć, gdzie dotknąć)', () => {
+  const env = (demo) => ({ demo, standalone: false, voiceAvailable: false, now: new Date(2026, 11, 9, 7, 5) });
+  const ours = (html) => /<button[^>]*data-action="open-app"[^>]*>(?:(?!<\/button>)[^])*<\/button>/.exec(html)[0];
+  assert.match(ours(render(stateForStep('launcher'), env(false))), /class="app-icon__tile[^"]*\bis-pulsing\b/);
+  assert.doesNotMatch(render(stateForStep('launcher'), env(true)), /is-pulsing/);
+});

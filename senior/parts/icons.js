@@ -24,6 +24,9 @@ const PATHS = {
   messages: '<path d="M6 4h12a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-7.5L6 20v-3.5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/>'
     + '<path d="M8 8.75h8M8 12.25h5"/>',
   back: '<path d="M19 12H5.5M11 6l-6 6 6 6"/>',
+  forward: '<path d="M5 12h13.5M13 6l6 6-6 6"/>',
+  play: '<path d="M8 5.25v13.5L18.5 12z"/>',
+  replay: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M18 2.75V7h-4.25"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   // Scenariusz SMS
   warning: '<path d="M10.27 4.5L2.9 17.25a2 2 0 0 0 1.73 3h14.74a2 2 0 0 0 1.73-3L13.73 4.5a2 2 0 0 0-3.46 0z"/>'

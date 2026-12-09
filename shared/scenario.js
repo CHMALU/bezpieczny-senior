@@ -7,6 +7,11 @@ import { SCAM_SMS } from './data.js';
 export const SCAN_MS = 1000;
 export const CHECK_STEP_MS = 600;
 
+// Telefon z sali (bez ?demo): SMS przychodzi sam AUTO_SMS_DELAY_MS po pierwszym wejściu na ekran główny aplikacji.
+// W obu trybach przytrzymanie zegara na pasku stanu przez LONG_PRESS_MS zaczyna scenariusz od nowa (ukryty reset).
+export const AUTO_SMS_DELAY_MS = 5000;
+export const LONG_PRESS_MS = 2000;
+
 export const STEPS = ['launcher', 'home', 'sms', 'inbox', 'thread', 'blocked', 'call', 'reported'];
 
 export const STEP_LABELS = {
@@ -77,14 +82,17 @@ export function prevStep(step) {
 
 // Wejście na trasę, wspólne dla open, openThread i hangUp: rozmowa oszustwa oznacza SMS jako przeczytany, a przed
 // jego przyjściem (np. stary wpis historii po resecie) i po usunięciu prowadzi na listę; baner chowa się tylko w tej
-// rozmowie i na liście.
+// rozmowie i na liście. Wyjście z połączenia po przeczytaniu ostrzeżenia kończy scenariusz każdą drogą: „Rozłącz”,
+// Wstecz telefonu albo zmiana adresu (na telefonie z sali pojawia się wtedy „Pokaż jeszcze raz”).
 function enter(state, route) {
+  const finished = state.finished
+    || (state.route === CALL && route !== CALL && (state.sms === 'read' || state.sms === 'deleted'));
   if (route === SCAM_THREAD) {
     return state.sms === 'deleted' || state.sms === 'none'
-      ? { ...state, route: INBOX, banner: false }
-      : { ...state, route, sms: 'read', banner: false };
+      ? { ...state, route: INBOX, banner: false, finished }
+      : { ...state, route, sms: 'read', banner: false, finished };
   }
-  return { ...state, route, banner: state.banner && route !== INBOX };
+  return { ...state, route, banner: state.banner && route !== INBOX, finished };
 }
 
 export function reduce(state, action) {
@@ -102,11 +110,7 @@ export function reduce(state, action) {
       if (state.route === CALL) return { ...state };
       return { ...state, route: CALL, returnTo: state.route === BLOCKED ? SCAM_THREAD : state.route };
     case 'hangUp':
-      if (state.route !== CALL) return { ...state };
-      return {
-        ...enter(state, state.returnTo ?? HOME),
-        finished: state.finished || state.sms === 'read' || state.sms === 'deleted',
-      };
+      return state.route === CALL ? enter(state, state.returnTo ?? HOME) : { ...state };
     case 'deleteAndReport':
       return { ...state, route: INBOX, sms: 'deleted', banner: false, toast: 'reported', finished: true };
     case 'dismissToast':

@@ -67,12 +67,47 @@ button { font: inherit; color: inherit; }
   font-variant-numeric: tabular-nums;
 }
 
+/* Zegary (pasek stanu, pulpit) czcionką systemu telefonu, cyfry stałej szerokości. */
+.statusbar time, .clock-widget__time { font-family: var(--font-clock); font-variant-numeric: tabular-nums; }
+
+/* Zegar na pasku stanu to też ukryty reset (przytrzymanie): bez zaznaczania tekstu, menu i przesuwania strony,
+   które przerwałyby dotyk. */
+.statusbar time {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+}
+
 .statusbar__icons { display: flex; align-items: center; gap: 6px; }
 .statusbar__icons .icon { width: 18px; height: 18px; }
 
 /* Znak aplikacji (tarcza) */
 .mark { flex: none; width: 32px; height: 32px; }
 .mark__check { stroke: var(--on-primary); }
+
+/* Ekran startowy (telefon z QR): zwykła strona przed udawanym telefonem, więc bez udawanego paska stanu */
+#app[data-surface="start"] .statusbar { display: none; }
+
+.start { padding: clamp(24px, 8dvh, 72px) 24px 24px; text-align: center; }
+
+.start__name {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+  color: var(--primary-dark);
+  font-size: 36px;
+  line-height: 1.15;
+  font-weight: 800;
+}
+
+.start__mark { width: 112px; height: 112px; color: var(--primary); }
+.start__lead { margin: 16px 0 0; font-size: 24px; line-height: 1.35; }
+.start .start__hint { margin-top: 32px; font-size: 22px; line-height: 1.4; } /* .card niżej zeruje margines */
+.start .btn { justify-content: center; }
+.start__footer { margin: 20px 0 0; color: var(--text-muted); }
 
 /* Pulpit: duży zegar z datą u góry (jak w trybie łatwym), pod nim ikony */
 .launcher { padding: clamp(8px, 4dvh, 40px) 12px 48px; }
@@ -354,6 +389,9 @@ button.app-icon { cursor: pointer; border-radius: 24px; }
   #app:has([data-banner]) .launcher .app-grid { row-gap: 20px; }
   #app:has([data-banner]) .helper__badge { margin-top: 8px; }
 }
+
+/* „Pokaż jeszcze raz” (telefon z sali, po zakończeniu scenariusza): u dołu, pod ekranem, więc niczego nie zasłania */
+.again { display: flex; justify-content: center; padding: 0 20px 20px; }
 
 /* Lista wiadomości */
 .thread-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
