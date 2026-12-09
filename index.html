@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bezpieczny Senior: prototyp</title>
+  <link rel="stylesheet" href="shared/fonts.css">
+  <link rel="stylesheet" href="shared/tokens.css">
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: var(--text-base);
+    }
+    main { flex: 1; padding: 32px; }
+    footer { padding: 16px 32px; color: var(--text-muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="panel" aria-labelledby="panel-title">
+      <h1 id="panel-title">Bezpieczny Senior: prototyp</h1>
+    </section>
+  </main>
+  <!-- Zastrzeżenie wprost w HTML (widoczne także bez JS); test pilnuje zgodności z COPY.footer. -->
+  <footer>Prototyp edukacyjny na zajęcia, niezwiązany z InPost.</footer>
+</body>
+</html>

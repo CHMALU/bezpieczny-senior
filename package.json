@@ -1,0 +1,17 @@
+{
+  "name": "bezpieczny-senior",
+  "version": "1.0.0",
+  "description": "Prototyp edukacyjny aplikacji Bezpieczny Senior (projekt na zajęcia)",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:unit": "node --test \"tests/unit/*.test.mjs\"",
+    "test:e2e": "playwright test",
+    "serve": "node tests/serve.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
+    "qrcode": "^1.5.4"
+  }
+}

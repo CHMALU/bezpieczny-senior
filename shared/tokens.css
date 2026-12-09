@@ -1,0 +1,29 @@
+/* Wygląd bazowy: jedyne miejsce z kolorami, czcionką i rozmiarami.
+   Kontrast: tekst zwykły co najmniej 7:1, przyciski i duży tekst co najmniej 4,5:1.
+   Czerwień (--danger*) tylko: znacznik oszustwa, karta ostrzeżenia, blokada, „Rozłącz”. */
+:root {
+  --bg: #FBF7F0;
+  --surface: #FFFFFF;
+  --text: #1B1F1E;
+  --text-muted: #3D4744;
+  --primary: #0E5C55;
+  --primary-dark: #0B3F3A;
+  --on-primary: #FFFFFF;
+  --ok: #155228;
+  --ok-bg: #E6F4EA;
+  --warn: #7A4300;
+  --warn-bg: #FFF1D6;
+  --danger: #A3201B; /* tło pod białym tekstem */
+  --danger-text: #8C2A25;
+  --danger-bg: #FDECEA;
+  --bubble: #E8EFEE;
+  --link-struck: #5E6B67;
+
+  /* Tapeta udawanego pulpitu, podpisy ikon na niej białe. */
+  --wallpaper: linear-gradient(180deg, var(--primary-dark), var(--primary));
+  --on-wallpaper: #FFFFFF;
+
+  --font: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --text-base: 20px;
+  --tap-min: 64px;
+}

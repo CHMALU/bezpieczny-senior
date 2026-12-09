@@ -1,0 +1,41 @@
+// Wszystkie stałe teksty prototypu. Testy biorą teksty stąd.
+// Dane są fikcyjne: Halina, Anna, numer z puli Ofcom zarezerwowanej do filmów, wymyślony link.
+
+export const COPY = {
+  greetingDay: 'Dzień dobry', greetingEvening: 'Dobry wieczór',
+  protected: 'Telefon chroniony',
+  btnHelp: 'Pomóż mi', btnMessages: 'Wiadomości', btnCallAnna: 'Zadzwoń do Anny',
+  helperTitle: 'Pomocnik',
+  helperText: 'Tu Pomocnik poprowadzi Panią krok po kroku. Ta część prototypu jest w przygotowaniu.',
+  bannerTitle: 'Podejrzana wiadomość', suspiciousLabel: 'Podejrzana',
+  warningTitle: 'To wygląda na oszustwo. Proszę nie otwierać linku.',
+  reasons: ['Link nie prowadzi do strony InPostu.', 'Ta strona jest na liście ostrzeżeń CERT Polska.',
+            'Wiadomość ponagla i chce pieniędzy.'],
+  btnDeleteReport: 'Usuń i zgłoś', btnSpeak: 'Przeczytaj', btnBack: 'Wróć',
+  blockTitle: 'Stop. To oszustwo.',
+  blockText: 'Ta strona udaje InPost i chce wyłudzić pieniądze z Pani konta. Proszę nie podawać na niej żadnych danych.',
+  callConnecting: 'Łączenie…', btnHangUp: 'Rozłącz',
+  reportedText: 'Wiadomość usunięta i zgłoszona do CERT Polska (8080). Dziękujemy, pomaga Pani chronić innych.',
+  showAgain: 'Pokaż jeszcze raz',
+  startLead: 'Prototyp aplikacji Bezpieczny Senior', btnLaunch: 'Uruchom', btnSkip: 'Pomiń',
+  iosHint: 'Na pełnym ekranie: Udostępnij → Do ekranu początkowego.',
+  footer: 'Prototyp edukacyjny na zajęcia, niezwiązany z InPost.',
+  warningSpeech: 'Uwaga. To wygląda na oszustwo. Proszę nie otwierać linku. Link nie prowadzi do strony InPostu. ' +
+    'Ta strona jest na liście ostrzeżeń CERT Polska. Wiadomość ponagla i chce pieniędzy. ' +
+    'Jeśli ma Pani wątpliwości, proszę zadzwonić do Anny.',
+};
+
+export const SENIOR = { name: 'Pani Halino' };
+
+export const DAUGHTER = { id: 'anna', name: 'Anna', label: 'Anna (córka)' };
+
+// Treść celowo bez polskich znaków, jak w prawdziwych SMS-ach oszustów.
+export const SCAM_SMS = {
+  id: 'scam-inpost', from: '+44 7700 900461', scamType: 'doplata-do-paczki', link: 'inpost-doplata.top/p/8213',
+  text: 'InPost: Twoja paczka zostala wstrzymana z powodu nieoplaconej doplaty 1,99 zl. Oplac do dzis: inpost-doplata.top/p/8213',
+};
+
+export const THREADS = [
+  { id: 'anna', name: 'Anna (córka)', text: 'Mamo, będę w niedzielę ok. 14', time: 'wczoraj' },
+  { id: 'przychodnia', name: 'Przychodnia Zdrowie', text: 'Przypominamy o wizycie 12.12 o 10:30.', time: 'pon.' },
+];
