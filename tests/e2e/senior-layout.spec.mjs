@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { COPY } from '../../shared/data.js';
+import { coveredByBanner, gotoStep } from './helpers.mjs';
 
 // Projekt phone-small (360×640): Review Focus 2.
 test('mały telefon: bez przewijania w poziomie, trzy przyciski ekranu głównego w całości widoczne', async ({ page }) => {
@@ -32,4 +33,20 @@ test('mały telefon: ekrany scenariusza bez przewijania w poziomie', async ({ pa
     await expect(page.locator(`[data-screen=${screenOf[step] ?? step}]`)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), step).toBe(true);
   }
+});
+
+test('mały telefon: pod banerem trzy przyciski ekranu głównego, ikona aplikacji i „Wróć” w całości widoczne', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // układ po wjeździe banera, bez czekania na animację
+  await page.goto('senior/?demo=1#/home');
+  await gotoStep(page, 'sms'); await expect(page.locator('[data-banner]')).toBeVisible();
+  for (const n of [COPY.btnHelp, COPY.btnMessages, COPY.btnCallAnna]) {
+    await expect(page.getByRole('button', { name: n })).toBeInViewport({ ratio: 1 });
+  }
+  expect(await coveredByBanner(page)).toEqual([]);
+  await page.getByRole('button', { name: COPY.btnHelp }).click();
+  await expect(page.getByRole('button', { name: COPY.btnBack })).toBeInViewport({ ratio: 1 });
+  expect(await coveredByBanner(page)).toEqual([]);
+  await page.evaluate(() => { location.hash = '#/launcher'; });
+  await expect(page.getByRole('button', { name: COPY.appName, exact: true })).toBeInViewport({ ratio: 1 });
+  expect(await coveredByBanner(page)).toEqual([]);
 });

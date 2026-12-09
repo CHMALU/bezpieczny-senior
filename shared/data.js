@@ -1,11 +1,19 @@
 // Wszystkie stałe teksty prototypu. Testy biorą teksty stąd.
 // Dane są fikcyjne: Halina, Anna, numer z puli Ofcom zarezerwowanej do filmów, wymyślony link.
 
+// Powody w karcie ostrzeżenia; to też wyniki trzech sprawdzeń (COPY.checks).
+const REASONS = ['Link nie prowadzi do strony InPostu.', 'Ta strona jest na liście ostrzeżeń CERT Polska.',
+  'Wiadomość ponagla i chce pieniędzy.'];
+
 export const COPY = {
   appName: 'Bezpieczny Senior',
   // Ogólne ikony udawanego pulpitu Androida (klucz = nazwa ikony w senior/parts/icons.js).
   launcherApps: { phone: 'Telefon', camera: 'Aparat', photos: 'Zdjęcia', calendar: 'Kalendarz', clock: 'Zegar',
                   settings: 'Ustawienia' },
+  // Data na zegarze pulpitu („środa, 9 grudnia”): dni od niedzieli (jak Date.getDay), miesiące w dopełniaczu.
+  weekdays: ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'],
+  monthsGenitive: ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września',
+    'października', 'listopada', 'grudnia'],
   greetingDay: 'Dzień dobry', greetingEvening: 'Dobry wieczór',
   protected: 'Telefon chroniony',
   btnHelp: 'Pomóż mi', btnMessages: 'Wiadomości', btnCallAnna: 'Zadzwoń do Anny',
@@ -13,10 +21,15 @@ export const COPY = {
   unread: 'nieprzeczytana', justNow: 'teraz',
   helperTitle: 'Pomocnik',
   helperText: 'Tu Pomocnik poprowadzi Panią krok po kroku. Ta część prototypu jest w przygotowaniu.',
-  bannerTitle: 'Podejrzana wiadomość', suspiciousLabel: 'Podejrzana',
+  bannerScanning: 'Tarcza sprawdza wiadomość…', bannerTitle: 'Podejrzana wiadomość', suspiciousLabel: 'Podejrzana',
   warningTitle: 'To wygląda na oszustwo. Proszę nie otwierać linku.',
-  reasons: ['Link nie prowadzi do strony InPostu.', 'Ta strona jest na liście ostrzeżeń CERT Polska.',
-            'Wiadomość ponagla i chce pieniędzy.'],
+  reasons: REASONS,
+  // Sprawdzenia odsłaniane po kolei w karcie ostrzeżenia: najpierw „sprawdzam…”, potem wynik.
+  checks: [
+    { pending: 'Sprawdzam link…', done: REASONS[0] },
+    { pending: 'Sprawdzam listę ostrzeżeń CERT…', done: REASONS[1] },
+    { pending: 'Sprawdzam treść wiadomości…', done: REASONS[2] },
+  ],
   btnDeleteReport: 'Usuń i zgłoś', btnSpeak: 'Przeczytaj', btnBack: 'Wróć',
   blockTitle: 'Stop. To oszustwo.',
   blockText: 'Ta strona udaje InPost i chce wyłudzić pieniądze z Pani konta. Proszę nie podawać na niej żadnych danych.',

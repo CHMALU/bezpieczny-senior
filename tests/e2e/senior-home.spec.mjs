@@ -78,6 +78,18 @@ test('zegar HH:MM z zerem z przodu, odświeżany co 15 s; powitanie z pory dnia'
   await expect(clock).toHaveAttribute('datetime', '07:06');
 });
 
+test('pulpit: duży zegar i data po polsku, odświeżane razem z paskiem stanu', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 9, 7, 5, 50) });
+  await page.goto('senior/?demo=1');
+  const widget = page.locator('[data-clock-widget]');
+  await expect(widget).toContainText('07:05');
+  await expect(widget).toContainText('środa, 9 grudnia');
+  await page.clock.runFor(15_000);
+  await expect(widget).toContainText('07:06');
+  await expect(page.locator('[data-clock]')).toHaveText('07:06');
+  await expectNoA11yViolations(page);
+});
+
 test('podwójne kliknięcie ikony otwiera tylko ekran główny', async ({ page }) => {
   await page.goto('senior/?demo=1');
   await page.getByRole('button', { name: COPY.appName, exact: true }).dblclick();
@@ -98,11 +110,14 @@ test('podwójne dotknięcie w jednym miejscu z detail = 1 (jak w Safari) nie kli
     return el.closest('[data-action]')?.dataset.action ?? null;
   }, [x, y]);
   expect(await tapAt(point)).toBe('open-app');
-  expect(await tapAt(point)).toBe('open-helper'); // drugie dotknięcie trafia w „Pomóż mi”
+  // Drugie dotknięcie trafia w przycisk ekranu głównego, który leży w miejscu ikony (który, zależy od układu pulpitu).
+  const screenOf = { 'open-helper': 'helper', 'open-inbox': 'inbox', 'call-anna': 'call' };
+  const second = await tapAt(point);
+  expect(Object.keys(screenOf)).toContain(second);
   await expect(page.locator('[data-screen=home]')).toBeVisible();
   await page.waitForTimeout(450); // po przerwie to już nowe dotknięcie
   await tapAt(point);
-  await expect(page.locator('[data-screen=helper]')).toBeVisible();
+  await expect(page.locator(`[data-screen=${screenOf[second]}]`)).toBeVisible();
 });
 
 test('klawiatura: Enter i Spacja działają także tuż po zmianie ekranu', async ({ page }) => {

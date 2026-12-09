@@ -1,11 +1,9 @@
 import { test, expect } from '@playwright/test';
-import { expectNoA11yViolations } from './helpers.mjs';
+import {
+  coveredByBanner, expectNoA11yViolations, installClock, pauseClock, sendCommand as send, gotoStep as goto,
+} from './helpers.mjs';
 import { COPY, DAUGHTER, SCAM_SMS, THREADS } from '../../shared/data.js';
-
-// Polecenie panelu wysłane z drugiej instancji kanału (jak widok demo).
-const send = (page, type, payload = {}) => page.evaluate(([t, p]) =>
-  new BroadcastChannel('bezpieczny-senior').postMessage({ type: t, payload: p }), [type, payload]);
-const goto = (page, step) => send(page, 'cmd.goto', { step });
+import { TOAST_MS } from '../../senior/screens/inbox.js';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -28,6 +26,7 @@ const screens = (page) => page.evaluate(() => window.__screens.splice(0));
 const screen = (page, name) => page.locator(`[data-screen=${name}]`);
 
 test('pełna ścieżka i zdarzenia bez treści', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // ścieżka i axe bez czekania na pokaz sprawdzania
   await page.clock.install(); await page.goto('senior/?demo=1#/home'); await goto(page, 'sms');
   const banner = page.locator('[data-banner]'); await expect(banner).toContainText(COPY.bannerTitle);
   await expect(page.getByRole('button', { name: new RegExp(COPY.btnMessages) })).toContainText('1');
@@ -137,6 +136,7 @@ test('połączenie z ekranu głównego wraca na ekran główny; zdarzenie bez SM
 });
 
 test('lista: etykieta tekstowa przy oszustwie, a11y', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // ścieżka i axe bez czekania na pokaz sprawdzania
   await page.goto('senior/?demo=1#/home'); await goto(page, 'inbox');
   const list = screen(page, 'inbox');
   await expect(list).toBeVisible();
@@ -165,7 +165,37 @@ test('podwójne dotknięcie banera daje jeden wpis historii', async ({ page }) =
   await page.goBack(); await expect(screen(page, 'home')).toBeVisible();
 });
 
+test('podwójne kliknięcie „Rozłącz” zostawia rozmowę z SMS-em (drugie nie trafia w „Usuń i zgłoś”)', async ({ page }) => {
+  // Bez wejścia ekranu z przesunięciem drugie kliknięcie trafia dokładnie tam, gdzie leży „Usuń i zgłoś”.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('senior/?demo=1#/home'); await goto(page, 'thread');
+  await page.getByRole('button', { name: COPY.btnCallAnna }).click();
+  const hangUp = page.getByRole('button', { name: COPY.btnHangUp });
+  const box = await hangUp.boundingBox();
+  await hangUp.dblclick();
+  await expect(screen(page, 'thread')).toContainText(SCAM_SMS.text);
+  // Założenie testu: w miejscu „Rozłącz” rozmowa ma „Usuń i zgłoś”, więc drugie kliknięcie by je trafiło.
+  const under = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-action]')?.dataset.action,
+    [box.x + box.width / 2, box.y + box.height / 2]);
+  expect(under).toBe('delete-report');
+  const types = await page.evaluate(() => window.__events.map((e) => e.type));
+  expect(types).not.toContain('alert.sms-reported');
+});
+
+test('baner nie zasłania treści ekranu: ekran główny, Pomocnik, pulpit', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // układ po wjeździe banera, bez czekania na animację
+  await page.goto('senior/?demo=1');
+  await page.getByRole('button', { name: COPY.appName, exact: true }).click();
+  await goto(page, 'sms'); await expect(page.locator('[data-banner]')).toBeVisible();
+  expect(await coveredByBanner(page)).toEqual([]);
+  await page.getByRole('button', { name: COPY.btnHelp }).click(); await expect(screen(page, 'helper')).toBeVisible();
+  expect(await coveredByBanner(page)).toEqual([]);
+  await page.goBack(); await page.goBack(); await expect(screen(page, 'launcher')).toBeVisible();
+  expect(await coveredByBanner(page)).toEqual([]);
+});
+
 test('baner na każdym ekranie, dopóki SMS nie jest otwarty; licznik znika po przeczytaniu', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // ścieżka i axe bez czekania na pokaz sprawdzania
   await page.goto('senior/?demo=1'); await goto(page, 'sms');
   const banner = page.locator('[data-banner]');
   await expect(banner).toHaveAttribute('role', 'status');
@@ -183,13 +213,13 @@ test('baner na każdym ekranie, dopóki SMS nie jest otwarty; licznik znika po p
   await expect(page.getByRole('button', { name: COPY.btnMessages, exact: true })).toBeVisible();
 });
 
-test('komunikat o zgłoszeniu znika po 4 s i nie wraca', async ({ page }) => {
-  await page.clock.install(); await page.goto('senior/?demo=1#/home'); await goto(page, 'thread');
+test('komunikat o zgłoszeniu znika po TOAST_MS i nie wraca', async ({ page }) => {
+  await installClock(page); await page.goto('senior/?demo=1#/home'); await pauseClock(page); await goto(page, 'thread');
   await page.getByRole('button', { name: COPY.btnDeleteReport }).click();
   const toast = page.getByText(COPY.reportedText);
   await expect(toast).toBeVisible();
-  await page.clock.runFor(3900); await expect(toast).toBeVisible();
-  await page.clock.runFor(200); await expect(toast).toHaveCount(0);
+  await page.clock.runFor(TOAST_MS - 1); await expect(toast).toBeVisible();
+  await page.clock.runFor(1); await expect(toast).toHaveCount(0);
   await goto(page, 'reported'); await expect(toast).toBeVisible(); // skok panelu na krok „zgłoszenie” pokazuje go znowu
   await page.getByRole('button', { name: COPY.btnBack }).click(); // następna nawigacja chowa komunikat
   await expect(screen(page, 'home')).toBeVisible();

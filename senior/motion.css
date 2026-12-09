@@ -1,0 +1,153 @@
+/* Ruch w aplikacji seniora: przejścia ekranów (motion.js), pokaz sprawdzania SMS-a (parts/scan.js), reakcja na dotyk.
+   Przejścia do 300 ms, nic nie blokuje dotknięć; przy prefers-reduced-motion: reduce wszystko od razu w stanie końcowym
+   (reguła na końcu pliku, JS wtedy też nie cofa banera ani karty do początku pokazu). */
+
+/* Wejścia ekranów */
+.screen[data-enter="in"] { animation: screen-in 240ms cubic-bezier(0.2, 0, 0, 1); }
+
+@keyframes screen-in {
+  from { opacity: 0; transform: translateY(16px); }
+}
+
+/* Otwarcie aplikacji: ekran rośnie z prostokąta ikony (--grow-clip, --grow-origin z motion.js). Pod spodem do końca
+   zostaje tapeta, więc rosnący ekran ma własne tło i kolor tekstu. */
+.screen[data-enter="grow"] {
+  background: var(--bg);
+  color: var(--text);
+  transform-origin: var(--grow-origin);
+  animation: screen-grow 300ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@keyframes screen-grow {
+  from { clip-path: var(--grow-clip); transform: scale(0.92); }
+  to { clip-path: inset(0 round 0); }
+}
+
+/* Blokada linku: zbliżenie, tarcza wyskakuje i lekko się trzęsie (to akcent, nie przejście: po wejściu ekranu) */
+.blocked[data-enter="in"] { animation: screen-zoom 260ms cubic-bezier(0.2, 0, 0, 1); }
+.blocked[data-enter] .blocked__mark { animation: mark-pop 320ms 100ms cubic-bezier(0.3, 1.6, 0.5, 1) backwards; }
+.blocked[data-enter] .blocked__mark .mark { animation: shield-shake 480ms 420ms ease-in-out; }
+
+@keyframes screen-zoom {
+  from { opacity: 0; transform: scale(0.9); }
+}
+
+@keyframes mark-pop {
+  from { opacity: 0; transform: scale(0.4); }
+}
+
+@keyframes shield-shake {
+  20% { transform: rotate(-12deg); }
+  40% { transform: rotate(10deg); }
+  60% { transform: rotate(-6deg); }
+  80% { transform: rotate(3deg); }
+}
+
+/* Baner: wysuwa się spod paska stanu i odsuwa ekran w dół */
+.banner { animation: banner-open 280ms cubic-bezier(0.2, 0, 0, 1); }
+
+@keyframes banner-open {
+  from { grid-template-rows: 0fr; overflow: hidden; }
+  to { overflow: hidden; }
+}
+
+/* Baner, faza sprawdzania: pas światła przesuwa się po tarczy, pasek postępu rośnie przez SCAN_MS */
+[data-banner-phase="scanning"] .banner__scan::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 45%;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--on-primary) 60%, transparent), transparent);
+  animation: scan-sweep 800ms ease-in-out infinite;
+}
+
+[data-banner-phase="scanning"] .banner__progress::after {
+  transform-origin: left;
+  animation: scan-progress var(--scan-ms, 1s) linear;
+}
+
+@keyframes scan-sweep {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(230%); }
+}
+
+@keyframes scan-progress {
+  from { transform: scaleX(0); }
+}
+
+/* Baner, wynik: ⚠ wyskakuje, tekst się pojawia (tylko przy zmianie fazy: wcześniej selektor nie pasuje) */
+[data-banner-phase="done"] .banner__alert { animation: pop 320ms cubic-bezier(0.3, 1.5, 0.5, 1); }
+[data-banner-phase="done"] .banner__result { animation: fade-in 240ms ease-out; }
+
+/* Karta ostrzeżenia w trakcie pokazu (data-checks ustawia scan.js; pełna karta od razu nie ma tych animacji) */
+[data-check-state="pending"] .check__spinner { animation: spin 800ms linear infinite; }
+.warning[data-checks] [data-check-state="pending"] { animation: fade-up 200ms ease-out; }
+.warning[data-checks] [data-check-state="done"] .check__icon .icon { animation: pop 300ms cubic-bezier(0.3, 1.5, 0.5, 1); }
+.warning[data-checks] [data-check-state="done"] .check__done { animation: fade-in 240ms ease-out; }
+
+/* Po ostatnim sprawdzeniu przyciski pod kartą raz „mrugają” obwódką: teraz można działać */
+.warning[data-checks="finished"] ~ .actions .btn { animation: ready-ring 700ms ease-out; }
+.warning[data-checks="finished"] ~ .actions .btn + .btn { animation-delay: 90ms; }
+
+@keyframes ready-ring {
+  from { outline: 4px solid color-mix(in srgb, var(--primary) 60%, transparent); outline-offset: 0; }
+  to { outline: 4px solid transparent; outline-offset: 12px; }
+}
+
+/* „Telefon chroniony”: tarcza co kilka sekund lekko pulsuje, a od niej rozchodzi się fala */
+.status-ok__mark .mark { animation: shield-beat 3.2s ease-in-out infinite; }
+
+.status-ok__mark::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--ok);
+  border-radius: 50%;
+  opacity: 0;
+  animation: shield-wave 3.2s ease-out infinite;
+}
+
+@keyframes shield-beat {
+  0%, 30%, 100% { transform: scale(1); }
+  12% { transform: scale(1.08); }
+}
+
+@keyframes shield-wave {
+  0%, 8% { opacity: 0; transform: scale(0.8); }
+  12% { opacity: 0.55; transform: scale(0.85); }
+  55%, 100% { opacity: 0; transform: scale(1.55); }
+}
+
+/* Komunikat po zgłoszeniu wjeżdża chwilę po wejściu listy */
+.toast { animation: fade-up 300ms 120ms cubic-bezier(0.2, 0, 0, 1) backwards; }
+.toast .icon { animation: pop 320ms 300ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+
+/* Reakcja na dotyk */
+.btn, .btn-back, .thread-item__btn, .app-icon__tile, .link-struck { transition: transform 100ms ease-out; }
+.btn:active, .btn-back:active, .thread-item__btn:active { transform: scale(0.97); }
+.link-struck:active { transform: scale(0.97); }
+button.app-icon:active .app-icon__tile { transform: scale(0.9); }
+
+/* Wspólne */
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.5); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+@keyframes spin {
+  to { transform: rotate(1turn); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

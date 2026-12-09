@@ -3,6 +3,7 @@
 import { COPY, SCAM_SMS, THREADS } from '../../shared/data.js';
 import { icon } from '../parts/icons.js';
 import { backButton, button } from '../parts/button.js';
+import { playChecks } from '../parts/scan.js';
 
 export function hasThread(id) {
   return id === SCAM_SMS.id || THREADS.some((t) => t.id === id);
@@ -14,13 +15,17 @@ const bubble = (content, time) =>
 const head = (name) => `<div class="topbar">${backButton()}</div>
   <h1 class="thread__name">${name}</h1>`;
 
-// Karta ostrzeżenia: tytuł i powody jako osobne elementy (data-check), żeby dało się je odsłaniać po kolei.
+// Karta ostrzeżenia: tytuł i trzy sprawdzenia (data-check) w stanie końcowym. Każde ma w tym samym miejscu
+// „Sprawdzam…” z kółkiem i wynik z ✗ (niewidoczny stan ma visibility: hidden), więc pokaz nie zmienia wysokości.
 function warningCard() {
-  const reasons = COPY.reasons.map((reason, i) =>
-    `<li class="warning__reason" data-check="${i}">${icon('cross')}<span>${reason}</span></li>`).join('');
+  const checks = COPY.checks.map(({ pending, done }, i) =>
+    `<li class="warning__reason" data-check="${i}" data-check-state="done">`
+    + `<span class="check__icon"><span class="check__spinner"></span>${icon('cross')}</span>`
+    + `<span class="check__text"><span class="check__pending">${pending}</span><span class="check__done">${done}</span>`
+    + '</span></li>').join('');
   return `<div class="warning" data-warning>
     <h2 class="warning__title">${icon('warning')}<span>${COPY.warningTitle}</span></h2>
-    <ul class="warning__reasons">${reasons}</ul>
+    <ul class="warning__reasons">${checks}</ul>
   </div>`;
 }
 
@@ -50,4 +55,10 @@ function plainThread({ name, text, time }) {
 export function render(state) {
   const id = state.route.slice('#/thread/'.length);
   return id === SCAM_SMS.id ? scamThread() : plainThread(THREADS.find((t) => t.id === id));
+}
+
+// Pierwsze wejście do rozmowy oszustwa (env.playChecks, ustala app.js): sprawdzenia odsłaniane po kolei.
+export function mount(section, env) {
+  const card = section.querySelector('[data-warning]');
+  return card && env.playChecks ? playChecks(card) : null;
 }

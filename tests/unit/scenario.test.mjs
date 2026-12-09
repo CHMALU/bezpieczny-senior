@@ -4,7 +4,7 @@ import { EV } from '../../shared/bus.js';
 import { SCAM_SMS } from '../../shared/data.js';
 import {
   STEPS, STEP_LABELS, initialState, stateForStep, stepOf, anchorStep, nextStep, prevStep, reduce, eventsForTransition,
-  makeEvent,
+  makeEvent, SCAN_MS, CHECK_STEP_MS,
 } from '../../shared/scenario.js';
 
 const SCAM_THREAD = '#/thread/scam-inpost';
@@ -283,4 +283,9 @@ test('makeEvent: typ, rodzaj oszustwa, czas ISO i dodatkowe pola', () => {
   assert.equal(event.openedLink, false);
   assert.equal(event.afterScam, true);
   assert.equal(new Date(event.at).toISOString(), event.at);
+});
+
+test('stałe czasu pokazu sprawdzania: baner SCAN_MS, jedno sprawdzenie w karcie CHECK_STEP_MS', () => {
+  assert.equal(SCAN_MS, 1000);
+  assert.equal(CHECK_STEP_MS, 600);
 });

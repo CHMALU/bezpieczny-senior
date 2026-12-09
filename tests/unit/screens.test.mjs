@@ -14,12 +14,17 @@ const at = (route, step = 'thread') => ({ ...stateForStep(step), route });
 
 test('baner: role=status, tytuł, nadawca i przycisk tap-banner; bez banera pusty', () => {
   const html = renderBanner(stateForStep('sms'));
-  assert.match(html, /^<div data-banner role="status"/);
+  assert.match(html, /^<div data-banner data-banner-phase="done" role="status"/, 'HTML w stanie końcowym');
   assert.match(html, /<button type="button"[^>]*data-action="tap-banner"/);
   assert.ok(text(html).includes(COPY.bannerTitle));
   assert.ok(text(html).includes(SCAM_SMS.from));
   assert.equal(renderBanner(stateForStep('home')), '');
   assert.equal(renderBanner(stateForStep('thread')), '');
+});
+
+test('baner ma też tekst fazy sprawdzania (pokazywany przez app.js przez SCAN_MS)', () => {
+  assert.equal(COPY.bannerScanning, 'Tarcza sprawdza wiadomość…');
+  assert.ok(text(renderBanner(stateForStep('sms'))).includes(COPY.bannerScanning));
 });
 
 test('lista: oszustwo na górze z etykietą tekstową, pod nim zwykłe rozmowy', () => {
@@ -41,7 +46,7 @@ test('lista: bez SMS-a i po usunięciu nie ma rozmowy oszustwa; komunikat tylko 
   assert.ok(text(inbox.render(stateForStep('reported'), env)).includes(COPY.reportedText));
   assert.ok(!text(inbox.render({ ...stateForStep('reported'), toast: null }, env)).includes(COPY.reportedText));
   assert.ok(!text(inbox.render(stateForStep('inbox'), env)).includes(COPY.reportedText));
-  assert.equal(inbox.TOAST_MS, 4000);
+  assert.equal(inbox.TOAST_MS, 8000);
 });
 
 test('rozmowa oszustwa: karta ostrzeżenia nad dymkiem, link jako przycisk tap-link, bez a[href]', () => {
@@ -57,6 +62,19 @@ test('rozmowa oszustwa: karta ostrzeżenia nad dymkiem, link jako przycisk tap-l
   assert.doesNotMatch(html, /<a\b|href=|<form|<input/);
   for (const action of ['call-anna', 'delete-report', 'back']) {
     assert.match(html, new RegExp(`data-action="${action}"`));
+  }
+});
+
+test('karta ostrzeżenia: trzy sprawdzenia w stanie końcowym, każde z tekstem „sprawdzam…” i wynikiem', () => {
+  assert.deepEqual(COPY.checks.map((c) => c.done), COPY.reasons);
+  assert.deepEqual(COPY.checks.map((c) => c.pending),
+    ['Sprawdzam link…', 'Sprawdzam listę ostrzeżeń CERT…', 'Sprawdzam treść wiadomości…']);
+  const html = thread.render(stateForStep('thread'), env);
+  const rows = [...html.matchAll(/<li[^>]*data-check="(\d)"[^>]*>[^]*?<\/li>/g)];
+  assert.deepEqual(rows.map((m) => m[1]), ['0', '1', '2']);
+  for (const [i, [row]] of rows.entries()) {
+    assert.match(row, /data-check-state="done"/, `sprawdzenie ${i}`);
+    assert.ok(text(row).includes(COPY.checks[i].pending) && text(row).includes(COPY.checks[i].done), `sprawdzenie ${i}`);
   }
 });
 

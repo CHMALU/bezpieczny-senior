@@ -2,7 +2,7 @@
 import { COPY } from '../../shared/data.js';
 import { icon } from './icons.js';
 
-// Wariant zmienia kolory (np. secondary, light, outline, hangup); extra trafia za podpis (np. licznik).
+// Wariant zmienia kolory (secondary, hangup; light i outline tylko na blokadzie); extra trafia za podpis (np. licznik).
 export function button(action, iconName, label, { variant = '', extra = '' } = {}) {
   const className = variant ? `btn btn--${variant}` : 'btn';
   return `<button type="button" class="${className}" data-action="${action}">`

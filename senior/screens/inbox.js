@@ -4,8 +4,9 @@ import { COPY, SCAM_SMS, THREADS } from '../../shared/data.js';
 import { icon } from '../parts/icons.js';
 import { backButton } from '../parts/button.js';
 
-// Po tym czasie app.js chowa komunikat o zgłoszeniu (dismissToast).
-export const TOAST_MS = 4000;
+// Po tym czasie app.js chowa komunikat o zgłoszeniu (dismissToast); seniorka i widownia przy projektorze muszą zdążyć
+// go przeczytać.
+export const TOAST_MS = 8000;
 
 function item({ id, name, text, time, avatar, scam = false, unread = false }) {
   const tag = scam

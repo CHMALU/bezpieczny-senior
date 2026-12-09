@@ -1,6 +1,7 @@
 // Aplikacja seniora: stan w pamięci (przeładowanie = od nowa), trasa w location.hash, ekrany jako
 // render(state, env) -> string. Każda zmiana stanu idzie przez commit(): adres → widok → zdarzenia dla widoku demo.
 // Kliknięcia i ruchy historii przechodzą przez reduce (dispatch), polecenia panelu ustawiają krok wprost.
+// Ruch (wejścia ekranów, pokaz sprawdzania SMS-a) jest tylko warstwą widoku: motion.js i parts/scan.js.
 import {
   STEPS, initialState, reduce, stateForStep, stepOf, anchorStep, nextStep, prevStep, eventsForTransition, makeEvent,
 } from '../shared/scenario.js';
@@ -8,6 +9,8 @@ import { createBus, CMD, EV } from '../shared/bus.js';
 import { SCAM_SMS } from '../shared/data.js';
 import { renderStatusBar, updateClock, CLOCK_REFRESH_MS } from './parts/statusbar.js';
 import { renderBanner } from './parts/banner.js';
+import { playBannerScan } from './parts/scan.js';
+import { reducedMotion, enterScreen } from './motion.js';
 import * as launcher from './screens/launcher.js';
 import * as home from './screens/home.js';
 import * as helper from './screens/helper.js';
@@ -41,7 +44,9 @@ const TRANSIENT = new Set([BLOCKED, CALL]);
 
 // Przyciski [data-action] → akcje; handler dostaje kliknięty element (np. do odczytu data-id).
 const ACTIONS = {
-  'open-app': () => dispatch({ type: 'open', route: HOME }),
+  // Ekran główny rośnie z ikony aplikacji.
+  'open-app': (el) => dispatch({ type: 'open', route: HOME },
+    { from: el.querySelector('.app-icon__tile').getBoundingClientRect() }),
   'open-helper': () => dispatch({ type: 'open', route: '#/helper' }),
   'open-inbox': () => dispatch({ type: 'open', route: INBOX }),
   'open-thread': (el) => dispatch({ type: 'openThread', id: el.dataset.id }),
@@ -88,6 +93,7 @@ let depth = 0;
 // Aplikacja sama cofnęła historię (tryb 'return'): następny ruch historii tylko dopasowuje wpis do stanu.
 let returning = false;
 
+// options: history (tryb zmiany adresu, zob. syncHash) i from (prostokąt, z którego rośnie nowy ekran).
 function dispatch(action, options) {
   let next = reduce(state, action);
   // Komunikat o zgłoszeniu widać tylko po przyjściu na listę: następna akcja (także Wstecz) go chowa.
@@ -96,11 +102,11 @@ function dispatch(action, options) {
 }
 
 // Jedyne wejście nowego stanu. Trasa bez ekranu → pulpit (jedno miejsce dla kliknięć, adresu i poleceń panelu).
-function commit(next, { history: mode = 'push' } = {}) {
+function commit(next, { history: mode = 'push', from = null } = {}) {
   const prev = state;
   state = screenFor(next.route) ? next : reduce(next, { type: 'open', route: LAUNCHER });
   syncHash(mode);
-  render();
+  render(from);
   announce(prev, state);
   scheduleToast(prev, state);
 }
@@ -131,25 +137,58 @@ function syncDepth() {
 // Widok przebudowujemy tylko, gdy zmienił się jego HTML (fokus i liczniki ekranu zostają). Ekran może mieć
 // mount(section, env) -> sprzątanie, np. licznik połączenia; baner ma stałe miejsce nad widokiem.
 let shownView = null;
-let shownBanner = '';
+let shownRoute = null;
+let shownBanner = false;
 let unmount = null;
+let unmountBanner = null;
+// Obietnica końca wzrostu ekranu z ikony aplikacji; do tego czasu pod rosnącym ekranem zostaje stare tło korzenia.
+let growing = null;
+// Sprawdzenia w karcie ostrzeżenia odsłaniamy po kolei tylko przy pierwszym wejściu do rozmowy oszustwa
+// po przyjściu SMS-a (po „Od nowa” znowu); kolejne wejścia pokazują od razu pełną kartę.
+let checksPlayed = false;
 
-function render() {
+// Tło korzenia według bieżącego ekranu (także pod paskiem stanu).
+const applySurface = () => { root.dataset.surface = screenFor(state.route).surface ?? 'app'; };
+
+// from: prostokąt, z którego nowy ekran ma wyrosnąć (ikona aplikacji na pulpicie).
+function render(from = null) {
+  renderView(from);
+  renderBannerSlot();
+}
+
+function renderView(from) {
   const screen = screenFor(state.route);
-  const screenEnv = { ...env, now: new Date() };
+  if (state.sms === 'none') checksPlayed = false;
+  const screenEnv = { ...env, now: new Date(), playChecks: !checksPlayed && !reducedMotion() };
   const html = screen.render(state, screenEnv);
-  root.dataset.surface = screen.surface ?? 'app';
   if (html !== shownView) {
     unmount?.();
     view.innerHTML = html;
     shownView = html;
-    unmount = screen.mount?.(view.firstElementChild, screenEnv) ?? null;
+    const section = view.firstElementChild;
+    // Wejście animujemy tylko przy zmianie trasy: przebudowa tego samego ekranu (np. licznik „1”) jest bez ruchu
+    // i kończy ewentualny wzrost (nowy element już nie rośnie).
+    const grow = state.route !== shownRoute ? enterScreen(section, from) : null;
+    growing = grow;
+    grow?.then(() => {
+      if (growing !== grow) return;
+      growing = null;
+      applySurface();
+    });
+    unmount = screen.mount?.(section, screenEnv) ?? null;
   }
-  const banner = renderBanner(state);
-  if (banner !== shownBanner) {
-    bannerSlot.innerHTML = banner;
-    shownBanner = banner;
-  }
+  shownRoute = state.route;
+  if (state.route === SCAM_THREAD) checksPlayed = true;
+  if (!growing) applySurface();
+}
+
+// Baner dostaje pokaz sprawdzania (scan.js) przy każdym pojawieniu się; bez ruchu od razu wynik.
+function renderBannerSlot() {
+  if (state.banner === shownBanner) return;
+  unmountBanner?.();
+  bannerSlot.innerHTML = renderBanner(state);
+  unmountBanner = state.banner && !reducedMotion() ? playBannerScan(bannerSlot.firstElementChild) : null;
+  shownBanner = state.banner;
 }
 
 // Zdarzenia dla widoku demo: bez treści SMS-a i numeru nadawcy (makeEvent), potem bieżący krok.
@@ -228,4 +267,9 @@ window.addEventListener('hashchange', onHistoryMove);
 history.replaceState({ depth, prev: null }, '', state.route);
 render();
 bus.emit(EV.STEP, { step: stepOf(state) });
-setInterval(() => updateClock(clock, new Date()), CLOCK_REFRESH_MS);
+// Jeden zegar dla paska stanu i ekranu, który pokazuje godzinę (zegar na pulpicie).
+setInterval(() => {
+  const now = new Date();
+  updateClock(clock, now);
+  screenFor(state.route).tick?.(view.firstElementChild, now);
+}, CLOCK_REFRESH_MS);

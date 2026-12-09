@@ -2,6 +2,11 @@
 import { EV } from './bus.js';
 import { SCAM_SMS } from './data.js';
 
+// Pokaz sprawdzania SMS-a (bez prawdziwego wykrywania): baner przez SCAN_MS pokazuje „Tarcza sprawdza wiadomość…”,
+// karta ostrzeżenia odsłania trzy sprawdzenia co CHECK_STEP_MS. Przy ograniczonym ruchu od razu wynik.
+export const SCAN_MS = 1000;
+export const CHECK_STEP_MS = 600;
+
 export const STEPS = ['launcher', 'home', 'sms', 'inbox', 'thread', 'blocked', 'call', 'reported'];
 
 export const STEP_LABELS = {
