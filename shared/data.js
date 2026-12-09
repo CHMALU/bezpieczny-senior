@@ -39,6 +39,20 @@ export const COPY = {
   startLead: 'Prototyp aplikacji Bezpieczny Senior', btnLaunch: 'Uruchom', btnSkip: 'Pomiń',
   iosHint: 'Na pełnym ekranie: Udostępnij → Do ekranu początkowego.',
   footer: 'Prototyp edukacyjny na zajęcia, niezwiązany z InPost.',
+  // Widok demo (projektor): tytuł strony (też <title> w index.html), tytuł ramki (atrybut title w index.html),
+  // panel prezentera i podpowiedź klawiszy.
+  demoTitle: 'Bezpieczny Senior: prototyp',
+  demoPhoneSenior: 'Telefon seniora',
+  demoStart: 'Fałszywy SMS (InPost)', demoPrev: 'Wstecz', demoNext: 'Dalej', demoReset: 'Od nowa',
+  demoSteps: 'Kroki scenariusza',
+  demoVoice: 'Głos', demoVoiceHint: 'czyta ostrzeżenie', demoNoVoice: 'brak polskiego głosu w tej przeglądarce',
+  demoKeysTitle: 'Klawisze',
+  demoKeys: [
+    { keys: ['→', 'PageDown', 'spacja'], label: 'dalej' },
+    { keys: ['←', 'PageUp'], label: 'wstecz' },
+    { keys: ['1'], label: 'start' },
+    { keys: ['0'], label: 'od nowa' },
+  ],
   warningSpeech: 'Uwaga. To wygląda na oszustwo. Proszę nie otwierać linku. Link nie prowadzi do strony InPostu. ' +
     'Ta strona jest na liście ostrzeżeń CERT Polska. Wiadomość ponagla i chce pieniędzy. ' +
     'Jeśli ma Pani wątpliwości, proszę zadzwonić do Anny.',

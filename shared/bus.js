@@ -9,8 +9,11 @@ export const EV = {
   SMS_REPORTED: 'alert.sms-reported', RESET: 'scenario.reset', STEP: 'scenario.step',
 };
 
-// Polecenia wysyła panel prezentera.
-export const CMD = { GOTO: 'cmd.goto', NEXT: 'cmd.next', PREV: 'cmd.prev', RESET: 'cmd.reset', VOICE: 'cmd.voice' };
+// Polecenia wysyła panel prezentera. SYNC: prośba o bieżący krok (aplikacja odpowiada zdarzeniem STEP), gdy panel
+// mógł przegapić jej zdarzenie startowe.
+export const CMD = {
+  GOTO: 'cmd.goto', NEXT: 'cmd.next', PREV: 'cmd.prev', RESET: 'cmd.reset', VOICE: 'cmd.voice', SYNC: 'cmd.sync',
+};
 
 export function createBus(factory = (name) => new BroadcastChannel(name)) {
   const channel = factory(CHANNEL);

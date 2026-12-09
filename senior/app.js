@@ -4,12 +4,14 @@
 // Ruch (wejścia ekranów, pokaz sprawdzania SMS-a) jest tylko warstwą widoku: motion.js i parts/scan.js.
 // Głos (shared/voice.js) też: czyta ostrzeżenie, nigdy nie blokuje ani nie opóźnia zmiany stanu.
 // Telefon z sali (bez ?demo) dostaje ekran startowy, SMS sam po AUTO_SMS_DELAY_MS i „Pokaż jeszcze raz” po zakończeniu;
-// ukryty reset (przytrzymanie zegara) działa w obu trybach.
+// ukryty reset (przytrzymanie zegara) działa w obu trybach. W ramce widoku demo (?demo) aplikacja sama obsługuje
+// klawisze panelu (shared/keys.js), gdy fokus jest w ramce.
 import {
   STEPS, initialState, reduce, stateForStep, stepOf, anchorStep, nextStep, prevStep, eventsForTransition, makeEvent,
   AUTO_SMS_DELAY_MS, LONG_PRESS_MS,
 } from '../shared/scenario.js';
 import { createBus, CMD, EV } from '../shared/bus.js';
+import { keyEventCommand } from '../shared/keys.js';
 import { COPY, SCAM_SMS } from '../shared/data.js';
 import { createVoice } from '../shared/voice.js';
 import { renderStatusBar, updateClock, onLongPress, CLOCK_REFRESH_MS } from './parts/statusbar.js';
@@ -119,8 +121,11 @@ let state = { ...initialState(), route: firstRoute };
 // wczytaniu, n = n-ty wpis nad nim) i trasę wpisu pod nim (null = nieznana). Wstecz i Dalej przeglądarki czytają je
 // z wpisu, więc licznik nie dryfuje.
 let depth = 0;
-// Aplikacja sama cofnęła historię (tryb 'return'): następny ruch historii tylko dopasowuje wpis do stanu.
-let returning = false;
+// Aplikacja sama cofnęła historię (tryb 'return'): głębokość wpisu, na który ma trafić. Tylko ruch historii, który na
+// nim ląduje, jest jej własny i tylko dopasowuje wpis do stanu. W ramce widoku demo historia jest wspólna ze stroną:
+// history.back() może cofnąć wpis strony, a ramka nie dostanie popstate. Oczekiwanie znika więc przy najbliższym
+// ruchu historii, a ruch na inną głębokość obsługujemy zwykle (wartość logiczna zostałaby i połknęła następne Wstecz).
+let returnDepth = null;
 
 // options: history (tryb zmiany adresu, zob. syncHash) i from (prostokąt, z którego rośnie nowy ekran).
 function dispatch(action, options) {
@@ -149,7 +154,7 @@ function syncHash(mode) {
   const from = location.hash;
   if (from === state.route) return;
   if (mode === 'return' && depth > 0 && history.state?.prev === state.route) {
-    returning = true;
+    returnDepth = depth - 1;
     history.back();
   } else if (mode === 'push' && !TRANSIENT.has(from)) {
     history.pushState({ depth: ++depth, prev: from }, '', state.route);
@@ -310,10 +315,28 @@ const goStep = (step) => {
   if (next.sms === 'none') stopAutoSms();
   commit(next);
 };
-bus.on(CMD.GOTO, ({ step }) => goStep(step));
-bus.on(CMD.NEXT, () => goStep(nextStep(anchorStep(state))));
-bus.on(CMD.PREV, () => goStep(prevStep(anchorStep(state))));
-bus.on(CMD.RESET, resetScenario);
+// Polecenia panelu i klawiszy w kształcie z shared/keys.js ({ type, step }).
+const COMMANDS = {
+  goto: ({ step }) => goStep(step),
+  next: () => goStep(nextStep(anchorStep(state))),
+  prev: () => goStep(prevStep(anchorStep(state))),
+  reset: () => resetScenario(),
+};
+bus.on(CMD.GOTO, COMMANDS.goto);
+bus.on(CMD.NEXT, COMMANDS.next);
+bus.on(CMD.PREV, COMMANDS.prev);
+bus.on(CMD.RESET, COMMANDS.reset);
+// Panel wczytany po aplikacji przegapił jej pierwsze zdarzenie kroku.
+bus.on(CMD.SYNC, () => bus.emit(EV.STEP, { step: stepOf(state) }));
+// W ramce widoku demo klawisze z fokusem w ramce trafiają tutaj, nie do panelu (pilot do slajdów, strzałki).
+if (env.demo) {
+  document.addEventListener('keydown', (event) => {
+    const command = keyEventCommand(event);
+    if (!command) return;
+    event.preventDefault(); // spacja i PageDown nie przewijają ekranu
+    COMMANDS[command.type](command);
+  });
+}
 // Ukryty reset w obu trybach: przytrzymanie zegara na pasku stanu.
 onLongPress(clock, LONG_PRESS_MS, resetScenario);
 // Przełącznik głosu w panelu: wyłączenie od razu ucisza czytanie. Polecenie bez wartości logicznej pomijamy.
@@ -357,10 +380,11 @@ document.addEventListener('click', (event) => {
 // (np. na pulpit) go zastępuje. popstate łapie też przejście między wpisami z tą samą trasą (bez hashchange);
 // gdy przyjdą oba zdarzenia, drugie nic nie zmienia.
 function onHistoryMove() {
+  const expected = returnDepth;
+  returnDepth = null;
   syncDepth();
-  if (returning) {
+  if (expected !== null && depth === expected) {
     // Powrót zlecony przez aplikację: stan jest już ustalony, wpis tylko do niego dopasowujemy.
-    returning = false;
     if (location.hash !== state.route) history.replaceState(history.state, '', state.route);
     return;
   }

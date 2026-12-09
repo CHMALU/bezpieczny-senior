@@ -3,31 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Tytuł, tytuł ramki i stopka wprost w HTML (widoczne także bez JS); testy pilnują zgodności z COPY. -->
   <title>Bezpieczny Senior: prototyp</title>
   <link rel="stylesheet" href="shared/fonts.css">
   <link rel="stylesheet" href="shared/tokens.css">
-  <style>
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--font);
-      font-size: var(--text-base);
-    }
-    main { flex: 1; padding: 32px; }
-    footer { padding: 16px 32px; color: var(--text-muted); }
-  </style>
+  <link rel="stylesheet" href="demo/demo.css">
+  <script type="module" src="demo/demo.js"></script>
 </head>
 <body>
-  <main>
-    <section class="panel" aria-labelledby="panel-title">
-      <h1 id="panel-title">Bezpieczny Senior: prototyp</h1>
-    </section>
-  </main>
-  <!-- Zastrzeżenie wprost w HTML (widoczne także bez JS); test pilnuje zgodności z COPY.footer. -->
-  <footer>Prototyp edukacyjny na zajęcia, niezwiązany z InPost.</footer>
+  <div class="demo">
+    <div class="demo__side">
+      <!-- Panel prezentera: wypełnia go demo/demo.js (teksty z COPY). -->
+      <section class="panel" data-panel aria-labelledby="panel-title"></section>
+      <footer class="demo__footer">Prototyp edukacyjny na zajęcia, niezwiązany z InPost.</footer>
+    </div>
+    <main class="stage">
+      <div class="device-slot" data-slot="senior">
+        <div class="device">
+          <iframe title="Telefon seniora" src="senior/?demo=1" width="390" height="844"></iframe>
+        </div>
+      </div>
+      <!-- Telefon dziecka (krok 2 prototypu). -->
+      <div class="device-slot" data-slot="rodzina" hidden></div>
+    </main>
+  </div>
 </body>
 </html>

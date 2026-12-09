@@ -1,0 +1,299 @@
+import { test, expect } from '@playwright/test';
+import { COPY, SCAM_SMS } from '../../shared/data.js';
+import { STEPS, STEP_LABELS } from '../../shared/scenario.js';
+import { expectNoA11yViolations, guardExternalRequests, stubVoice } from './helpers.mjs';
+
+// Widok demo (projektor): panel prezentera obok telefonu seniora w ramce. Projekty demo-720 i demo-1080.
+const FRAME = `iframe[title="${COPY.demoPhoneSenior}"]`;
+const phone = (page) => page.frameLocator(FRAME);
+const screen = (page, name) => phone(page).locator(`[data-screen=${name}]`);
+// Ramka jako obiekt Frame (do evaluate w dokumencie aplikacji).
+const appFrame = (page) => page.frames().find((frame) => frame !== page.mainFrame());
+const spoken = (page) => appFrame(page).evaluate(() => window.__spoken);
+
+const panel = (page) => page.getByRole('region', { name: COPY.demoTitle });
+const panelButton = (page, name) => panel(page).getByRole('button', { name, exact: true });
+const stepButton = (page, step) =>
+  page.getByRole('list', { name: COPY.demoSteps }).getByRole('button', { name: STEP_LABELS[step], exact: true });
+const voiceSwitch = (page) => page.getByRole('switch', { name: COPY.demoVoice });
+
+// Bieżący krok w panelu: dokładnie jeden przycisk listy ma aria-current="step".
+async function expectCurrent(page, step) {
+  await expect(stepButton(page, step)).toHaveAttribute('aria-current', 'step');
+  await expect(page.locator('[aria-current]')).toHaveCount(1);
+}
+
+// Błędy JS strony i ramki zbierane od początku testu.
+function collectErrors(page) {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  return errors;
+}
+
+async function openDemo(page) {
+  await page.goto('');
+  await expect(screen(page, 'launcher')).toBeVisible();
+}
+
+test('układ: ramka i panel w oknie, stopka, tytuł z COPY, bez zapytań na zewnątrz i pól, a11y', async ({ page }) => {
+  const external = guardExternalRequests(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // axe bez czekania na wejście ekranu w ramce
+  await openDemo(page);
+  await expectCurrent(page, 'launcher');
+  const { width, height } = page.viewportSize();
+  for (const box of [await page.locator(FRAME).boundingBox(), await page.locator('.device').boundingBox(),
+    await panel(page).boundingBox()]) {
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(box.y + box.height).toBeLessThanOrEqual(height);
+  }
+  await expect(page.getByText(COPY.footer)).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight]))
+    .toEqual([width, height]);
+
+  await expect(page).toHaveTitle(COPY.demoTitle);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(COPY.demoTitle);
+  const iframe = page.locator(FRAME);
+  await expect(iframe).toHaveAttribute('src', 'senior/?demo=1');
+  await expect(iframe).toHaveAttribute('width', '390');
+  await expect(iframe).toHaveAttribute('height', '844');
+  await expect(page.locator('[data-slot=rodzina]')).toHaveCount(1);
+  await expect(page.locator('[data-slot=rodzina]')).toBeHidden();
+
+  // Panel: przyciski, lista kroków z STEPS w tej kolejności, przełącznik głosu, podpowiedź klawiszy.
+  for (const name of [COPY.demoStart, COPY.demoPrev, COPY.demoNext, COPY.demoReset]) {
+    await expect(panelButton(page, name)).toBeVisible();
+  }
+  await expect(page.getByRole('list', { name: COPY.demoSteps }).getByRole('button'))
+    .toHaveText(STEPS.map((step) => STEP_LABELS[step]));
+  await expect(voiceSwitch(page)).toBeVisible();
+  for (const { keys, label } of COPY.demoKeys) {
+    for (const key of keys) await expect(page.locator('kbd', { hasText: key }).first()).toBeVisible();
+    await expect(page.getByText(label, { exact: true })).toBeVisible();
+  }
+  await expect(page.locator('input, form, a[href]')).toHaveCount(0);
+  await expect(phone(page).locator('input, form, a[href]')).toHaveCount(0);
+
+  await expectNoA11yViolations(page);
+  expect(external()).toEqual([]);
+});
+
+test('„Fałszywy SMS (InPost)”: baner w ramce, w panelu bieżący krok „SMS przychodzi”', async ({ page }) => {
+  await openDemo(page);
+  await panelButton(page, COPY.demoStart).click();
+  await expect(phone(page).locator('[data-banner]')).toBeVisible();
+  await expectCurrent(page, 'sms');
+});
+
+test('Dalej, Wstecz, skok z listy kroków, Od nowa', async ({ page }) => {
+  await openDemo(page);
+  await panelButton(page, COPY.demoStart).click();
+  await expectCurrent(page, 'sms');
+  // Z „SMS przychodzi” (krok 3 z 8) trzy razy Dalej: lista, rozmowa, blokada.
+  for (let i = 0; i < 3; i += 1) await panelButton(page, COPY.demoNext).click();
+  await expect(screen(page, 'blocked')).toBeVisible();
+  await expectCurrent(page, 'blocked');
+  await panelButton(page, COPY.demoPrev).click();
+  await expect(screen(page, 'thread')).toContainText(SCAM_SMS.text);
+  await expectCurrent(page, 'thread');
+  await stepButton(page, 'call').click();
+  await expect(screen(page, 'call')).toBeVisible();
+  await expectCurrent(page, 'call');
+  await panelButton(page, COPY.demoReset).click();
+  await expect(screen(page, 'launcher')).toBeVisible();
+  await expectCurrent(page, 'launcher');
+  await expect(phone(page).locator('[data-banner]')).toHaveCount(0);
+});
+
+test('klawisze na stronie: 1 start, PageDown/spacja/→ dalej, ←/PageUp wstecz, 0 od nowa', async ({ page }) => {
+  await openDemo(page);
+  await page.keyboard.press('1');
+  await expect(phone(page).locator('[data-banner]')).toBeVisible();
+  await expectCurrent(page, 'sms');
+  await page.keyboard.press('PageDown');
+  await expect(screen(page, 'inbox')).toBeVisible();
+  await expectCurrent(page, 'inbox');
+  await page.keyboard.press('ArrowLeft');
+  await expect(screen(page, 'home')).toBeVisible();
+  await expectCurrent(page, 'sms');
+  await page.keyboard.press('0');
+  await expect(screen(page, 'launcher')).toBeVisible();
+  await expectCurrent(page, 'launcher');
+  await page.keyboard.press(' ');
+  await expectCurrent(page, 'home');
+  await page.keyboard.press('ArrowRight');
+  await expectCurrent(page, 'sms');
+  await page.keyboard.press('PageUp');
+  await expectCurrent(page, 'home');
+  // Strona się nie przewinęła (spacja i PageDown przewijają domyślnie).
+  expect(await page.evaluate(() => [scrollX, scrollY])).toEqual([0, 0]);
+});
+
+test('spacja po kliknięciu przycisku panelu myszą: dalej, nie drugi raz ten przycisk', async ({ page }) => {
+  await openDemo(page);
+  await panelButton(page, COPY.demoStart).click();
+  await expectCurrent(page, 'sms');
+  await page.keyboard.press(' ');
+  await expectCurrent(page, 'inbox');
+});
+
+test('klawisze z fokusem w ramce (Review Focus: klawisze w ramce)', async ({ page }) => {
+  await openDemo(page);
+  // Kliknięcie w tapetę pulpitu (lewy górny róg ekranu, z dala od ikon) przenosi fokus do ramki.
+  await screen(page, 'launcher').click({ position: { x: 8, y: 8 } });
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('IFRAME');
+  await page.keyboard.press('PageDown');
+  await expect(screen(page, 'home')).toBeVisible();
+  await expectCurrent(page, 'home');
+  await page.keyboard.press('1');
+  await expect(phone(page).locator('[data-banner]')).toBeVisible();
+  await expectCurrent(page, 'sms');
+  await page.keyboard.press('0');
+  await expect(screen(page, 'launcher')).toBeVisible();
+  await expectCurrent(page, 'launcher');
+});
+
+test('klik w ikonę aplikacji w ramce → panel pokazuje „Ekran główny”', async ({ page }) => {
+  await openDemo(page);
+  await phone(page).getByRole('button', { name: COPY.appName, exact: true }).click();
+  await expect(screen(page, 'home')).toBeVisible();
+  await expectCurrent(page, 'home');
+});
+
+test('10× PageDown szybko, Od nowa, skok na „Telefon do Anny”, Rozłącz (Review Focus 5)', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openDemo(page);
+  for (let i = 0; i < 10; i += 1) await page.keyboard.press('PageDown');
+  await expectCurrent(page, 'reported');
+  await expect(screen(page, 'inbox')).toContainText(COPY.reportedText);
+  await expect(phone(page).locator('[data-thread=scam-inpost]')).toHaveCount(0);
+  await expect(phone(page).locator('[data-banner]')).toHaveCount(0);
+
+  await panelButton(page, COPY.demoReset).click();
+  await expect(screen(page, 'launcher')).toBeVisible();
+  await stepButton(page, 'call').click();
+  await expect(screen(page, 'call')).toBeVisible();
+  await expectCurrent(page, 'call');
+  await phone(page).getByRole('button', { name: COPY.btnHangUp }).click();
+  await expect(screen(page, 'thread')).toContainText(SCAM_SMS.text);
+  await expectCurrent(page, 'thread');
+  await expect(phone(page).locator('[data-banner]')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('panel wczytany po ramce: i tak pokazuje bieżący krok', async ({ page }) => {
+  // demo.js przychodzi później niż aplikacja w ramce: jej pierwsze zdarzenie kroku idzie w próżnię.
+  await page.route('**/demo/demo.js', async (route) => {
+    await new Promise((resolve) => { setTimeout(resolve, 1500); });
+    await route.continue();
+  });
+  await openDemo(page);
+  await expectCurrent(page, 'launcher');
+});
+
+test('Głos: bez polskiego głosu przełącznik nieaktywny z opisem, bez błędów (Review Focus 3)', async ({ page }) => {
+  const errors = collectErrors(page);
+  await stubVoice(page, { polish: false });
+  await openDemo(page);
+  await expect(voiceSwitch(page)).toBeDisabled();
+  await expect(page.getByText(COPY.demoNoVoice)).toBeVisible();
+  await stepButton(page, 'thread').click();
+  await expect(screen(page, 'thread')).toContainText(SCAM_SMS.text);
+  await expect(phone(page).getByRole('button', { name: COPY.btnSpeak })).toHaveCount(0);
+  expect(await spoken(page)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('Głos: przełącznik wyłącza czytanie w ramce, także po przeładowaniu ramki', async ({ page }) => {
+  await stubVoice(page);
+  await openDemo(page);
+  const sw = voiceSwitch(page);
+  await expect(sw).toBeEnabled();
+  await expect(sw).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByText(COPY.demoNoVoice)).toBeHidden();
+  await stepButton(page, 'thread').click();
+  await expect.poll(() => spoken(page)).toEqual([COPY.warningSpeech]);
+
+  await sw.click();
+  await expect(sw).toHaveAttribute('aria-checked', 'false');
+  await panelButton(page, COPY.demoReset).click();
+  await expect(screen(page, 'launcher')).toBeVisible();
+  await stepButton(page, 'thread').click();
+  await expect(screen(page, 'thread')).toContainText(SCAM_SMS.text);
+  expect(await spoken(page)).toEqual([COPY.warningSpeech]);
+
+  // Przeładowana ramka zaczyna z czytaniem włączonym; panel wysyła swoje ustawienie jeszcze raz.
+  await appFrame(page).evaluate(() => location.reload());
+  await expect(screen(page, 'launcher')).toBeVisible();
+  await appFrame(page).waitForLoadState('load');
+  await stepButton(page, 'thread').click();
+  await expect(screen(page, 'thread')).toContainText(SCAM_SMS.text);
+  expect(await spoken(page)).toEqual([]);
+
+  await sw.click();
+  await expect(sw).toHaveAttribute('aria-checked', 'true');
+  await panelButton(page, COPY.demoReset).click();
+  await expect(screen(page, 'launcher')).toBeVisible();
+  await stepButton(page, 'thread').click();
+  await expect.poll(() => spoken(page)).toEqual([COPY.warningSpeech]);
+});
+
+// Baner rozwija się 280 ms i odsuwa ekran w dół: klik w trakcie trafiałby w ekran pod nim. Testy historii bez ruchu.
+test('Wstecz w ramce po „Rozłącz” wraca o jeden ekran', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openDemo(page);
+  await panelButton(page, COPY.demoStart).click(); // ekran główny z banerem: wpis 1
+  await phone(page).locator('[data-banner] button').click(); // rozmowa: wpis 2
+  await expect(screen(page, 'thread')).toBeVisible();
+  await phone(page).getByRole('button', { name: COPY.btnCallAnna }).click(); // połączenie: wpis 3
+  await expect(screen(page, 'call')).toBeVisible();
+  await phone(page).getByRole('button', { name: COPY.btnHangUp }).click(); // własne history.back() aplikacji
+  await expect(screen(page, 'thread')).toBeVisible();
+  await phone(page).getByRole('button', { name: COPY.btnBack, exact: true }).click();
+  await expect(screen(page, 'home')).toBeVisible();
+  await phone(page).getByRole('button', { name: COPY.btnMessages }).click();
+  await expect(screen(page, 'inbox')).toBeVisible();
+  await phone(page).getByRole('button', { name: COPY.btnBack, exact: true }).click();
+  await expect(screen(page, 'home')).toBeVisible();
+});
+
+test('Wstecz w ramce: powrót aplikacji, który cofnął wpis strony, nie połyka następnego Wstecz', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openDemo(page);
+  await panelButton(page, COPY.demoStart).click(); // wpis 1
+  await phone(page).locator('[data-banner] button').click(); // rozmowa: wpis 2
+  await expect(screen(page, 'thread')).toBeVisible(); // (ekran główny też ma „Zadzwoń do Anny”)
+  await phone(page).getByRole('button', { name: COPY.btnCallAnna }).click(); // połączenie: wpis 3
+  await expect(screen(page, 'call')).toBeVisible();
+  // Historia ramki jest wspólna ze stroną: wpis strony nad wpisem połączenia. history.back() aplikacji po
+  // „Rozłącz” cofa wtedy wpis strony, a ramka nie dostaje popstate.
+  await page.evaluate(() => history.pushState(null, '', '#strona'));
+  await phone(page).getByRole('button', { name: COPY.btnHangUp }).click();
+  await expect(screen(page, 'thread')).toBeVisible();
+  await expect(page).not.toHaveURL(/#strona$/);
+  await stepButton(page, 'inbox').click(); // lista w miejscu wpisu połączenia
+  await expect(screen(page, 'inbox')).toBeVisible();
+  await phone(page).locator('[data-thread=scam-inpost]').click(); // rozmowa: wpis 4
+  await expect(screen(page, 'thread')).toBeVisible();
+  await phone(page).getByRole('button', { name: COPY.btnBack, exact: true }).click();
+  await expect(screen(page, 'inbox')).toBeVisible();
+  await expect(phone(page).locator('[data-thread=scam-inpost]')).toBeVisible();
+});
+
+test('skala liczona przy zmianie rozmiaru okna; 1280×600 (projektor bez pełnego ekranu) też się mieści', async ({ page }) => {
+  await openDemo(page);
+  // Okno 720p z paskami przeglądarki: ramka, panel i stopka nadal w oknie, bez przewijania.
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await expect.poll(async () => (await page.locator('.device').boundingBox()).height).toBeCloseTo(600 - 2 * 32, 0);
+  for (const box of [await page.locator('.device').boundingBox(), await panel(page).boundingBox()]) {
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(600);
+    expect(box.x + box.width).toBeLessThanOrEqual(1280);
+  }
+  await expect(page.getByText(COPY.footer)).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(600);
+  // Większe okno: ramka rośnie do wysokości okna bez marginesów.
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await expect.poll(async () => (await page.locator('.device').boundingBox()).height).toBeCloseTo(768 - 2 * 32, 0);
+});
