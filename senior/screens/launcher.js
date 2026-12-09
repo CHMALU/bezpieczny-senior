@@ -1,34 +1,49 @@
-// Udawany pulpit Androida w trybie łatwym: duży zegar z datą, ogólne ikony (dotknięcie nic nie robi) i ikona naszej
-// aplikacji na pierwszym wolnym miejscu, jak po zainstalowaniu. Na telefonie z sali (poza demo) ikona pulsuje
-// (motion.css), żeby było wiadomo, gdzie dotknąć.
+// Pulpit telefonu: zrzut ekranu prawdziwego telefonu (One UI) z naszymi dwiema ikonami wkomponowanymi w zrzut, jak
+// po zainstalowaniu aplikacji. Zrzut jest tłem korzenia aplikacji (senior.css, surface 'wallpaper'), więc zostaje też
+// pod ekranem, który rośnie z ikony. Ten ekran to przezroczysta warstwa o wymiarach zrzutu (kontener [data-pulpit]);
+// elementy leżą w pikselach zrzutu 1080×2340 (senior.css). Reszta ikon ze zrzutu to obraz: dotknięcie nic nie robi.
+// - „Bezpieczny Senior” w wolnym miejscu pierwszego rzędu; na telefonie z sali (poza demo) pulsuje (motion.css).
+// - „Wiadomości” w doku, w miejscu systemowych Wiadomości: nasza aplikacja łączy SMS i WhatsAppa. Licznik
+//   nieprzeczytanych jak systemowy przy Messengerze na zrzucie.
+// - Żywy zegar z datą (po angielsku, jak reszta zrzutu) w miejscu zamalowanego zegara widżetu.
+// - „Pokaż jeszcze raz” (env.showAgain, telefon z sali po zakończeniu) nad dokiem, żeby nie zasłaniał „Wiadomości”.
 import { COPY } from '../../shared/data.js';
-import { icon, shieldMark } from '../parts/icons.js';
+import { pulpitAppIcon, pulpitMessagesIcon } from '../parts/icons.js';
+import { pillButton } from '../parts/button.js';
 import { formatClock, updateClock } from '../parts/statusbar.js';
 
-// Tło korzenia aplikacji (pasek stanu na tapecie).
+// Tło korzenia aplikacji: zrzut pulpitu, pasek stanu na nim biały.
 export const surface = 'wallpaper';
 
-// „środa, 9 grudnia”
+// „Wed, December 9”
 export function formatDate(date) {
-  return `${COPY.weekdays[date.getDay()]}, ${date.getDate()} ${COPY.monthsGenitive[date.getMonth()]}`;
+  return date.toLocaleDateString('en-US', { weekday: 'short', month: 'long', day: 'numeric' });
 }
 
-const tile = (content, extraClass = '') =>
-  `<span class="app-icon__tile${extraClass ? ` ${extraClass}` : ''}">${content}</span>`;
-const caption = (label) => `<span class="app-icon__label">${label}</span>`;
+// Czytnik ekranu słyszy „Wiadomości 1 nieprzeczytana”.
+const unreadBadge = (state) => (state.sms === 'unread'
+  ? `<span class="os-badge" data-badge>1<span class="visually-hidden"> ${COPY.unread}</span></span>`
+  : '');
 
 export function render(state, env) {
   const time = formatClock(env.now);
-  const generic = Object.entries(COPY.launcherApps).map(([name, label]) =>
-    `<li><span class="app-icon">${tile(icon(name))}${caption(label)}</span></li>`);
-  const ours = '<li><button type="button" class="app-icon" data-action="open-app">'
-    + `${tile(shieldMark(), `app-icon__tile--ours${env.demo ? '' : ' is-pulsing'}`)}${caption(COPY.appName)}</button></li>`;
+  const again = env.showAgain
+    ? `<div class="pulpit__again">${pillButton('show-again', 'replay', COPY.showAgain)}</div>`
+    : '';
   return `<section data-screen="launcher" class="screen launcher">
-  <div class="clock-widget" data-clock-widget>
-    <time class="clock-widget__time" data-widget-time datetime="${time}">${time}</time>
-    <p class="clock-widget__date" data-widget-date>${formatDate(env.now)}</p>
+  <div class="pulpit" data-pulpit>
+    <div class="pulpit__clock" data-clock-widget>
+      <p class="pulpit__date" data-widget-date>${formatDate(env.now)}</p>
+      <time class="pulpit__time" data-widget-time datetime="${time}">${time}</time>
+    </div>
+    <button type="button" class="app-icon pulpit__app" data-action="open-app">`
+    + `<span class="app-icon__tile${env.demo ? '' : ' is-pulsing'}">${pulpitAppIcon()}</span>`
+    + `<span class="app-icon__label">${COPY.appName}</span></button>
+    <button type="button" class="app-icon pulpit__dock" data-action="open-inbox">`
+    + `<span class="visually-hidden">${COPY.inboxTitle}</span> `
+    + `<span class="app-icon__tile">${pulpitMessagesIcon()}${unreadBadge(state)}</span></button>
+    ${again}
   </div>
-  <ul class="app-grid">${[...generic, ours].join('')}</ul>
 </section>`;
 }
 

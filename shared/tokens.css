@@ -19,12 +19,21 @@
   --bubble: #E8EFEE;
   --link-struck: #5E6B67;
 
-  /* Tapeta udawanego pulpitu, podpisy ikon na niej białe. */
-  --wallpaper: linear-gradient(180deg, var(--primary-dark), var(--primary));
+  /* Pulpit: zrzut ekranu telefonu (One UI, ciemne niebo); tło poza zrzutem, białe podpisy i zegar z cieniem. */
+  --wallpaper: #000000;
   --on-wallpaper: #FFFFFF;
+  --os-text-shadow: rgb(0 0 0 / 0.6);
+  /* Nasze ikony na pulpicie w stylu ikon One UI: jasna (aplikacja) i morska (Wiadomości), lico jaśniejsze, brzeg
+     ciemniejszy, znak z gradientem. Licznik jak systemowy przy Messengerze, ale biała cyfra ma 4,68:1 (≥ 4,5:1). */
+  --os-icon-light: #EDEEEF;
+  --os-icon-light-rim: #B4B8BE;
+  --os-icon-teal: #35A193;
+  --os-icon-teal-rim: #136B62;
+  --os-glyph-teal: #1F8478;
+  --os-badge: #CD461B;
 
   --font: "Atkinson Hyperlegible Next", system-ui, sans-serif;
-  /* Zegary udawanego telefonu jak w systemie (Atkinson ma przekreślone zero, „1∅:24” wygląda obco). */
+  /* Zegary i podpisy udawanego telefonu jak w systemie (Atkinson ma przekreślone zero, „1∅:24” wygląda obco). */
   --font-clock: system-ui, sans-serif;
   --text-base: 20px;
   --tap-min: 64px;

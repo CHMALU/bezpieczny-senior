@@ -20,8 +20,11 @@ button { font: inherit; color: inherit; }
 
 :focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
 
-/* Korzeń: szerokość telefonu, wyśrodkowany (na laptopie bez ramki wygląda jak telefon). */
+/* Korzeń: szerokość telefonu, wyśrodkowany (na laptopie bez ramki wygląda jak telefon). --pulpit-w: szerokość zrzutu
+   pulpitu dopasowanego w całości (contain) do szerokości korzenia i wysokości okna. */
 #app {
+  --pulpit-w: min(100%, 100dvh * 1080 / 2340);
+  position: relative;
   display: flex;
   flex-direction: column;
   max-width: 430px;
@@ -31,7 +34,14 @@ button { font: inherit; color: inherit; }
   background: var(--bg);
 }
 
-#app[data-surface="wallpaper"] { background: var(--wallpaper); color: var(--on-wallpaper); }
+/* Pulpit: zrzut telefonu od góry, wyśrodkowany, tło poza nim. Zrzut jest tłem korzenia, nie ekranu: zostaje pod
+   ekranem, który rośnie z ikony (motion.js), aż do końca wzrostu. Rozmiar liczony od okna, nie od wysokości korzenia
+   (rosnący ekran może być wyższy), tak samo jak .pulpit niżej. */
+#app[data-surface="wallpaper"] {
+  background: var(--wallpaper) url("assets/pulpit.jpg") center top / var(--pulpit-w) auto no-repeat;
+  color: var(--on-wallpaper);
+}
+
 #app[data-surface="wallpaper"] :focus-visible { outline-color: var(--on-wallpaper); }
 #app[data-surface="danger"] { background: var(--danger); color: var(--on-primary); }
 #app[data-surface="call"] { background: var(--primary-dark); color: var(--on-primary); }
@@ -55,6 +65,9 @@ button { font: inherit; color: inherit; }
 
 .icon { flex: none; width: 24px; height: 24px; }
 
+/* Pasek stanu i baner nad pulpitem (pulpit leży pod nimi na całej wysokości) */
+.statusbar, .banner-slot { position: relative; z-index: 1; }
+
 /* Pasek stanu */
 .statusbar {
   display: flex;
@@ -68,7 +81,7 @@ button { font: inherit; color: inherit; }
 }
 
 /* Zegary (pasek stanu, pulpit) czcionką systemu telefonu, cyfry stałej szerokości. */
-.statusbar time, .clock-widget__time { font-family: var(--font-clock); font-variant-numeric: tabular-nums; }
+.statusbar time, .pulpit__time { font-family: var(--font-clock); font-variant-numeric: tabular-nums; }
 
 /* Zegar na pasku stanu to też ukryty reset (przytrzymanie): bez zaznaczania tekstu, menu i przesuwania strony,
    które przerwałyby dotyk. */
@@ -109,64 +122,104 @@ button { font: inherit; color: inherit; }
 .start .btn { justify-content: center; }
 .start__footer { margin: 20px 0 0; color: var(--text-muted); }
 
-/* Pulpit: duży zegar z datą u góry (jak w trybie łatwym), pod nim ikony */
-.launcher { padding: clamp(8px, 4dvh, 40px) 12px 48px; }
+/* Pulpit: przezroczysta warstwa na całym korzeniu (pod paskiem stanu i banerem), w niej kontener o wymiarach zrzutu
+   (1080×2340). --px to jeden piksel zrzutu, więc pozycje i rozmiary niżej są wprost z pikseli zrzutu. */
+.launcher { position: absolute; inset: 0; display: block; padding: 0; }
 
-.clock-widget { text-align: center; }
+.pulpit {
+  --px: calc(100cqw / 1080);
+  position: relative;
+  width: var(--pulpit-w);
+  aspect-ratio: 1080 / 2340;
+  margin-inline: auto;
+  container-type: inline-size;
+}
 
-.clock-widget__time {
+/* Podpisy i zegar jak systemowe na zrzucie: czcionka systemu, białe, z miękkim cieniem. */
+.pulpit__clock, .app-icon__label {
+  color: var(--on-wallpaper);
+  font-family: var(--font-clock);
+  text-shadow: 0 0 calc(5 * var(--px)) var(--os-text-shadow), 0 calc(2 * var(--px)) calc(3 * var(--px)) var(--os-text-shadow);
+}
+
+/* Zegar w miejscu zamalowanego zegara widżetu: data nad godziną, do prawej (prawa krawędź x ≈ 962). */
+.pulpit__clock { position: absolute; top: calc(471 * var(--px)); right: calc(118 * var(--px)); text-align: right; }
+.pulpit__date { margin: 0; font-size: calc(37 * var(--px)); font-weight: 600; line-height: 1.1; }
+
+.pulpit__time {
   display: block;
-  font-size: clamp(64px, 24vw, 96px);
-  font-weight: 300;
+  margin-top: calc(16 * var(--px));
+  font-size: calc(140 * var(--px));
+  font-weight: 500; /* Medium jak zegar One UI (Roboto i SamsungOne mają tę grubość) */
   line-height: 1;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 
-.clock-widget__date { margin: 10px 0 0; font-size: 24px; font-weight: 600; }
-
-.launcher .app-grid { margin-block: auto; padding-top: 24px; }
-
-.app-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 36px 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
+/* Ikony: środek ikony aplikacji w wolnym miejscu pierwszego rzędu (164,5; 844), ikona 177 px jak sąsiednie; nasze
+   Wiadomości przykrywają systemowe w doku (538,5; 2151,5; 166 px), trochę większe, żeby nie wystawał brzeg. */
 .app-icon {
+  position: absolute;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  width: 100%;
   padding: 0;
   border: 0;
+  border-radius: calc(40 * var(--px));
   background: none;
-  font-size: 18px;
-  font-weight: 600;
+  color: inherit;
+  cursor: pointer;
+}
+
+.pulpit__app { top: calc((844 - 88.5) * var(--px)); left: calc((164.5 - 125) * var(--px)); width: calc(250 * var(--px)); }
+
+.pulpit__dock {
+  top: calc((2151.5 - 100) * var(--px));
+  left: calc((538.5 - 100) * var(--px));
+  width: calc(200 * var(--px));
+  height: calc(200 * var(--px));
+  justify-content: center;
+}
+
+.app-icon__tile { position: relative; display: block; width: calc(177 * var(--px)); aspect-ratio: 1; border-radius: 40%; }
+.pulpit__dock .app-icon__tile { width: calc(168 * var(--px)); }
+.os-icon { display: block; width: 100%; height: 100%; overflow: visible; }
+
+.app-icon__label {
+  margin-top: calc(11 * var(--px));
+  font-size: calc(32 * var(--px));
+  font-weight: 400;
   line-height: 1.2;
   text-align: center;
 }
 
-button.app-icon { cursor: pointer; border-radius: 24px; }
-
-.app-icon__tile {
+/* Licznik nieprzeczytanych jak przy Messengerze na zrzucie: kółko na prawym górnym rogu ikony. */
+.os-badge {
+  position: absolute;
+  top: -7.5%;
+  left: 74%;
   display: grid;
   place-items: center;
-  width: 72px;
-  height: 72px;
-  border-radius: 24px;
-  background: var(--bubble);
-  color: var(--primary-dark);
+  width: 33.5%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--os-badge);
+  color: var(--on-primary);
+  font: 600 calc(36 * var(--px)) / 1 var(--font-clock);
 }
 
-.app-icon__tile .icon { width: 36px; height: 36px; }
-.app-icon__tile--ours { background: var(--surface); color: var(--primary); }
-.app-icon__tile--ours .mark { width: 48px; height: 48px; }
+/* „Pokaż jeszcze raz” na pulpicie: dołem tuż nad przyciskiem „Wiadomości” w doku (na linii kropek stron). Na niskim
+   ekranie zasłania podpisy ostatniego rzędu ikon ze zrzutu (to tylko obraz), ale nigdy doku. */
+.pulpit__again {
+  position: absolute;
+  top: calc(2051.5 * var(--px));
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  translate: 0 -100%;
+}
 
-/* Ekran główny */
+/* Ekran główny: marka, powitanie, karta Tarczy; na dole „Pomóż mi” i wiersz Rodziny */
 .brand {
   display: flex;
   align-items: center;
@@ -189,17 +242,37 @@ button.app-icon { cursor: pointer; border-radius: 24px; }
   display: flex;
   align-items: center;
   gap: 14px;
-  margin: 0;
   padding: 14px 16px;
   border-radius: 20px;
   background: var(--ok-bg);
   color: var(--ok);
-  font-size: 22px;
-  font-weight: 700;
 }
 
 .status-ok__mark { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; }
 .status-ok__mark .mark { width: 44px; height: 44px; color: var(--ok); }
+.status-ok__text { display: grid; gap: 2px; margin: 0; }
+.status-ok__title { font-size: 22px; font-weight: 700; line-height: 1.25; }
+.status-ok__summary { color: var(--text); line-height: 1.3; }
+
+/* Treść płynie od góry: „Pomóż mi” zaraz pod Tarczą, pod nim wiersz Rodziny. */
+.home .actions { margin-top: 0; padding-top: 20px; }
+
+/* Rodzina: drugorzędny wiersz pod „Pomóż mi”; „Zadzwoń” mniejszy, ale co najmniej 64 px, pod tekstem. */
+.family {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 14px;
+  margin-top: 16px;
+  padding: 12px 14px 14px 12px;
+  border-radius: 20px;
+  background: var(--surface);
+}
+
+.family .avatar { grid-row: span 2; }
+.family__text { display: grid; gap: 2px; margin: 0; }
+.family__name { font-weight: 700; line-height: 1.25; }
+.family__hint { color: var(--text-muted); font-size: 18px; line-height: 1.3; text-wrap: balance; }
+.family .btn-pill { justify-self: start; }
 
 /* Duże przyciski: ikona w kółku i podpis */
 .actions { display: grid; gap: 16px; margin-top: auto; padding-top: 24px; }
@@ -251,21 +324,6 @@ button.app-icon { cursor: pointer; border-radius: 24px; }
 .helper__badge .icon { width: 56px; height: 56px; }
 
 .card { margin: 0; padding: 20px; border-radius: 20px; background: var(--surface); }
-
-/* Licznik nieprzeczytanych na „Wiadomości” */
-.btn__badge {
-  display: grid;
-  place-items: center;
-  min-width: 40px;
-  height: 40px;
-  margin-left: auto;
-  padding: 0 12px;
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--primary-dark);
-  font-size: 22px;
-  font-weight: 800;
-}
 
 /* Warianty dużych przycisków. Jasny i obrysowany są tylko na czerwonej blokadzie (czerwień nie wycieka gdzie indziej). */
 .blocked .btn--light { background: var(--surface); color: var(--danger-text); }
@@ -373,25 +431,65 @@ button.app-icon { cursor: pointer; border-radius: 24px; }
 [data-banner-phase="scanning"] :is(.banner__alert, .banner__result) { visibility: hidden; }
 [data-banner-phase="done"] :is(.banner__scan, .banner__scanning) { visibility: hidden; }
 
-/* Niski ekran: baner zajmuje miejsce zegara na pulpicie i nazwy aplikacji na ekranie głównym (sam ją pokazuje),
-   a duże przyciski mają wtedy wysokość minimalną, żeby trzy przyciski i ikona aplikacji zmieściły się pod banerem.
-   Na bardzo niskim (np. 360×640) baner jest niższy (bez wiersza z nazwą aplikacji), a odstępy mniejsze. */
+/* Niski ekran: baner zajmuje miejsce nazwy aplikacji na ekranie głównym (sam ją pokazuje), a duży przycisk ma wtedy
+   wysokość minimalną, żeby „Pomóż mi” i „Zadzwoń” zmieściły się pod banerem. Na bardzo niskim (np. 360×640) baner
+   jest niższy (bez wiersza z nazwą aplikacji), a odstępy mniejsze. Na pulpicie baner leży na zrzucie, jak powiadomienie
+   w telefonie. */
 @media (max-height: 819px) {
-  #app:has([data-banner]) :is(.clock-widget, .home .brand) { display: none; }
+  #app:has([data-banner]) .home .brand { display: none; }
   #app:has([data-banner]) .home .btn { min-height: var(--tap-min); }
 }
 
 @media (max-height: 700px) {
   .banner__app { display: none; }
   .banner__btn { padding-block: 10px 12px; }
+  #app:has([data-banner]) .home .greeting { margin-top: 8px; font-size: 28px; }
+  #app:has([data-banner]) .home .status-ok { padding-block: 10px; }
   #app:has([data-banner]) .home .actions { padding-top: 12px; }
-  #app:has([data-banner]) .launcher { padding-bottom: 16px; }
-  #app:has([data-banner]) .launcher .app-grid { row-gap: 20px; }
+  #app:has([data-banner]) .home .family { margin-top: 12px; }
   #app:has([data-banner]) .helper__badge { margin-top: 8px; }
 }
 
-/* „Pokaż jeszcze raz” (telefon z sali, po zakończeniu scenariusza): u dołu, pod ekranem, więc niczego nie zasłania */
-.again { display: flex; justify-content: center; padding: 0 20px 20px; }
+/* „Pokaż jeszcze raz” (telefon z sali, po zakończeniu scenariusza): pasek przypięty do dołu okna, widać go bez
+   przewijania; treść przewija się pod nim (u góry paska przejście w tło ekranu). Korzeń ma wtedy pod treścią zapas na
+   jego wysokość, więc strona przewinięta do końca niczego pod nim nie chowa. */
+.again {
+  position: fixed;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  max-width: 430px;
+  margin-inline: auto;
+  padding: 20px 20px calc(16px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--bg) 20px);
+  pointer-events: none; /* klik obok przycisku trafia w ekran pod spodem */
+}
+
+#app:has(.again-slot .again) { padding-bottom: calc(var(--tap-min) + 32px + env(safe-area-inset-bottom)); }
+
+:is(.again, .pulpit__again) .btn-pill {
+  pointer-events: auto;
+  box-shadow: inset 0 0 0 2px var(--primary), 0 6px 18px color-mix(in srgb, var(--text) 30%, transparent);
+}
+
+/* Lista wiadomości: tytuł i podtytuł o wspólnej skrzynce */
+.inbox__title { margin-bottom: 4px; }
+.inbox__sources { margin: 0 0 16px; color: var(--text-muted); }
+
+/* Etykieta źródła wiadomości (SMS, WhatsApp): tekst w ramce, bez logo */
+.source {
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+  color: var(--text-muted);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+}
 
 /* Lista wiadomości */
 .thread-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
@@ -430,6 +528,7 @@ button.app-icon { cursor: pointer; border-radius: 24px; }
 .avatar .icon { width: 28px; height: 28px; }
 
 .thread-item__body { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.thread-item__tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .thread-item__top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .thread-item__name { font-size: 22px; font-weight: 700; }
 .thread-item__time { flex: none; color: var(--text-muted); font-size: 18px; }
@@ -449,7 +548,6 @@ button.app-icon { cursor: pointer; border-radius: 24px; }
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  justify-self: start;
   padding: 2px 12px 2px 8px;
   border-radius: 999px;
   background: var(--danger);
@@ -544,7 +642,15 @@ button.app-icon { cursor: pointer; border-radius: 24px; }
 }
 
 .bubble__text { margin: 0; overflow-wrap: anywhere; }
-.bubble__time { margin: 2px 0 0; color: var(--text-muted); font-size: 18px; text-align: right; }
+.bubble__time {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: 18px;
+}
 
 /* Rozmowa oszustwa ma się zmieścić na telefonie 390×844 razem z przyciskami (pokaz na projektorze). */
 .thread { padding-bottom: 16px; }

@@ -69,12 +69,35 @@ export const sendCommand = (page, type, payload = {}) => page.evaluate(([t, p]) 
   new BroadcastChannel('bezpieczny-senior').postMessage({ type: t, payload: p }), [type, payload]);
 export const gotoStep = (page, step) => sendCommand(page, 'cmd.goto', { step });
 
-// Elementy ekranu (tekst, ikony, przyciski), które baner choćby częściowo zasłania.
-export const coveredByBanner = (page) => page.evaluate(() => {
-  const b = document.querySelector('[data-banner]').getBoundingClientRect();
-  const parts = document.querySelectorAll('[data-screen] :is(h1, h2, p, li, button, svg, span)');
-  return [...parts].filter((el) => {
-    const r = el.getBoundingClientRect();
-    return r.width > 0 && r.height > 0 && r.bottom > b.top && r.top < b.bottom && r.right > b.left && r.left < b.right;
-  }).map((el) => el.textContent.trim().slice(0, 40) || el.className.baseVal || el.className);
-});
+// Elementy ekranu (domyślnie tekst, ikony, przyciski), które baner choćby częściowo zasłania. Na pulpicie baner leży
+// na zrzucie jak powiadomienie w telefonie (może przykryć widżet z zegarem), więc tam sprawdza się tylko przyciski.
+export const PULPIT_BUTTONS = '[data-screen=launcher] button';
+export const coveredByBanner = (page, selector = '[data-screen] :is(h1, h2, p, li, button, svg, span)') =>
+  page.evaluate((sel) => {
+    const b = document.querySelector('[data-banner]').getBoundingClientRect();
+    return [...document.querySelectorAll(sel)].filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && r.bottom > b.top && r.top < b.bottom && r.right > b.left && r.left < b.right;
+    }).map((el) => el.textContent.trim().slice(0, 40) || el.className.baseVal || el.className);
+  }, selector);
+
+// Pulpit: zrzut ekranu telefonu 1080×2340 w kontenerze [data-pulpit]. imageRect: prostokąt elementu w pikselach zrzutu
+// (cx, cy: środek); pulpitAt: punkt zrzutu w pikselach strony.
+export const IMAGE = { w: 1080, h: 2340 };
+
+export async function imageRect(page, locator) {
+  const box = await page.locator('[data-pulpit]').boundingBox();
+  const el = await locator.boundingBox();
+  const sx = IMAGE.w / box.width;
+  const sy = IMAGE.h / box.height;
+  const left = (el.x - box.x) * sx;
+  const top = (el.y - box.y) * sy;
+  const width = el.width * sx;
+  const height = el.height * sy;
+  return { left, top, width, height, right: left + width, bottom: top + height, cx: left + width / 2, cy: top + height / 2 };
+}
+
+export async function pulpitAt(page, x, y) {
+  const box = await page.locator('[data-pulpit]').boundingBox();
+  return [box.x + (x * box.width) / IMAGE.w, box.y + (y * box.height) / IMAGE.h];
+}

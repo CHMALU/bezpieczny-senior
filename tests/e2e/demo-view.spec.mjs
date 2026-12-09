@@ -140,8 +140,8 @@ test('spacja po kliknięciu przycisku panelu myszą: dalej, nie drugi raz ten pr
 
 test('klawisze z fokusem w ramce (Review Focus: klawisze w ramce)', async ({ page }) => {
   await openDemo(page);
-  // Kliknięcie w tapetę pulpitu (lewy górny róg ekranu, z dala od ikon) przenosi fokus do ramki.
-  await screen(page, 'launcher').click({ position: { x: 8, y: 8 } });
+  // Kliknięcie w niebo na zrzucie pulpitu (pod paskiem stanu, z dala od ikon) przenosi fokus do ramki.
+  await screen(page, 'launcher').click({ position: { x: 8, y: 60 } });
   expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('IFRAME');
   await page.keyboard.press('PageDown');
   await expect(screen(page, 'home')).toBeVisible();
@@ -252,8 +252,8 @@ test('Wstecz w ramce po „Rozłącz” wraca o jeden ekran', async ({ page }) =
   await expect(screen(page, 'thread')).toBeVisible();
   await phone(page).getByRole('button', { name: COPY.btnBack, exact: true }).click();
   await expect(screen(page, 'home')).toBeVisible();
-  await phone(page).getByRole('button', { name: COPY.btnMessages }).click();
-  await expect(screen(page, 'inbox')).toBeVisible();
+  await phone(page).getByRole('button', { name: COPY.btnHelp }).click();
+  await expect(screen(page, 'helper')).toBeVisible();
   await phone(page).getByRole('button', { name: COPY.btnBack, exact: true }).click();
   await expect(screen(page, 'home')).toBeVisible();
 });
@@ -263,7 +263,7 @@ test('Wstecz w ramce: powrót aplikacji, który cofnął wpis strony, nie połyk
   await openDemo(page);
   await panelButton(page, COPY.demoStart).click(); // wpis 1
   await phone(page).locator('[data-banner] button').click(); // rozmowa: wpis 2
-  await expect(screen(page, 'thread')).toBeVisible(); // (ekran główny też ma „Zadzwoń do Anny”)
+  await expect(screen(page, 'thread')).toBeVisible();
   await phone(page).getByRole('button', { name: COPY.btnCallAnna }).click(); // połączenie: wpis 3
   await expect(screen(page, 'call')).toBeVisible();
   // Historia ramki jest wspólna ze stroną: wpis strony nad wpisem połączenia. history.back() aplikacji po

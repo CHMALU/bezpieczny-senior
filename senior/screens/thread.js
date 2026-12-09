@@ -4,6 +4,7 @@
 // od razu także na niższych telefonach. Zwykła rozmowa: jeden dymek.
 import { COPY, SCAM_SMS, THREADS } from '../../shared/data.js';
 import { icon } from '../parts/icons.js';
+import { sourceLabel } from './inbox.js';
 import { backButton, button, pillButton } from '../parts/button.js';
 import { playChecks } from '../parts/scan.js';
 
@@ -11,8 +12,9 @@ export function hasThread(id) {
   return id === SCAM_SMS.id || THREADS.some((t) => t.id === id);
 }
 
-const bubble = (content, time) =>
-  `<div class="bubble" data-bubble><p class="bubble__text">${content}</p><p class="bubble__time">${time}</p></div>`;
+// Pod treścią źródło wiadomości (SMS, WhatsApp) i czas, jak w komunikatorach.
+const bubble = (content, source, time) => `<div class="bubble" data-bubble><p class="bubble__text">${content}</p>`
+  + `<p class="bubble__time">${sourceLabel(source)}<span>${time}</span></p></div>`;
 
 const head = (name, extra = '') => `<div class="topbar">${backButton()}${extra}</div>
   <h1 class="thread__name">${name}</h1>`;
@@ -38,7 +40,7 @@ function scamThread(env) {
   return `<section data-screen="thread" class="screen thread">
   ${head(SCAM_SMS.from, env.voiceAvailable ? pillButton('speak', 'speaker', COPY.btnSpeak) : '')}
   ${warningCard()}
-  ${bubble(`${before}${link}${after}`, COPY.justNow)}
+  ${bubble(`${before}${link}${after}`, SCAM_SMS.source, COPY.justNow)}
   <div class="actions">
     ${button('call-anna', 'phone', COPY.btnCallAnna)}
     ${button('delete-report', 'trash', COPY.btnDeleteReport, { variant: 'secondary' })}
@@ -46,10 +48,10 @@ function scamThread(env) {
 </section>`;
 }
 
-function plainThread({ name, text, time }) {
+function plainThread({ name, source, text, time }) {
   return `<section data-screen="thread" class="screen thread">
   ${head(name)}
-  ${bubble(text, time)}
+  ${bubble(text, source, time)}
 </section>`;
 }
 

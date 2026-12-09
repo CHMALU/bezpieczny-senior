@@ -1,16 +1,16 @@
 import { test, expect } from '@playwright/test';
 import { COPY } from '../../shared/data.js';
-import { coveredByBanner, gotoStep, stubVoice } from './helpers.mjs';
+import { IMAGE, PULPIT_BUTTONS, coveredByBanner, gotoStep, imageRect, stubVoice } from './helpers.mjs';
 
 // Projekt phone-small (360×640): Review Focus 2.
-test('mały telefon: bez przewijania w poziomie, trzy przyciski ekranu głównego w całości widoczne', async ({ page }) => {
+test('mały telefon: bez przewijania w poziomie, oba przyciski ekranu głównego w całości widoczne', async ({ page }) => {
   await page.goto('senior/?demo=1#/home');
   await expect(page.locator('[data-screen=home]')).toBeVisible();
   const { scrollWidth, innerWidth } = await page.evaluate(() =>
     ({ scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth }));
   expect(scrollWidth).toBeLessThanOrEqual(innerWidth);
-  for (const n of [COPY.btnHelp, COPY.btnMessages, COPY.btnCallAnna]) {
-    await expect(page.getByRole('button', { name: n })).toBeInViewport({ ratio: 1 });
+  for (const n of [COPY.btnHelp, COPY.btnCallShort]) {
+    await expect(page.getByRole('button', { name: n, exact: true })).toBeInViewport({ ratio: 1 });
   }
 });
 
@@ -35,12 +35,12 @@ test('mały telefon: ekrany scenariusza bez przewijania w poziomie', async ({ pa
   }
 });
 
-test('mały telefon: pod banerem trzy przyciski ekranu głównego, ikona aplikacji i „Wróć” w całości widoczne', async ({ page }) => {
+test('mały telefon: pod banerem przyciski ekranu głównego, ikony na pulpicie i „Wróć” w całości widoczne', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }); // układ po wjeździe banera, bez czekania na animację
   await page.goto('senior/?demo=1#/home');
   await gotoStep(page, 'sms'); await expect(page.locator('[data-banner]')).toBeVisible();
-  for (const n of [COPY.btnHelp, COPY.btnMessages, COPY.btnCallAnna]) {
-    await expect(page.getByRole('button', { name: n })).toBeInViewport({ ratio: 1 });
+  for (const n of [COPY.btnHelp, COPY.btnCallShort]) {
+    await expect(page.getByRole('button', { name: n, exact: true })).toBeInViewport({ ratio: 1 });
   }
   expect(await coveredByBanner(page)).toEqual([]);
   await page.getByRole('button', { name: COPY.btnHelp }).click();
@@ -48,7 +48,32 @@ test('mały telefon: pod banerem trzy przyciski ekranu głównego, ikona aplikac
   expect(await coveredByBanner(page)).toEqual([]);
   await page.evaluate(() => { location.hash = '#/launcher'; });
   await expect(page.getByRole('button', { name: COPY.appName, exact: true })).toBeInViewport({ ratio: 1 });
-  expect(await coveredByBanner(page)).toEqual([]);
+  await expect(page.getByRole('button', { name: COPY.inboxTitle })).toBeInViewport({ ratio: 1 });
+  expect(await coveredByBanner(page, PULPIT_BUTTONS)).toEqual([]);
+});
+
+test('mały telefon: zrzut pulpitu cały widoczny (wysokość okna, pasy po bokach), ikony w obrębie zrzutu', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // pomiary bez przesunięcia z wejścia ekranu
+  await page.goto('senior/?demo=1');
+  await expect(page.locator('[data-screen=launcher]')).toBeVisible();
+  const box = await page.locator('[data-pulpit]').boundingBox();
+  const { width, height } = page.viewportSize();
+  expect(box.height).toBeCloseTo(height, 0);
+  expect(box.width).toBeCloseTo((height * IMAGE.w) / IMAGE.h, 0);
+  expect(box.x).toBeCloseTo((width - box.width) / 2, 0);
+  expect(box.y).toBe(0);
+  for (const name of [COPY.appName, COPY.inboxTitle]) {
+    const button = page.getByRole('button', { name, exact: true });
+    await expect(button).toBeInViewport({ ratio: 1 });
+    const r = await imageRect(page, button);
+    expect(r.left, name).toBeGreaterThanOrEqual(0);
+    expect(r.right, name).toBeLessThanOrEqual(IMAGE.w);
+    expect(r.top, name).toBeGreaterThanOrEqual(0);
+    expect(r.bottom, name).toBeLessThanOrEqual(IMAGE.h);
+  }
+  const tile = await imageRect(page, page.locator('[data-action=open-app] .app-icon__tile'));
+  expect(Math.abs(tile.cx - 165)).toBeLessThanOrEqual(4);
+  expect(Math.abs(tile.cy - 845)).toBeLessThanOrEqual(4);
 });
 
 test('mały telefon: „Wróć” i 🔊 „Przeczytaj” w jednym wierszu, bez przewijania w poziomie', async ({ page }) => {

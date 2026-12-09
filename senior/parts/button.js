@@ -2,17 +2,18 @@
 import { COPY } from '../../shared/data.js';
 import { icon } from './icons.js';
 
-// Wariant zmienia kolory (secondary, hangup; light i outline tylko na blokadzie); extra trafia za podpis (np. licznik).
-export function button(action, iconName, label, { variant = '', extra = '' } = {}) {
+// Wariant zmienia kolory (secondary, hangup; light i outline tylko na blokadzie).
+export function button(action, iconName, label, { variant = '' } = {}) {
   const className = variant ? `btn btn--${variant}` : 'btn';
   return `<button type="button" class="${className}" data-action="${action}">`
-    + `${icon(iconName)}<span class="btn__label">${label}</span>${extra}</button>`;
+    + `${icon(iconName)}<span class="btn__label">${label}</span></button>`;
 }
 
-// Przycisk w pasku na górze ekranu („Wróć”, 🔊 „Przeczytaj”): węższy niż duże przyciski, ale też co najmniej 64 px
-// wysokości, z ikoną i podpisem.
-export function pillButton(action, iconName, label) {
-  return `<button type="button" class="btn-pill" data-action="${action}">`
+// Niższy przycisk z ikoną i podpisem („Wróć”, 🔊 „Przeczytaj”, „Zadzwoń” w wierszu Rodziny, „Pokaż jeszcze raz”),
+// też co najmniej 64 px wysokości. describedBy: id tekstu, który dopowiada, czego przycisk dotyczy.
+export function pillButton(action, iconName, label, { describedBy = '' } = {}) {
+  const described = describedBy ? ` aria-describedby="${describedBy}"` : '';
+  return `<button type="button" class="btn-pill" data-action="${action}"${described}>`
     + `${icon(iconName)}<span>${label}</span></button>`;
 }
 

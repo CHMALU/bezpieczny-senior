@@ -103,22 +103,24 @@ const enterDurations = (page, action) => page.evaluate((name) => {
 }, action);
 
 test('przejścia ekranów do 300 ms; odświeżenie tego samego ekranu nie powtarza wejścia', async ({ page }) => {
-  for (const [route, action] of [['#/launcher', 'open-app'], ['#/home', 'open-helper'], ['#/home', 'open-inbox']]) {
+  for (const [route, action] of [['#/launcher', 'open-app'], ['#/home', 'open-helper'], ['#/launcher', 'open-inbox']]) {
     await page.evaluate((r) => { location.hash = r; }, route);
     await expect(page.locator(`[data-action="${action}"]`)).toBeVisible();
     const durations = await enterDurations(page, action);
     expect(durations.length, action).toBeGreaterThan(0);
     for (const ms of durations) expect(ms, action).toBeLessThanOrEqual(300);
   }
-  // SMS przychodzi na ekranie głównym: ekran przebudowany (licznik „1”), ale bez animacji wejścia.
-  await page.evaluate(() => { location.hash = '#/home'; });
-  const home = page.locator('[data-screen=home]');
-  await expect(home).toBeVisible();
-  await home.evaluate((el) => { el.dataset.old = ''; });
+  // Pulpit z licznikiem „1”, potem skok panelu na krok „Pulpit”: ten sam ekran przebudowany (bez licznika), ale bez
+  // animacji wejścia.
   await gotoStep(page, 'sms');
+  await page.evaluate(() => { location.hash = '#/launcher'; });
+  const launcher = page.locator('[data-screen=launcher]');
   await expect(page.locator('[data-badge]')).toBeVisible();
-  await expect(home).not.toHaveAttribute('data-old');
-  expect(await home.evaluate((el) => el.getAnimations().length)).toBe(0);
+  await launcher.evaluate((el) => { el.dataset.old = ''; });
+  await gotoStep(page, 'launcher');
+  await expect(page.locator('[data-badge]')).toHaveCount(0);
+  await expect(launcher).not.toHaveAttribute('data-old');
+  expect(await launcher.evaluate((el) => el.getAnimations().length)).toBe(0);
 });
 
 test('otwarcie aplikacji: tapeta pod rosnącym ekranem do końca wzrostu; przebudowa w trakcie go kończy', async ({ page }) => {
@@ -132,7 +134,9 @@ test('otwarcie aplikacji: tapeta pod rosnącym ekranem do końca wzrostu; przebu
   expect(during).toBe('wallpaper');
   await expect(page.locator('[data-screen=home]')).toHaveAttribute('data-enter', 'grow');
   await expect(app).toHaveAttribute('data-surface', 'app'); // po końcu animacji
-  // Wzrost zatrzymany w połowie, a SMS przebudowuje ekran główny (licznik „1”): tło aplikacji od razu.
+  // Wzrost zatrzymany w połowie (ekran główny po zatrzymanym oszustwie), a skok panelu na „Ekran główny” przebudowuje
+  // ten sam ekran (podsumowanie Tarczy): tło aplikacji od razu.
+  await gotoStep(page, 'thread');
   await page.evaluate(() => { location.hash = '#/launcher'; });
   await expect(app).toHaveAttribute('data-surface', 'wallpaper');
   await page.evaluate(() => {
@@ -140,8 +144,9 @@ test('otwarcie aplikacji: tapeta pod rosnącym ekranem do końca wzrostu; przebu
     document.getAnimations().forEach((a) => a.pause());
   });
   expect(await app.getAttribute('data-surface')).toBe('wallpaper');
-  await gotoStep(page, 'sms');
-  await expect(page.locator('[data-badge]')).toBeVisible();
+  await expect(page.locator('[data-screen=home]')).toContainText(COPY.shieldStopped);
+  await gotoStep(page, 'home');
+  await expect(page.locator('[data-screen=home]')).toContainText(COPY.shieldSummary);
   await expect(app).toHaveAttribute('data-surface', 'app');
 });
 

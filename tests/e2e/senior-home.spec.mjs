@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { expectNoA11yViolations } from './helpers.mjs';
-import { COPY, SENIOR } from '../../shared/data.js';
+import { expectNoA11yViolations, gotoStep } from './helpers.mjs';
+import { COPY, DAUGHTER, SENIOR } from '../../shared/data.js';
 
 test('pulpit → ekran główny → Pomocnik → Wstecz', async ({ page }) => {
   await page.goto('senior/?demo=1');
@@ -9,7 +9,7 @@ test('pulpit → ekran główny → Pomocnik → Wstecz', async ({ page }) => {
   await page.getByRole('button', { name: 'Bezpieczny Senior' }).click();
   const home = page.locator('[data-screen=home]');
   await expect(home).toContainText(SENIOR.name); await expect(home).toContainText(COPY.protected);
-  for (const n of [COPY.btnHelp, COPY.btnMessages, COPY.btnCallAnna]) await expect(page.getByRole('button', { name: n })).toBeVisible();
+  for (const n of [COPY.btnHelp, COPY.btnCallShort]) await expect(page.getByRole('button', { name: n, exact: true })).toBeVisible();
   await expectNoA11yViolations(page);
   await page.getByRole('button', { name: COPY.btnHelp }).click();
   await expect(page.locator('[data-screen=helper]')).toContainText(COPY.helperText);
@@ -20,17 +20,46 @@ test('pulpit → ekran główny → Pomocnik → Wstecz', async ({ page }) => {
 test('rozmiary dla seniora', async ({ page }) => {
   await page.goto('senior/?demo=1#/home');
   const h = await page.locator('[data-screen=home] button').evaluateAll(b => b.map(e => e.getBoundingClientRect().height));
-  expect(h).toHaveLength(3); // bez przycisków Math.min() = Infinity i test przechodzi na pusto
+  expect(h).toHaveLength(2); // bez przycisków Math.min() = Infinity i test przechodzi na pusto
   expect(Math.min(...h)).toBeGreaterThanOrEqual(64);
   expect(parseFloat(await page.evaluate(() => getComputedStyle(document.body).fontSize))).toBeGreaterThanOrEqual(20);
 });
 
-test('pulpit: sześć ogólnych ikon bez akcji i jeden przycisk aplikacji', async ({ page }) => {
+test('pulpit: dwa przyciski, nasza aplikacja i „Wiadomości” (reszta to zrzut ekranu)', async ({ page }) => {
   await page.goto('senior/?demo=1');
   const launcher = page.locator('[data-screen=launcher]');
-  for (const label of Object.values(COPY.launcherApps)) await expect(launcher.getByText(label, { exact: true })).toBeVisible();
-  await expect(launcher.getByRole('button')).toHaveCount(1);
+  await expect(launcher.getByRole('button')).toHaveCount(2);
   await expect(launcher.getByRole('button', { name: COPY.appName, exact: true })).toHaveAttribute('data-action', 'open-app');
+  await expect(launcher.getByRole('button', { name: COPY.inboxTitle, exact: true }))
+    .toHaveAttribute('data-action', 'open-inbox');
+});
+
+test('ekran główny: Pomocnik, Tarcza z podsumowaniem, Rodzina z „Zadzwoń”; bez „Wiadomości” i „Zadzwoń do Anny”', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // axe bez czekania na wejście ekranu
+  await page.goto('senior/?demo=1#/home');
+  const home = page.locator('[data-screen=home]');
+  await expect(home.getByRole('button', { name: COPY.btnHelp })).toBeVisible();
+  await expect(home.getByRole('button', { name: COPY.inboxTitle })).toHaveCount(0);
+  await expect(home.getByRole('button', { name: COPY.btnCallAnna })).toHaveCount(0);
+  for (const copy of [COPY.protected, COPY.shieldSummary, COPY.familyRow, COPY.familyHint]) await expect(home).toContainText(copy);
+  const call = home.getByRole('button', { name: COPY.btnCallShort, exact: true });
+  await expect(call).toBeInViewport({ ratio: 1 });
+  expect((await call.boundingBox()).height).toBeGreaterThanOrEqual(64);
+  await expect(call.locator('svg')).toHaveCount(1);
+  await expectNoA11yViolations(page);
+  await call.click();
+  await expect(page.locator('[data-screen=call]')).toContainText(DAUGHTER.label);
+});
+
+test('podsumowanie Tarczy zmienia się po zatrzymaniu oszustwa', async ({ page }) => {
+  await page.goto('senior/?demo=1#/home');
+  const home = page.locator('[data-screen=home]');
+  await expect(home).toContainText(COPY.shieldSummary);
+  await gotoStep(page, 'thread');
+  await expect(page.locator('[data-screen=thread]')).toBeVisible();
+  await page.getByRole('button', { name: COPY.btnBack }).click();
+  await expect(home).toContainText(COPY.shieldStopped);
+  await expect(home).not.toContainText(COPY.shieldSummary);
 });
 
 test('Pomocnik: tytuł, tekst i „Wróć” do ekranu głównego, dostępność', async ({ page }) => {
@@ -78,18 +107,6 @@ test('zegar HH:MM z zerem z przodu, odświeżany co 15 s; powitanie z pory dnia'
   await expect(clock).toHaveAttribute('datetime', '07:06');
 });
 
-test('pulpit: duży zegar i data po polsku, odświeżane razem z paskiem stanu', async ({ page }) => {
-  await page.clock.install({ time: new Date(2026, 11, 9, 7, 5, 50) });
-  await page.goto('senior/?demo=1');
-  const widget = page.locator('[data-clock-widget]');
-  await expect(widget).toContainText('07:05');
-  await expect(widget).toContainText('środa, 9 grudnia');
-  await page.clock.runFor(15_000);
-  await expect(widget).toContainText('07:06');
-  await expect(page.locator('[data-clock]')).toHaveText('07:06');
-  await expectNoA11yViolations(page);
-});
-
 test('zegary: czcionka systemowa z cyframi stałej szerokości (bez przekreślonego zera Atkinsona)', async ({ page }) => {
   await page.goto('senior/?demo=1');
   for (const selector of ['[data-clock]', '[data-widget-time]']) {
@@ -109,8 +126,11 @@ test('podwójne kliknięcie ikony otwiera tylko ekran główny', async ({ page }
 });
 
 test('podwójne dotknięcie w jednym miejscu z detail = 1 (jak w Safari) nie klika w nowy ekran', async ({ page }) => {
-  await page.goto('senior/?demo=1');
-  const box = await page.getByRole('button', { name: COPY.appName, exact: true }).boundingBox();
+  await page.goto('senior/?demo=1#/home');
+  await gotoStep(page, 'inbox'); // lista: wpis 1
+  await page.locator('[data-thread=anna]').click(); // rozmowa: wpis 2
+  await expect(page.locator('[data-screen=thread]')).toBeVisible();
+  const box = await page.getByRole('button', { name: COPY.btnBack }).boundingBox();
   const point = [box.x + box.width / 2, box.y + box.height / 2];
   // Dotknięcie w punkcie: pointerdown z typem touch i click z detail = 1; zwraca akcję trafionego elementu.
   const tapAt = ([x, y]) => page.evaluate(([px, py]) => {
@@ -120,15 +140,15 @@ test('podwójne dotknięcie w jednym miejscu z detail = 1 (jak w Safari) nie kli
     el.dispatchEvent(new MouseEvent('click', { ...init, detail: 1 }));
     return el.closest('[data-action]')?.dataset.action ?? null;
   }, [x, y]);
-  expect(await tapAt(point)).toBe('open-app');
-  // Drugie dotknięcie trafia w przycisk ekranu głównego, który leży w miejscu ikony (który, zależy od układu pulpitu).
-  const screenOf = { 'open-helper': 'helper', 'open-inbox': 'inbox', 'call-anna': 'call' };
-  const second = await tapAt(point);
-  expect(Object.keys(screenOf)).toContain(second);
-  await expect(page.locator('[data-screen=home]')).toBeVisible();
+  expect(await tapAt(point)).toBe('back');
+  // Drugie dotknięcie trafia w „Wróć” listy, które leży w tym samym miejscu: bez osłony wyszłoby z listy.
+  expect(await tapAt(point)).toBe('back');
+  await expect(page.locator('[data-screen=inbox]')).toBeVisible();
   await page.waitForTimeout(450); // po przerwie to już nowe dotknięcie
+  await expect(page.locator('[data-screen=inbox]')).toBeVisible();
+  await expect(page).toHaveURL(/\?demo=1#\/inbox$/);
   await tapAt(point);
-  await expect(page.locator(`[data-screen=${screenOf[second]}]`)).toBeVisible();
+  await expect(page.locator('[data-screen=home]')).toBeVisible();
 });
 
 test('klawiatura: Enter i Spacja działają także tuż po zmianie ekranu', async ({ page }) => {

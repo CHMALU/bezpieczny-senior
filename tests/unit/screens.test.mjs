@@ -39,6 +39,30 @@ test('lista: oszustwo na górze z etykietą tekstową, pod nim zwykłe rozmowy',
   for (const t of THREADS) assert.ok(text(html).includes(t.text), t.id);
 });
 
+test('wspólne Wiadomości: źródło każdej rozmowy (Anna przez WhatsApp, przychodnia i oszustwo przez SMS)', () => {
+  assert.deepEqual(Object.fromEntries(THREADS.map((t) => [t.id, t.source])), { anna: 'WhatsApp', przychodnia: 'SMS' });
+  assert.equal(SCAM_SMS.source, 'SMS');
+});
+
+test('lista: tytuł „Wiadomości”, podtytuł o SMS i WhatsAppie, przy każdej rozmowie etykieta źródła (tekst)', () => {
+  const html = inbox.render(stateForStep('inbox'), env);
+  assert.equal(text(/<h1[^>]*>[^]*?<\/h1>/.exec(html)[0]).trim(), COPY.inboxTitle);
+  assert.ok(text(html).includes(COPY.inboxSources));
+  const source = (id) => {
+    const li = new RegExp(`<li[^>]*data-thread="${id}"[^]*?</li>`).exec(html)[0];
+    return text(/<span[^>]*data-source[^>]*>[^]*?<\/span>/.exec(li)?.[0] ?? '').trim();
+  };
+  assert.equal(source(SCAM_SMS.id), SCAM_SMS.source);
+  for (const t of THREADS) assert.equal(source(t.id), t.source, t.id);
+  assert.doesNotMatch(html, /<img\b/, 'bez logo');
+});
+
+test('rozmowa: etykieta źródła przy dymku (oszustwo i zwykłe rozmowy)', () => {
+  const source = (html) => text(/<span[^>]*data-source[^>]*>[^]*?<\/span>/.exec(html)?.[0] ?? '').trim();
+  assert.equal(source(thread.render(stateForStep('thread'), env)), SCAM_SMS.source);
+  for (const t of THREADS) assert.equal(source(thread.render(at(`#/thread/${t.id}`, 'inbox'), env)), t.source, t.id);
+});
+
 test('lista: bez SMS-a i po usunięciu nie ma rozmowy oszustwa; komunikat tylko przy toast', () => {
   for (const state of [stateForStep('home'), stateForStep('reported')]) {
     assert.ok(!inbox.render({ ...state, route: '#/inbox' }, env).includes('data-thread="scam-inpost"'));

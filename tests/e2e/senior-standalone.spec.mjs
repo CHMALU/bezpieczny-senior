@@ -20,6 +20,17 @@ const tapBanner = (page) => page.locator('[data-banner] [data-action=tap-banner]
 const tile = (page) => page.locator('[data-action=open-app] .app-icon__tile');
 const showAgain = (page) => page.getByRole('button', { name: COPY.showAgain });
 const scamItems = (page) => page.locator('[data-thread=scam-inpost]');
+const messages = (page) => page.getByRole('button', { name: COPY.inboxTitle });
+// Elementy ekranu, które „Pokaż jeszcze raz” zasłania po przewinięciu strony do końca.
+const coveredByHint = (page) => page.evaluate(() => {
+  window.scrollTo(0, document.documentElement.scrollHeight);
+  const hint = document.querySelector('[data-action=show-again]').getBoundingClientRect();
+  return [...document.querySelectorAll('[data-screen] :is(h1, h2, p, li, button)')].filter((el) => {
+    if (el.closest('.again')) return false;
+    const r = el.getBoundingClientRect();
+    return r.height > 0 && r.bottom > hint.top && r.top < hint.bottom && r.right > hint.left && r.left < hint.right;
+  }).map((el) => el.textContent.trim().slice(0, 40));
+});
 const animationName = (locator) => locator.evaluate((el) => getComputedStyle(el).animationName);
 
 function collectErrors(page) {
@@ -146,7 +157,9 @@ test('SMS przychodzi sam AUTO_SMS_DELAY_MS po wejściu na ekran główny, na pul
   await expect(banner(page)).toHaveCount(0);
   await page.clock.runFor(200);
   await expect(banner(page)).toBeVisible();
-  await expect(page.getByRole('button', { name: new RegExp(COPY.btnMessages) })).toContainText('1');
+  await page.goBack(); // pulpit: licznik na „Wiadomościach”
+  await expect(screen(page, 'launcher')).toBeVisible();
+  await expect(messages(page).locator('[data-badge]')).toBeVisible();
 });
 
 test('licznik rusza raz, przy pierwszym wejściu: powrót na ekran główny go nie przesuwa', async ({ page }) => {
@@ -176,14 +189,12 @@ test('„Usuń i zgłoś” → „Pokaż jeszcze raz” → pulpit; drugi raz S
   const inbox = screen(page, 'inbox');
   await expect(inbox).toContainText(COPY.reportedText);
 
-  // Podpowiedź u dołu, pod ekranem (układ bez przesunięcia z wejścia ekranu): duży przycisk z ikoną i podpisem.
-  await expect(showAgain(page)).toBeVisible();
-  const [hintTop, screenBottom] = await page.evaluate(() => {
-    const hint = document.querySelector('[data-action=show-again]');
-    const section = document.querySelector('[data-screen]');
-    return [hint.offsetTop, section.offsetTop + section.offsetHeight];
-  });
-  expect(hintTop).toBeGreaterThanOrEqual(screenBottom);
+  // Podpowiedź przypięta do dołu okna, widać ją bez przewijania; przewinięty do końca ekran nie chowa pod nią niczego.
+  // Duży przycisk z ikoną i podpisem.
+  await expect(showAgain(page)).toBeInViewport({ ratio: 1 });
+  expect(await page.locator('.again').evaluate((el) => getComputedStyle(el).position)).toBe('fixed');
+  expect(await coveredByHint(page)).toEqual([]);
+  await expect(showAgain(page)).toBeInViewport({ ratio: 1 });
   expect((await showAgain(page).boundingBox()).height).toBeGreaterThanOrEqual(64);
   await expect(showAgain(page).locator('svg')).toHaveCount(1);
   await expect(showAgain(page)).toHaveText(COPY.showAgain);
@@ -199,7 +210,8 @@ test('„Usuń i zgłoś” → „Pokaż jeszcze raz” → pulpit; drugi raz S
   await expect(banner(page)).toHaveCount(0);
   await page.clock.runFor(10000 - 4900);
   await expect(banner(page)).toHaveCount(1);
-  await page.getByRole('button', { name: COPY.btnMessages }).click();
+  await page.goBack();
+  await messages(page).click();
   await expect(scamItems(page)).toHaveCount(1);
   await expect.poll(() => countEvents(page, EV.SMS_SUSPICIOUS)).toBe(2); // po jednym w każdej rundzie
 });
@@ -219,7 +231,8 @@ test('reset w trakcie odliczania: przytrzymanie zegara kasuje licznik; potem jed
   await enterApp(page);
   await page.clock.runFor(10000);
   await expect(banner(page)).toHaveCount(1);
-  await page.getByRole('button', { name: COPY.btnMessages }).click();
+  await page.goBack();
+  await messages(page).click();
   await expect(scamItems(page)).toHaveCount(1);
   await expect.poll(() => countEvents(page, EV.SMS_SUSPICIOUS)).toBe(1);
   expect(await countEvents(page, EV.RESET)).toBe(1);
@@ -257,13 +270,20 @@ test('„Rozłącz” po ostrzeżeniu: „Pokaż jeszcze raz” na każdym ekran
   await page.getByRole('button', { name: COPY.btnCallAnna }).click();
   await page.getByRole('button', { name: COPY.btnHangUp }).click();
   await expect(screen(page, 'thread')).toContainText(SCAM_SMS.text);
-  await expect(showAgain(page)).toBeVisible();
+  await expect(showAgain(page)).toBeInViewport({ ratio: 1 }); // bez przewijania, także pod długą rozmową
+  expect(await coveredByHint(page)).toEqual([]);
   await page.getByRole('button', { name: COPY.btnBack }).click();
   await expect(screen(page, 'home')).toBeVisible();
-  await expect(showAgain(page)).toBeVisible();
+  await expect(showAgain(page)).toBeInViewport({ ratio: 1 });
+  expect(await coveredByHint(page)).toEqual([]);
   await page.evaluate(() => { location.hash = '#/launcher'; });
   await expect(screen(page, 'launcher')).toBeVisible();
-  await expect(showAgain(page)).toBeVisible();
+  await expect(showAgain(page)).toBeInViewport({ ratio: 1 });
+  await expect(showAgain(page)).toHaveCount(1);
+  // Na pulpicie nad dokiem: ikona „Wiadomości” zostaje odsłonięta.
+  const dock = await messages(page).locator('.app-icon__tile').boundingBox();
+  const hint = await showAgain(page).boundingBox();
+  expect(hint.y + hint.height).toBeLessThanOrEqual(dock.y + 2);
   await showAgain(page).click();
   await expect(screen(page, 'launcher')).toBeVisible();
   await expect(showAgain(page)).toHaveCount(0);

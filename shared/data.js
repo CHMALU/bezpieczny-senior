@@ -7,17 +7,16 @@ const REASONS = ['Link nie prowadzi do strony InPostu.', 'Ta strona jest na liś
 
 export const COPY = {
   appName: 'Bezpieczny Senior',
-  // Ogólne ikony udawanego pulpitu Androida (klucz = nazwa ikony w senior/parts/icons.js).
-  launcherApps: { phone: 'Telefon', camera: 'Aparat', photos: 'Zdjęcia', calendar: 'Kalendarz', clock: 'Zegar',
-                  settings: 'Ustawienia' },
-  // Data na zegarze pulpitu („środa, 9 grudnia”): dni od niedzieli (jak Date.getDay), miesiące w dopełniaczu.
-  weekdays: ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'],
-  monthsGenitive: ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września',
-    'października', 'listopada', 'grudnia'],
+  // Ekran główny aplikacji: powitanie, karta Tarczy z podsumowaniem dnia (po zatrzymaniu oszustwa inne), „Pomóż mi”
+  // i drugorzędny wiersz Rodziny z małym „Zadzwoń”. Duże „Zadzwoń do Anny” tylko w ostrzeżeniu i na blokadzie.
   greetingDay: 'Dzień dobry', greetingEvening: 'Dobry wieczór',
   protected: 'Telefon chroniony',
-  btnHelp: 'Pomóż mi', btnMessages: 'Wiadomości', btnCallAnna: 'Zadzwoń do Anny',
-  // Licznik na „Wiadomości” czyta się „1 nieprzeczytana”; czas świeżej wiadomości na banerze i liście.
+  shieldSummary: 'Dziś sprawdzono 12 wiadomości i 4 strony.', shieldStopped: 'Dziś zatrzymano 1 oszustwo.',
+  btnHelp: 'Pomóż mi', btnCallAnna: 'Zadzwoń do Anny',
+  familyRow: 'Rodzina: Anna (córka)', familyHint: 'dostaje powiadomienia o oszustwach', btnCallShort: 'Zadzwoń',
+  // Nasze Wiadomości (ikona w doku pulpitu): SMS i WhatsApp w jednej liście.
+  inboxTitle: 'Wiadomości', inboxSources: 'SMS i WhatsApp w jednym miejscu',
+  // Licznik na ikonie Wiadomości czyta się „1 nieprzeczytana”; czas świeżej wiadomości na banerze i liście.
   unread: 'nieprzeczytana', justNow: 'teraz',
   helperTitle: 'Pomocnik',
   helperText: 'Tu Pomocnik poprowadzi Panią krok po kroku. Ta część prototypu jest w przygotowaniu.',
@@ -64,11 +63,14 @@ export const DAUGHTER = { id: 'anna', name: 'Anna', label: 'Anna (córka)' };
 
 // Treść celowo bez polskich znaków, jak w prawdziwych SMS-ach oszustów.
 export const SCAM_SMS = {
-  id: 'scam-inpost', from: '+44 7700 900461', scamType: 'doplata-do-paczki', link: 'inpost-doplata.top/p/8213',
+  id: 'scam-inpost', from: '+44 7700 900461', source: 'SMS', scamType: 'doplata-do-paczki',
+  link: 'inpost-doplata.top/p/8213',
   text: 'InPost: Twoja paczka zostala wstrzymana z powodu nieoplaconej doplaty 1,99 zl. Oplac do dzis: inpost-doplata.top/p/8213',
 };
 
+// Rozmowy w Wiadomościach; source: skąd przyszła wiadomość ('SMS' albo 'WhatsApp', etykieta tekstowa bez logo).
 export const THREADS = [
-  { id: 'anna', name: 'Anna (córka)', text: 'Mamo, będę w niedzielę ok. 14', time: 'wczoraj' },
-  { id: 'przychodnia', name: 'Przychodnia Zdrowie', text: 'Przypominamy o wizycie 12.12 o 10:30.', time: 'pon.' },
+  { id: 'anna', name: 'Anna (córka)', source: 'WhatsApp', text: 'Mamo, będę w niedzielę ok. 14', time: 'wczoraj' },
+  { id: 'przychodnia', name: 'Przychodnia Zdrowie', source: 'SMS', text: 'Przypominamy o wizycie 12.12 o 10:30.',
+    time: 'pon.' },
 ];

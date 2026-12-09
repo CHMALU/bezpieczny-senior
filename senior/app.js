@@ -53,6 +53,9 @@ const ENTRY_ROUTES = [LAUNCHER, HOME, '#/helper', INBOX];
 // Blokady i połączenia nie zostawiamy pod nowym wpisem historii: Wstecz nie może do nich wrócić.
 const TRANSIENT = new Set([BLOCKED, CALL]);
 
+// Prostokąt ikony aplikacji w klikniętym przycisku pulpitu (z niego rośnie nowy ekran).
+const iconRect = (el) => el.querySelector('.app-icon__tile').getBoundingClientRect();
+
 // Przyciski [data-action] → akcje; handler dostaje kliknięty element (np. do odczytu data-id).
 const ACTIONS = {
   // Ekran startowy: na Androidzie najpierw pełny ekran i pion (gdzie się da), potem zawsze pulpit. Ekran startowy
@@ -62,11 +65,10 @@ const ACTIONS = {
     dispatch({ type: 'open', route: LAUNCHER }, { history: 'replace' });
   },
   'show-again': () => resetScenario(),
-  // Ekran główny rośnie z ikony aplikacji.
-  'open-app': (el) => dispatch({ type: 'open', route: HOME },
-    { from: el.querySelector('.app-icon__tile').getBoundingClientRect() }),
+  // Ekran główny i Wiadomości rosną z ikony na pulpicie.
+  'open-app': (el) => dispatch({ type: 'open', route: HOME }, { from: iconRect(el) }),
   'open-helper': () => dispatch({ type: 'open', route: '#/helper' }),
-  'open-inbox': () => dispatch({ type: 'open', route: INBOX }),
+  'open-inbox': (el) => dispatch({ type: 'open', route: INBOX }, { from: iconRect(el) }),
   'open-thread': (el) => dispatch({ type: 'openThread', id: el.dataset.id }),
   'tap-banner': () => dispatch({ type: 'openThread', id: SCAM_SMS.id }),
   'tap-link': () => dispatch({ type: 'tapLink' }),
@@ -196,7 +198,9 @@ function render(from = null) {
 function renderView(from) {
   const screen = screenFor(state.route);
   if (state.sms === 'none') checksPlayed = false;
-  const screenEnv = { ...env, now: new Date(), playChecks: !checksPlayed && !reducedMotion() };
+  const screenEnv = {
+    ...env, now: new Date(), playChecks: !checksPlayed && !reducedMotion(), showAgain: againShown(),
+  };
   const html = screen.render(state, screenEnv);
   if (html !== shownView) {
     unmount?.();
@@ -228,12 +232,14 @@ function renderBannerSlot() {
   shownBanner = state.banner;
 }
 
-// „Pokaż jeszcze raz” u dołu, pod ekranem (niczego nie zasłania): telefon z sali po zakończeniu scenariusza, na każdym
-// ekranie poza połączeniem i blokadą. W demo od tego jest „Od nowa” w panelu.
+// „Pokaż jeszcze raz”: telefon z sali po zakończeniu scenariusza, na każdym ekranie poza połączeniem i blokadą. W demo
+// od tego jest „Od nowa” w panelu. Przypięty do dołu okna (widać go bez przewijania; strona ma pod nim zapas, więc
+// przewinięta do końca niczego nie chowa). Pulpit stawia go sam nad dokiem (env.showAgain), żeby nie zasłaniał ikon.
+const againShown = () => !env.demo && state.finished && !TRANSIENT.has(state.route);
 let shownAgain = false;
 
 function renderAgainSlot() {
-  const show = !env.demo && state.finished && !TRANSIENT.has(state.route);
+  const show = againShown() && state.route !== LAUNCHER;
   if (show === shownAgain) return;
   againSlot.innerHTML = show ? `<div class="again">${pillButton('show-again', 'replay', COPY.showAgain)}</div>` : '';
   shownAgain = show;

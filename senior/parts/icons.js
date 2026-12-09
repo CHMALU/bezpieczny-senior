@@ -7,22 +7,10 @@ const HANDSET = 'M6.5 3.5h2.4a1 1 0 0 1 .95.68l1.1 3.3a1 1 0 0 1-.3 1.07L9.2 9.8
   + 'a1 1 0 0 1 1.07-.3l3.3 1.1a1 1 0 0 1 .68.95v2.4a2 2 0 0 1-2 2A15.5 15.5 0 0 1 4.5 5.5a2 2 0 0 1 2-2z';
 
 const PATHS = {
-  // Pulpit
-  phone: `<path d="${HANDSET}"/>`,
-  camera: '<path d="M4.5 8h2.8l1.6-2.5h6.2L16.7 8h2.8A1.5 1.5 0 0 1 21 9.5V18a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18'
-    + 'V9.5A1.5 1.5 0 0 1 4.5 8z"/><circle cx="12" cy="13.5" r="3.5"/>',
-  photos: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="9.75" r="1.75"/>'
-    + '<path d="M4 17.5l4.75-4.5 3.5 3.25 3-2.75 4.75 4.25"/>',
-  calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'
-    + '<path d="M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01" stroke-width="2.6"/>',
-  clock: '<circle cx="12" cy="12" r="8.75"/><path d="M12 7.25V12l3.25 2"/>',
-  settings: '<path d="M4 7h8.5M17.5 7H20M4 12h2.5M11.5 12H20M4 17h10.5M19.5 17H20"/>'
-    + '<circle cx="15" cy="7" r="2.5"/><circle cx="9" cy="12" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',
   // Aplikacja
+  phone: `<path d="${HANDSET}"/>`,
   help: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/>'
     + '<path d="M14.47 9.53l3.54-3.54M14.47 14.47l3.54 3.54M9.53 14.47l-3.54 3.54M9.53 9.53L5.99 5.99"/>',
-  messages: '<path d="M6 4h12a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-7.5L6 20v-3.5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/>'
-    + '<path d="M8 8.75h8M8 12.25h5"/>',
   back: '<path d="M19 12H5.5M11 6l-6 6 6 6"/>',
   forward: '<path d="M5 12h13.5M13 6l6 6-6 6"/>',
   play: '<path d="M8 5.25v13.5L18.5 12z"/>',
@@ -67,4 +55,48 @@ export function shieldMark(className = '') {
 // Tarcza, która zatrzymała stronę oszustów: zamiast ✓ jasny ✗.
 export function shieldStop(className = '') {
   return shield(className, 'M9.4 9.3l5.2 5.2M14.6 9.3l-5.2 5.2');
+}
+
+// Nasze ikony na pulpicie ze zrzutu telefonu, w stylu ikon One UI (siatka 100×100): kształt „squircle” (krzywe
+// dopasowane do obrysu ikon na zrzucie), lico jaśniejsze w środku i ciemniejszy brzeg, znak z gradientem i miękkim
+// cieniem. Kolory z tokens.css (przez style, bo atrybuty SVG nie czytają var()). Każda ikona jest na pulpicie raz,
+// więc identyfikatory gradientów są stałe, ale inne dla każdej ikony.
+const SQUIRCLE = 'M100 50C100 86.75 86.75 100 50 100S0 86.75 0 50 13.25 0 50 0 100 13.25 100 50Z';
+const stop = (offset, color) => `<stop offset="${offset}" style="stop-color:var(${color})"/>`;
+
+function osIcon(id, [face, rim], glyph, defs) {
+  return '<svg class="os-icon" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><defs>'
+    + `<radialGradient id="${id}-face" cx="50%" cy="42%" r="64%">${stop(0.6, face)}${stop(1, rim)}</radialGradient>`
+    + `<filter id="${id}-shadow" x="-20%" y="-20%" width="140%" height="150%">`
+    + '<feDropShadow dx="0" dy="1.8" stdDeviation="1.8" style="flood-color:var(--os-text-shadow)"/>'
+    + `</filter>${defs}</defs><path d="${SQUIRCLE}" fill="url(#${id}-face)"/>`
+    + `<g filter="url(#${id}-shadow)">${glyph}</g></svg>`;
+}
+
+// Tarcza z ✓ w siatce 100×100: środek (x, y), wysokość h, wypełnienie fill.
+function shieldGlyph(x, y, h, fill) {
+  return `<g transform="translate(${x} ${y}) scale(${h / 18.5}) translate(-12 -12)">`
+    + SHIELD.replace(FILL, `fill="${fill}"`)
+    + '<path d="M8.6 12.1l2.3 2.3 4.6-4.8" fill="none" style="stroke:var(--on-primary)" stroke-width="2.2" '
+    + 'stroke-linecap="round" stroke-linejoin="round"/></g>';
+}
+
+const verticalGradient = (id, top, bottom) =>
+  `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${stop(0, top)}${stop(1, bottom)}</linearGradient>`;
+
+// „Bezpieczny Senior”: jasna ikona z morską tarczą (jak jasne ikony systemu na zrzucie).
+export function pulpitAppIcon() {
+  return osIcon('os-app', ['--os-icon-light', '--os-icon-light-rim'], shieldGlyph(50, 50, 56, 'url(#os-app-glyph)'),
+    verticalGradient('os-app-glyph', '--os-icon-teal', '--primary-dark'));
+}
+
+// Nasze „Wiadomości”: morska ikona z jasnym dymkiem (ogonek w lewym dolnym rogu) i małą tarczą w dymku.
+const BUBBLE = 'M50 24C71 24 78 30 78 46.5C78 63 71 69 50 69H43C39 73 34 76.5 28 77.5C31 74 32.5 71 32.5 67.5'
+  + 'C25.5 64.5 22 58 22 46.5C22 30 29 24 50 24Z';
+
+export function pulpitMessagesIcon() {
+  return osIcon('os-msg', ['--os-icon-teal', '--os-icon-teal-rim'],
+    `<path d="${BUBBLE}" fill="url(#os-msg-bubble)"/>${shieldGlyph(50, 46.5, 27, 'url(#os-msg-glyph)')}`,
+    verticalGradient('os-msg-bubble', '--surface', '--bubble')
+      + verticalGradient('os-msg-glyph', '--os-glyph-teal', '--primary-dark'));
 }
