@@ -4,19 +4,197 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  background: var(--bubble); /* widać tylko poza telefonem, gdy okno jest szersze niż 430 px */
 }
 
 body {
   margin: 0;
   min-height: 100dvh;
-  background: var(--bg);
   color: var(--text);
   font-family: var(--font);
   font-size: var(--text-base);
   line-height: 1.4;
 }
 
-button { font: inherit; }
+button { font: inherit; color: inherit; }
+
+:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+
+/* Korzeń: szerokość telefonu, wyśrodkowany (na laptopie bez ramki wygląda jak telefon). */
+#app {
+  display: flex;
+  flex-direction: column;
+  max-width: 430px;
+  min-height: 100dvh;
+  margin-inline: auto;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--bg);
+}
+
+#app[data-surface="wallpaper"] { background: var(--wallpaper); color: var(--on-wallpaper); }
+#app[data-surface="wallpaper"] :focus-visible { outline-color: var(--on-wallpaper); }
+
+.view { flex: 1; display: flex; flex-direction: column; }
+
+.screen { flex: 1; display: flex; flex-direction: column; padding: 8px 20px 24px; }
+
+.icon { flex: none; width: 24px; height: 24px; }
+
+/* Pasek stanu */
+.statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 40px;
+  padding: 0 22px;
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.statusbar__icons { display: flex; align-items: center; gap: 6px; }
+.statusbar__icons .icon { width: 18px; height: 18px; }
+
+/* Znak aplikacji (tarcza) */
+.mark { flex: none; width: 32px; height: 32px; }
+.mark__check { stroke: var(--on-primary); }
+
+/* Pulpit */
+.launcher { justify-content: center; padding: 24px 12px 64px; }
+
+.app-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 36px 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+
+button.app-icon { cursor: pointer; border-radius: 24px; }
+
+.app-icon__tile {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 24px;
+  background: var(--bubble);
+  color: var(--primary-dark);
+}
+
+.app-icon__tile .icon { width: 36px; height: 36px; }
+.app-icon__tile--ours { background: var(--surface); color: var(--primary); }
+.app-icon__tile--ours .mark { width: 48px; height: 48px; }
+
+/* Ekran główny */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 0;
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.greeting, .screen__title {
+  margin: clamp(12px, 3dvh, 28px) 0 16px;
+  font-size: 32px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+.greeting__name { white-space: nowrap; } /* łamanie po przecinku, nie w środku „Pani Halino” */
+
+.status-ok {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.status-ok .icon {
+  width: 44px;
+  height: 44px;
+  padding: 9px;
+  border-radius: 50%;
+  background: var(--ok);
+  color: var(--ok-bg);
+  stroke-width: 3;
+}
+
+/* Duże przyciski: ikona w kółku i podpis */
+.actions { display: grid; gap: 16px; margin-top: auto; padding-top: 24px; }
+
+.btn {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: clamp(var(--tap-min), 12.5dvh, 108px);
+  padding: 10px 20px 10px 12px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.1s ease-out;
+}
+
+.btn:active { background: var(--primary-dark); transform: scale(0.98); }
+
+.btn .icon {
+  width: 52px;
+  height: 52px;
+  padding: 12px;
+  border-radius: 50%;
+  background: var(--primary-dark);
+}
+
+.btn--secondary { background: var(--surface); color: var(--primary-dark); box-shadow: inset 0 0 0 2px var(--primary); }
+.btn--secondary:active { background: var(--bubble); }
+.btn--secondary .icon { background: var(--bubble); }
+
+/* Pomocnik */
+.helper__badge {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  margin-top: 32px;
+  border-radius: 50%;
+  background: var(--bubble);
+  color: var(--primary);
+}
+
+.helper__badge .icon { width: 56px; height: 56px; }
+
+.card { margin: 0; padding: 20px; border-radius: 20px; background: var(--surface); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

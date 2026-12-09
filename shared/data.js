@@ -2,6 +2,10 @@
 // Dane są fikcyjne: Halina, Anna, numer z puli Ofcom zarezerwowanej do filmów, wymyślony link.
 
 export const COPY = {
+  appName: 'Bezpieczny Senior',
+  // Ogólne ikony udawanego pulpitu Androida (klucz = nazwa ikony w senior/parts/icons.js).
+  launcherApps: { phone: 'Telefon', camera: 'Aparat', photos: 'Zdjęcia', calendar: 'Kalendarz', clock: 'Zegar',
+                  settings: 'Ustawienia' },
   greetingDay: 'Dzień dobry', greetingEvening: 'Dobry wieczór',
   protected: 'Telefon chroniony',
   btnHelp: 'Pomóż mi', btnMessages: 'Wiadomości', btnCallAnna: 'Zadzwoń do Anny',
