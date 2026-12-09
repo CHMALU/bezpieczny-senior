@@ -77,3 +77,77 @@ test('zegar HH:MM z zerem z przodu, odświeżany co 15 s; powitanie z pory dnia'
   await expect(clock).toHaveText('07:06');
   await expect(clock).toHaveAttribute('datetime', '07:06');
 });
+
+test('podwójne kliknięcie ikony otwiera tylko ekran główny', async ({ page }) => {
+  await page.goto('senior/?demo=1');
+  await page.getByRole('button', { name: COPY.appName, exact: true }).dblclick();
+  await expect(page.locator('[data-screen=home]')).toBeVisible();
+  await expect(page).toHaveURL(/\?demo=1#\/home$/);
+});
+
+test('podwójne dotknięcie w jednym miejscu z detail = 1 (jak w Safari) nie klika w nowy ekran', async ({ page }) => {
+  await page.goto('senior/?demo=1');
+  const box = await page.getByRole('button', { name: COPY.appName, exact: true }).boundingBox();
+  const point = [box.x + box.width / 2, box.y + box.height / 2];
+  // Dotknięcie w punkcie: pointerdown z typem touch i click z detail = 1; zwraca akcję trafionego elementu.
+  const tapAt = ([x, y]) => page.evaluate(([px, py]) => {
+    const el = document.elementFromPoint(px, py);
+    const init = { bubbles: true, cancelable: true, clientX: px, clientY: py };
+    el.dispatchEvent(new PointerEvent('pointerdown', { ...init, pointerType: 'touch' }));
+    el.dispatchEvent(new MouseEvent('click', { ...init, detail: 1 }));
+    return el.closest('[data-action]')?.dataset.action ?? null;
+  }, [x, y]);
+  expect(await tapAt(point)).toBe('open-app');
+  expect(await tapAt(point)).toBe('open-helper'); // drugie dotknięcie trafia w „Pomóż mi”
+  await expect(page.locator('[data-screen=home]')).toBeVisible();
+  await page.waitForTimeout(450); // po przerwie to już nowe dotknięcie
+  await tapAt(point);
+  await expect(page.locator('[data-screen=helper]')).toBeVisible();
+});
+
+test('klawiatura: Enter i Spacja działają także tuż po zmianie ekranu', async ({ page }) => {
+  await page.goto('senior/?demo=1');
+  await page.getByRole('button', { name: COPY.appName, exact: true }).press('Enter');
+  await expect(page.locator('[data-screen=home]')).toBeVisible();
+  await page.getByRole('button', { name: COPY.btnHelp }).press(' ');
+  await expect(page.locator('[data-screen=helper]')).toBeVisible();
+});
+
+test('„Wróć” po wejściu prosto na #/helper prowadzi na ekran główny, nie wychodzi z aplikacji', async ({ page }) => {
+  await page.goto('senior/?demo=1#/helper');
+  const length = await page.evaluate(() => history.length);
+  await page.getByRole('button', { name: COPY.btnBack }).click();
+  await expect(page.locator('[data-screen=home]')).toBeVisible();
+  await expect(page).toHaveURL(/\/senior\/\?demo=1#\/home$/);
+  expect(await page.evaluate(() => history.length)).toBe(length); // zastąpiony wpis, nie nowy
+});
+
+test('„Wróć” liczy wpisy zgodnie ze Wstecz i Dalej przeglądarki', async ({ page }) => {
+  const helper = page.locator('[data-screen=helper]');
+  const home = page.locator('[data-screen=home]');
+  const back = page.getByRole('button', { name: COPY.btnBack });
+  await page.goto('senior/?demo=1#/helper'); // wpis startowy
+  await page.evaluate(() => { location.hash = '#/home'; }); // wpis dodany przez przeglądarkę
+  await expect(home).toBeVisible();
+  await page.getByRole('button', { name: COPY.btnHelp }).click(); // wpis dodany przez aplikację
+  await back.click(); // history.back()
+  await expect(home).toBeVisible();
+  await page.goForward(); await expect(helper).toBeVisible();
+  await page.goBack(); await expect(home).toBeVisible();
+  await page.goBack(); await expect(helper).toBeVisible(); // znów wpis startowy
+  await back.click(); // przed nim nie ma wpisów aplikacji: #/home w miejscu bieżącego wpisu
+  await expect(home).toBeVisible();
+  await expect(page).toHaveURL(/\/senior\/\?demo=1#\/home$/);
+});
+
+test('Wstecz między wpisami z tą samą trasą też uaktualnia głębokość wpisu', async ({ page }) => {
+  const depth = () => page.evaluate(() => history.state?.depth);
+  await page.goto('senior/?demo=1');
+  await page.evaluate(() => { location.hash = '#/nieznana'; }); // nowy wpis, przekierowany na #/launcher
+  await expect(page).toHaveURL(/\?demo=1#\/launcher$/);
+  expect(await depth()).toBe(1);
+  await page.goBack(); // ta sama trasa: popstate bez hashchange
+  expect(await depth()).toBe(0);
+  await page.getByRole('button', { name: COPY.appName, exact: true }).click();
+  expect(await depth()).toBe(1); // wpis nad startowym, a nie nad nieaktualnym licznikiem
+});
