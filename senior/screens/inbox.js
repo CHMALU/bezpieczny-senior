@@ -1,0 +1,40 @@
+// Lista wiadomości: świeży podejrzany SMS na górze (czerwony znacznik: ikona ⚠ i etykieta tekstowa, nie tylko kolor),
+// pod nim zwykłe rozmowy. Po „Usuń i zgłoś” podejrzanej już nie ma, a nad listą na chwilę komunikat o zgłoszeniu.
+import { COPY, SCAM_SMS, THREADS } from '../../shared/data.js';
+import { icon } from '../parts/icons.js';
+import { backButton } from '../parts/button.js';
+
+// Po tym czasie app.js chowa komunikat o zgłoszeniu (dismissToast).
+export const TOAST_MS = 4000;
+
+function item({ id, name, text, time, avatar, scam = false, unread = false }) {
+  const tag = scam
+    ? `<span class="tag-scam">${icon('warning', 'icon--warning')}<span>${COPY.suspiciousLabel}</span></span>`
+    : '';
+  return `<li class="thread-item" data-thread="${id}">`
+    + `<button type="button" class="thread-item__btn${scam ? ' is-scam' : ''}${unread ? ' is-unread' : ''}" `
+    + `data-action="open-thread" data-id="${id}">`
+    + `<span class="avatar${scam ? ' avatar--scam' : ''}" aria-hidden="true">${avatar}</span>`
+    + '<span class="thread-item__body">'
+    + `<span class="thread-item__top"><span class="thread-item__name">${name}</span>`
+    + `<span class="thread-item__time">${time}</span></span>`
+    + `${tag}<span class="thread-item__text">${text}</span>`
+    + '</span></button></li>';
+}
+
+export function render(state) {
+  const scam = state.sms === 'unread' || state.sms === 'read'
+    ? [item({ id: SCAM_SMS.id, name: SCAM_SMS.from, text: SCAM_SMS.text, time: COPY.justNow, avatar: icon('warning'),
+      scam: true, unread: state.sms === 'unread' })]
+    : [];
+  const others = THREADS.map((t) => item({ ...t, avatar: t.name[0] }));
+  const toast = state.toast === 'reported'
+    ? `<p class="toast" role="status">${icon('check')}<span>${COPY.reportedText}</span></p>`
+    : '';
+  return `<section data-screen="inbox" class="screen inbox">
+  <div class="topbar">${backButton()}</div>
+  <h1 class="screen__title">${COPY.btnMessages}</h1>
+  ${toast}
+  <ul class="thread-list">${[...scam, ...others].join('')}</ul>
+</section>`;
+}

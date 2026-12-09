@@ -26,3 +26,11 @@ test('ekran główny: powitanie z env.now, status i trzy przyciski z akcjami', (
     assert.match(html, new RegExp(`<button[^>]*data-action="${action}"[^>]*>\\s*<svg(?:(?!</button>)[^])*${label}`));
   }
 });
+
+test('licznik nieprzeczytanych na „Wiadomości” tylko przy nieprzeczytanym SMS-ie', () => {
+  const env = { demo: true, standalone: false, voiceAvailable: false, now: at(10, 0) };
+  const messages = (step) => /<button[^>]*data-action="open-inbox"[^>]*>(?:(?!<\/button>)[^])*<\/button>/
+    .exec(render(stateForStep(step), env))[0];
+  assert.match(messages('sms'), /data-badge[^>]*>1</);
+  for (const step of ['home', 'thread', 'reported']) assert.doesNotMatch(messages(step), /data-badge/, step);
+});

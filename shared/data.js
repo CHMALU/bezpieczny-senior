@@ -9,6 +9,8 @@ export const COPY = {
   greetingDay: 'Dzień dobry', greetingEvening: 'Dobry wieczór',
   protected: 'Telefon chroniony',
   btnHelp: 'Pomóż mi', btnMessages: 'Wiadomości', btnCallAnna: 'Zadzwoń do Anny',
+  // Licznik na „Wiadomości” czyta się „1 nieprzeczytana”; czas świeżej wiadomości na banerze i liście.
+  unread: 'nieprzeczytana', justNow: 'teraz',
   helperTitle: 'Pomocnik',
   helperText: 'Tu Pomocnik poprowadzi Panią krok po kroku. Ta część prototypu jest w przygotowaniu.',
   bannerTitle: 'Podejrzana wiadomość', suspiciousLabel: 'Podejrzana',

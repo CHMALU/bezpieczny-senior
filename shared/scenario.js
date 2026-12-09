@@ -45,6 +45,21 @@ export function stepOf(state) {
   }) ?? null;
 }
 
+// Krok, od którego liczą „Dalej” i „Wstecz” panelu: krok z tabeli, a poza nią krok najbliższy trasie
+// (np. Pomocnik → ekran główny, lista po usunięciu → zgłoszenie). Trasa spoza scenariusza → null.
+export function anchorStep(state) {
+  const step = stepOf(state);
+  if (step) return step;
+  const { route } = state;
+  if (route === '#/launcher') return 'launcher';
+  if (route === HOME || route === '#/helper' || route === '#/start') return 'home';
+  if (route === INBOX) return state.sms === 'deleted' ? 'reported' : 'inbox';
+  if (route.startsWith('#/thread/')) return 'thread';
+  if (route === BLOCKED) return 'blocked';
+  if (route === CALL) return 'call';
+  return null;
+}
+
 export function nextStep(step) {
   const i = STEPS.indexOf(step);
   return i < 0 ? null : STEPS[i + 1] ?? null;
@@ -55,11 +70,12 @@ export function prevStep(step) {
   return i < 1 ? null : STEPS[i - 1];
 }
 
-// Wejście na trasę, wspólne dla open, openThread i hangUp: rozmowa oszustwa oznacza SMS jako przeczytany, a po
-// usunięciu prowadzi na listę; baner chowa się tylko w tej rozmowie i na liście.
+// Wejście na trasę, wspólne dla open, openThread i hangUp: rozmowa oszustwa oznacza SMS jako przeczytany, a przed
+// jego przyjściem (np. stary wpis historii po resecie) i po usunięciu prowadzi na listę; baner chowa się tylko w tej
+// rozmowie i na liście.
 function enter(state, route) {
   if (route === SCAM_THREAD) {
-    return state.sms === 'deleted'
+    return state.sms === 'deleted' || state.sms === 'none'
       ? { ...state, route: INBOX, banner: false }
       : { ...state, route, sms: 'read', banner: false };
   }

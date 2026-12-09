@@ -1,6 +1,7 @@
 // Ekran główny aplikacji: powitanie z pory dnia, status ochrony i trzy duże przyciski.
 import { COPY, SENIOR } from '../../shared/data.js';
 import { icon, shieldMark } from '../parts/icons.js';
+import { button } from '../parts/button.js';
 
 // Pora dnia z godziny telefonu: dzień od 5:00 do 17:59, potem wieczór.
 export function greeting(date) {
@@ -8,8 +9,10 @@ export function greeting(date) {
   return hour >= 5 && hour < 18 ? COPY.greetingDay : COPY.greetingEvening;
 }
 
-const button = (action, iconName, label) => `<button type="button" class="btn" data-action="${action}">`
-  + `${icon(iconName)}<span class="btn__label">${label}</span></button>`;
+// Licznik nieprzeczytanych przy „Wiadomości”; czytnik ekranu słyszy „1 nieprzeczytana”.
+const unreadBadge = (state) => (state.sms === 'unread'
+  ? `<span class="btn__badge" data-badge>1<span class="visually-hidden"> ${COPY.unread}</span></span>`
+  : '');
 
 export function render(state, env) {
   return `<section data-screen="home" class="screen home">
@@ -18,7 +21,7 @@ export function render(state, env) {
   <p class="status-ok">${icon('check')}<span>${COPY.protected}</span></p>
   <div class="actions">
     ${button('open-helper', 'help', COPY.btnHelp)}
-    ${button('open-inbox', 'messages', COPY.btnMessages)}
+    ${button('open-inbox', 'messages', COPY.btnMessages, { extra: unreadBadge(state) })}
     ${button('call-anna', 'phone', COPY.btnCallAnna)}
   </div>
 </section>`;

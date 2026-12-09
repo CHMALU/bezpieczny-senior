@@ -1,0 +1,226 @@
+import { test, expect } from '@playwright/test';
+import { expectNoA11yViolations } from './helpers.mjs';
+import { COPY, DAUGHTER, SCAM_SMS, THREADS } from '../../shared/data.js';
+
+// Polecenie panelu wysłane z drugiej instancji kanału (jak widok demo).
+const send = (page, type, payload = {}) => page.evaluate(([t, p]) =>
+  new BroadcastChannel('bezpieczny-senior').postMessage({ type: t, payload: p }), [type, payload]);
+const goto = (page, step) => send(page, 'cmd.goto', { step });
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    // Zdarzenia aplikacji zbiera osobna instancja kanału (trzymana w window, żeby jej nie sprzątnął GC).
+    window.__events = [];
+    window.__eventsChannel = new BroadcastChannel('bezpieczny-senior');
+    window.__eventsChannel.onmessage = ({ data }) => window.__events.push(data);
+    // Każdy ekran, który choć na chwilę pojawił się w widoku (także przekierowany zaraz potem).
+    window.__screens = [];
+    new MutationObserver(() => {
+      const screen = document.querySelector('[data-screen]');
+      const scam = screen?.dataset.screen === 'thread' && screen.textContent.includes('Oplac do dzis');
+      const name = screen && `${screen.dataset.screen}${scam ? ':scam' : ''}`;
+      if (name && window.__screens.at(-1) !== name) window.__screens.push(name);
+    }).observe(document, { childList: true, subtree: true });
+  });
+});
+
+const screens = (page) => page.evaluate(() => window.__screens.splice(0));
+const screen = (page, name) => page.locator(`[data-screen=${name}]`);
+
+test('pełna ścieżka i zdarzenia bez treści', async ({ page }) => {
+  await page.clock.install(); await page.goto('senior/?demo=1#/home'); await goto(page, 'sms');
+  const banner = page.locator('[data-banner]'); await expect(banner).toContainText(COPY.bannerTitle);
+  await expect(page.getByRole('button', { name: new RegExp(COPY.btnMessages) })).toContainText('1');
+  await banner.click();
+  const thread = page.locator('[data-screen=thread]');
+  await expect(thread).toContainText(SCAM_SMS.text); await expect(thread).toContainText(COPY.warningTitle);
+  for (const r of COPY.reasons) await expect(thread).toContainText(r);
+  await expect(page.locator('a[href]')).toHaveCount(0); await expect(page.locator('form, input')).toHaveCount(0);
+  await expectNoA11yViolations(page);
+  await page.getByRole('button', { name: SCAM_SMS.link }).click();
+  await expect(page.locator('[data-screen=blocked]')).toContainText(COPY.blockText); await expectNoA11yViolations(page);
+  await page.getByRole('button', { name: COPY.btnCallAnna }).click();
+  await expect(page.locator('[data-screen=call]')).toContainText(DAUGHTER.label);
+  await expect(page.getByText(COPY.callConnecting)).toBeVisible();
+  await page.clock.runFor(3000); await expect(page.locator('[data-screen=call]')).toContainText(/00:0\d/);
+  await page.getByRole('button', { name: COPY.btnHangUp }).click(); await expect(thread).toBeVisible();
+  await page.getByRole('button', { name: COPY.btnDeleteReport }).click();
+  await expect(page.locator('[data-screen=inbox]')).toContainText(COPY.reportedText);
+  await expect(page.locator('[data-thread=scam-inpost]')).toHaveCount(0);
+  const ev = await page.evaluate(() => window.__events);
+  expect(ev.map(e => e.type).filter(t => t.startsWith('alert') || t.startsWith('call')))
+    .toEqual(['alert.sms-suspicious', 'alert.link-blocked', 'call.started', 'alert.sms-reported']);
+  expect(JSON.stringify(ev)).not.toMatch(/7700|inpost-doplata|paczka/);
+});
+
+test('Wstecz nie wraca do połączenia, blokady ani usuniętej wiadomości', async ({ page }) => {
+  await page.goto('senior/?demo=1');
+  await page.getByRole('button', { name: COPY.appName, exact: true }).click(); // ekran główny: wpis 1
+  await goto(page, 'sms'); await expect(page.locator('[data-banner]')).toBeVisible();
+  await page.getByRole('button', { name: COPY.btnMessages }).click(); // lista: wpis 2
+  await page.locator('[data-thread=scam-inpost]').click(); // rozmowa: wpis 3
+  await page.getByRole('button', { name: SCAM_SMS.link }).click(); // blokada: wpis 4
+  await page.getByRole('button', { name: COPY.btnCallAnna }).click(); // połączenie zastępuje blokadę
+  await expect(screen(page, 'call')).toBeVisible();
+
+  // Po „Rozłącz” jedno Wstecz: lista, nie połączenie.
+  await page.getByRole('button', { name: COPY.btnHangUp }).click();
+  await expect(screen(page, 'thread')).toBeVisible();
+  await screens(page);
+  await page.goBack(); await expect(screen(page, 'inbox')).toBeVisible();
+  expect(await screens(page)).toEqual(['inbox']);
+
+  // Z blokady „Wróć”, potem Wstecz: lista, nie blokada.
+  await page.locator('[data-thread=scam-inpost]').click();
+  await page.getByRole('button', { name: SCAM_SMS.link }).click();
+  await page.getByRole('button', { name: COPY.btnBack }).click();
+  await expect(screen(page, 'thread')).toContainText(SCAM_SMS.text);
+  await screens(page);
+  await page.goBack(); await expect(screen(page, 'inbox')).toBeVisible();
+  expect(await screens(page)).toEqual(['inbox']);
+
+  // „Usuń i zgłoś” z blokady, potem dwa razy Wstecz: nigdy rozmowa oszustwa ani blokada.
+  await page.locator('[data-thread=scam-inpost]').click();
+  await page.getByRole('button', { name: SCAM_SMS.link }).click();
+  await page.getByRole('button', { name: COPY.btnDeleteReport }).click();
+  await expect(screen(page, 'inbox')).toContainText(COPY.reportedText);
+  await screens(page);
+  await page.goBack(); await expect(screen(page, 'inbox')).toBeVisible();
+  await expect(page.getByText(COPY.reportedText)).toHaveCount(0);
+  await page.goBack(); await expect(screen(page, 'inbox')).toBeVisible();
+  await page.goBack(); await expect(screen(page, 'home')).toBeVisible();
+  const seen = await screens(page);
+  expect(seen.filter((s) => s === 'thread:scam' || s === 'blocked' || s === 'call')).toEqual([]);
+  await expect(page.locator('[data-thread=scam-inpost]')).toHaveCount(0);
+});
+
+test('„Usuń i zgłoś” z rozmowy otwartej z listy: Wstecz od razu na ekran główny', async ({ page }) => {
+  await page.goto('senior/?demo=1#/home');
+  await goto(page, 'sms'); await expect(page.locator('[data-banner]')).toBeVisible();
+  await page.getByRole('button', { name: COPY.btnMessages }).click();
+  await page.locator('[data-thread=scam-inpost]').click();
+  await page.getByRole('button', { name: COPY.btnDeleteReport }).click();
+  await expect(screen(page, 'inbox')).toContainText(COPY.reportedText);
+  await screens(page);
+  await page.goBack(); await expect(screen(page, 'home')).toBeVisible();
+  await page.goForward(); await expect(screen(page, 'inbox')).toBeVisible();
+  await expect(page.getByText(COPY.reportedText)).toHaveCount(0); // komunikat nie wraca
+  expect((await screens(page)).filter((s) => s === 'thread:scam')).toEqual([]);
+});
+
+test('skok panelu do połączenia i blokady: „Rozłącz” i „Wróć” do rozmowy, Wstecz na pulpit', async ({ page }) => {
+  const launcher = screen(page, 'launcher');
+  await page.goto('senior/?demo=1'); await expect(launcher).toBeVisible();
+  await goto(page, 'call'); await expect(screen(page, 'call')).toBeVisible();
+  await page.getByRole('button', { name: COPY.btnHangUp }).click();
+  await expect(screen(page, 'thread')).toContainText(SCAM_SMS.text);
+  await page.goBack(); await expect(launcher).toBeVisible();
+
+  await goto(page, 'blocked'); await expect(screen(page, 'blocked')).toBeVisible();
+  await page.getByRole('button', { name: COPY.btnBack }).click();
+  await expect(screen(page, 'thread')).toContainText(SCAM_SMS.text);
+  await screens(page);
+  await page.goBack(); await expect(launcher).toBeVisible();
+  expect(await screens(page)).toEqual(['launcher']);
+});
+
+test('połączenie z ekranu głównego wraca na ekran główny; zdarzenie bez SMS-a ma afterScam: false', async ({ page }) => {
+  await page.goto('senior/?demo=1#/home');
+  await page.getByRole('button', { name: COPY.btnCallAnna }).click();
+  await expect(screen(page, 'call')).toContainText(DAUGHTER.label);
+  await page.getByRole('button', { name: COPY.btnHangUp }).click();
+  await expect(screen(page, 'home')).toBeVisible();
+  await expect(page).toHaveURL(/\?demo=1#\/home$/);
+  const calls = await page.evaluate(() => window.__events.filter((e) => e.type === 'call.started'));
+  expect(calls).toHaveLength(1);
+  expect(calls[0].payload).toMatchObject({ type: 'call.started', afterScam: false, openedLink: false });
+});
+
+test('lista: etykieta tekstowa przy oszustwie, a11y', async ({ page }) => {
+  await page.goto('senior/?demo=1#/home'); await goto(page, 'inbox');
+  const list = screen(page, 'inbox');
+  await expect(list).toBeVisible();
+  const items = list.locator('[data-thread]');
+  await expect(items).toHaveCount(1 + THREADS.length);
+  await expect(items.first()).toHaveAttribute('data-thread', SCAM_SMS.id);
+  await expect(items.first()).toContainText(COPY.suspiciousLabel);
+  for (const t of THREADS) await expect(list.locator(`[data-thread=${t.id}]`)).toContainText(t.text);
+  await expectNoA11yViolations(page);
+  await list.locator('[data-thread=anna]').click();
+  const anna = screen(page, 'thread');
+  await expect(anna).toContainText(THREADS[0].text);
+  await expect(anna.locator('[data-bubble]')).toHaveCount(1);
+  await expect(anna).not.toContainText(COPY.warningTitle);
+  await expectNoA11yViolations(page);
+  await page.getByRole('button', { name: COPY.btnBack }).click();
+  await expect(list).toBeVisible();
+});
+
+test('podwójne dotknięcie banera daje jeden wpis historii', async ({ page }) => {
+  await page.goto('senior/?demo=1#/home'); await goto(page, 'sms');
+  const length = await page.evaluate(() => history.length);
+  await page.locator('[data-banner]').dblclick();
+  await expect(screen(page, 'thread')).toBeVisible();
+  expect(await page.evaluate(() => history.length)).toBe(length + 1);
+  await page.goBack(); await expect(screen(page, 'home')).toBeVisible();
+});
+
+test('baner na każdym ekranie, dopóki SMS nie jest otwarty; licznik znika po przeczytaniu', async ({ page }) => {
+  await page.goto('senior/?demo=1'); await goto(page, 'sms');
+  const banner = page.locator('[data-banner]');
+  await expect(banner).toHaveAttribute('role', 'status');
+  await expect(banner).toContainText(SCAM_SMS.from);
+  await expectNoA11yViolations(page);
+  await page.getByRole('button', { name: COPY.btnHelp }).click();
+  await expect(screen(page, 'helper')).toBeVisible(); await expect(banner).toBeVisible();
+  await page.goBack(); await page.goBack(); // pulpit (wpis startowy)
+  await expect(screen(page, 'launcher')).toBeVisible(); await expect(banner).toBeVisible();
+  await expect(banner).toHaveCount(1);
+  await banner.click();
+  await expect(screen(page, 'thread')).toBeVisible(); await expect(banner).toHaveCount(0);
+  await page.goBack(); await expect(screen(page, 'launcher')).toBeVisible(); await expect(banner).toHaveCount(0);
+  await page.getByRole('button', { name: COPY.appName, exact: true }).click();
+  await expect(page.getByRole('button', { name: COPY.btnMessages, exact: true })).toBeVisible();
+});
+
+test('komunikat o zgłoszeniu znika po 4 s i nie wraca', async ({ page }) => {
+  await page.clock.install(); await page.goto('senior/?demo=1#/home'); await goto(page, 'thread');
+  await page.getByRole('button', { name: COPY.btnDeleteReport }).click();
+  const toast = page.getByText(COPY.reportedText);
+  await expect(toast).toBeVisible();
+  await page.clock.runFor(3900); await expect(toast).toBeVisible();
+  await page.clock.runFor(200); await expect(toast).toHaveCount(0);
+  await goto(page, 'reported'); await expect(toast).toBeVisible(); // skok panelu na krok „zgłoszenie” pokazuje go znowu
+  await page.getByRole('button', { name: COPY.btnBack }).click(); // następna nawigacja chowa komunikat
+  await expect(screen(page, 'home')).toBeVisible();
+  await page.goForward(); await expect(screen(page, 'inbox')).toBeVisible();
+  await expect(toast).toHaveCount(0);
+});
+
+test('polecenia panelu: Dalej, Wstecz, nieznany krok, Od nowa; zdarzenia kroku', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('senior/?demo=1#/helper');
+  await send(page, 'cmd.next'); // Pomocnik nie jest krokiem: kotwica „ekran główny”, dalej „SMS przychodzi”
+  await expect(page.locator('[data-banner]')).toBeVisible(); await expect(screen(page, 'home')).toBeVisible();
+  await send(page, 'cmd.prev'); await expect(page.locator('[data-banner]')).toHaveCount(0);
+  await expect(screen(page, 'home')).toBeVisible();
+  await goto(page, 'nieznany'); await goto(page, 'constructor'); await send(page, 'cmd.goto');
+  await send(page, 'cmd.next'); await expect(page.locator('[data-banner]')).toBeVisible(); // bus dalej działa
+  for (let i = 0; i < 10; i++) await send(page, 'cmd.next');
+  await expect(screen(page, 'inbox')).toContainText(COPY.reportedText);
+  await send(page, 'cmd.next'); await expect(screen(page, 'inbox')).toBeVisible(); // koniec: bez zmian
+  await send(page, 'cmd.reset'); await expect(screen(page, 'launcher')).toBeVisible();
+  await expect(page).toHaveURL(/\?demo=1#\/launcher$/);
+  const ev = await page.evaluate(() => window.__events.filter((e) => e.type.startsWith('scenario.')));
+  expect(ev.at(-2)).toEqual({ type: 'scenario.reset', payload: {} });
+  expect(ev.at(-1)).toEqual({ type: 'scenario.step', payload: { step: 'launcher' } });
+  const steps = ev.filter((e) => e.type === 'scenario.step').map((e) => e.payload.step);
+  expect(steps.slice(0, 3)).toEqual([null, 'sms', 'home']); // start na Pomocniku, Dalej, Wstecz
+  expect(steps).toContain('reported');
+  expect(errors).toEqual([]);
+  // Po resecie stare wpisy historii nie pokazują rozmowy oszustwa ani blokady.
+  await screens(page);
+  for (let i = 0; i < 3; i++) await page.goBack();
+  expect((await screens(page)).filter((s) => s === 'thread:scam' || s === 'blocked' || s === 'call')).toEqual([]);
+});

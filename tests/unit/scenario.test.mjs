@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { EV } from '../../shared/bus.js';
 import { SCAM_SMS } from '../../shared/data.js';
 import {
-  STEPS, STEP_LABELS, initialState, stateForStep, stepOf, nextStep, prevStep, reduce, eventsForTransition, makeEvent,
+  STEPS, STEP_LABELS, initialState, stateForStep, stepOf, anchorStep, nextStep, prevStep, reduce, eventsForTransition,
+  makeEvent,
 } from '../../shared/scenario.js';
 
 const SCAM_THREAD = '#/thread/scam-inpost';
@@ -100,6 +101,35 @@ test('stepOf rozpoznaje krok po trasie i stanie SMS-a, poza tabelą daje null', 
   assert.equal(stepOf(reduce(stateForStep('home'), { type: 'call' })), null);
 });
 
+test('anchorStep: krok z tabeli, a poza nią krok według trasy', () => {
+  for (const step of STEPS) assert.equal(anchorStep(stateForStep(step)), step, step);
+  const at = (route, extra = {}) => ({ ...initialState(), route, ...extra });
+  const cases = [
+    [at('#/launcher', { sms: 'unread', banner: true }), 'launcher'],
+    [at('#/home', { sms: 'read' }), 'home'],
+    [at('#/home', { sms: 'deleted' }), 'home'],
+    [at('#/helper'), 'home'],
+    [at('#/helper', { sms: 'unread', banner: true }), 'home'],
+    [at('#/start'), 'home'],
+    [at('#/inbox'), 'inbox'],
+    [at('#/inbox', { sms: 'read' }), 'inbox'],
+    [at('#/inbox', { sms: 'deleted' }), 'reported'],
+    [at('#/thread/anna'), 'thread'],
+    [at('#/thread/przychodnia', { sms: 'deleted' }), 'thread'],
+    [at('#/blocked'), 'blocked'],
+    [at('#/call'), 'call'],
+    [at('#/call', { sms: 'deleted' }), 'call'],
+    [at('#/nieznana'), null],
+  ];
+  for (const [state, step] of cases) assert.equal(anchorStep(state), step, `${state.route} ${state.sms}`);
+});
+
+test('Dalej i Wstecz od kroku kotwicy: z Pomocnika dalej jest SMS, z końca nie ma dalej', () => {
+  assert.equal(nextStep(anchorStep({ ...initialState(), route: '#/helper' })), 'sms');
+  assert.equal(prevStep(anchorStep({ ...initialState(), route: '#/helper' })), 'launcher');
+  assert.equal(nextStep(anchorStep({ ...initialState(), route: '#/inbox', sms: 'deleted' })), null);
+});
+
 // --- Reduktor ---
 
 test('akcje prowadzą przez stany z tabeli', () => {
@@ -150,6 +180,17 @@ test('baner chowa się tylko przy wejściu do rozmowy oszustwa lub listy', () =>
   assert.equal(reduce(sms, { type: 'open', route: '#/inbox' }).banner, false);
   assert.equal(reduce(sms, { type: 'open', route: SCAM_THREAD }).banner, false);
   assert.equal(reduce(sms, { type: 'open', route: '#/helper' }).route, '#/helper');
+});
+
+test('rozmowa oszustwa przed przyjściem SMS-a (np. stary wpis historii po resecie) prowadzi na listę', () => {
+  for (const step of ['launcher', 'home']) {
+    for (const action of [{ type: 'open', route: SCAM_THREAD }, { type: 'openThread', id: 'scam-inpost' }]) {
+      const before = stateForStep(step);
+      const s = reduce(before, action);
+      assert.deepEqual(s, { ...before, route: '#/inbox' }, `${step} + ${action.type}`);
+      assert.deepEqual(eventsForTransition(before, s), [], 'bez zdarzenia o podejrzanym SMS-ie');
+    }
+  }
 });
 
 test('usunięta wiadomość nie otwiera się też przez openThread', () => {

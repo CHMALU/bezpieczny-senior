@@ -22,3 +22,14 @@ test('mały telefon: pulpit i Pomocnik bez przewijania w poziomie', async ({ pag
   }
   await expect(page.getByRole('button', { name: COPY.btnBack })).toBeInViewport({ ratio: 1 });
 });
+
+test('mały telefon: ekrany scenariusza bez przewijania w poziomie', async ({ page }) => {
+  await page.goto('senior/?demo=1#/home');
+  const screenOf = { sms: 'home', reported: 'inbox' };
+  for (const step of ['sms', 'inbox', 'thread', 'blocked', 'call', 'reported']) {
+    await page.evaluate((s) =>
+      new BroadcastChannel('bezpieczny-senior').postMessage({ type: 'cmd.goto', payload: { step: s } }), step);
+    await expect(page.locator(`[data-screen=${screenOf[step] ?? step}]`)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), step).toBe(true);
+  }
+});
