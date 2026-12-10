@@ -1,7 +1,9 @@
 // Magistrala między aplikacją seniora a widokiem demo (panel prezentera, tablica zdarzeń) przez BroadcastChannel.
 // Wiadomość ma kształt { type, payload }.
 
-export const CHANNEL = 'bezpieczny-senior';
+// Nazwa z numerem: karty otwarte na starszej wersji (np. rano) nasłuchują starej nazwy i nie dostają poleceń panelu
+// (inaczej czytały ostrzeżenie starym głosem razem z nową kartą).
+export const CHANNEL = 'bezpieczny-senior-2';
 
 // Zdarzenia wysyła aplikacja seniora. Nie niosą treści SMS-a ani numeru nadawcy.
 export const EV = {

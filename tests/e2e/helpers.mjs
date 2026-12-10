@@ -79,7 +79,7 @@ export const stubVoice = (page, { polish = true, clips = true } = {}) => page.ad
 
 // Polecenie panelu wysłane z drugiej instancji kanału (jak widok demo).
 export const sendCommand = (page, type, payload = {}) => page.evaluate(([t, p]) =>
-  new BroadcastChannel('bezpieczny-senior').postMessage({ type: t, payload: p }), [type, payload]);
+  new BroadcastChannel('bezpieczny-senior-2').postMessage({ type: t, payload: p }), [type, payload]);
 export const gotoStep = (page, step) => sendCommand(page, 'cmd.goto', { step });
 
 // Krok „SMS przychodzi” (pulpit z banerem), potem ikona aplikacji: ekran główny aplikacji z banerem. Baner leży na

@@ -31,7 +31,7 @@ test('mały telefon: ekrany scenariusza bez przewijania w poziomie', async ({ pa
   const screenOf = { sms: 'launcher', reported: 'inbox' };
   for (const step of ['sms', 'inbox', 'thread', 'blocked', 'call', 'reported', 'home']) {
     await page.evaluate((s) =>
-      new BroadcastChannel('bezpieczny-senior').postMessage({ type: 'cmd.goto', payload: { step: s } }), step);
+      new BroadcastChannel('bezpieczny-senior-2').postMessage({ type: 'cmd.goto', payload: { step: s } }), step);
     await expect(page.locator(`[data-screen=${screenOf[step] ?? step}]`)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), step).toBe(true);
   }

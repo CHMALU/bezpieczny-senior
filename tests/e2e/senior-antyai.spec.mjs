@@ -8,7 +8,7 @@ import { AI_COPY, AI_LEVELS, FEED } from '../../shared/data-antyai.js';
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     window.__events = [];
-    window.__eventsChannel = new BroadcastChannel('bezpieczny-senior');
+    window.__eventsChannel = new BroadcastChannel('bezpieczny-senior-2');
     window.__eventsChannel.onmessage = ({ data }) => window.__events.push(data);
   });
   await page.emulateMedia({ reducedMotion: 'reduce' }); // axe bez czekania na wejścia ekranów
