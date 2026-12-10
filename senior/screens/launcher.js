@@ -12,6 +12,7 @@ import { COPY } from '../../shared/data.js';
 import { pulpitAppIcon, pulpitMessagesIcon } from '../parts/icons.js';
 import { pillButton } from '../parts/button.js';
 import { formatClock, updateClock } from '../parts/statusbar.js';
+import { unreadCount } from '../parts/antyai.js';
 
 // Tło korzenia aplikacji: zrzut pulpitu, pasek stanu na nim biały.
 export const surface = 'wallpaper';
@@ -21,9 +22,9 @@ export function formatDate(date) {
   return date.toLocaleDateString('en-US', { weekday: 'short', month: 'long', day: 'numeric' });
 }
 
-// Czytnik ekranu słyszy „Wiadomości 1 nieprzeczytana”.
-const unreadBadge = (state) => (state.sms === 'unread'
-  ? `<span class="os-badge" data-badge>1<span class="visually-hidden"> ${COPY.unread}</span></span>`
+// Czytnik ekranu słyszy „Wiadomości 1 nieprzeczytana” (podejrzany SMS i wiadomość z reklamą Anty-AI).
+const unreadBadge = (state) => (unreadCount(state)
+  ? `<span class="os-badge" data-badge>${unreadCount(state)}<span class="visually-hidden"> ${COPY.unread}</span></span>`
   : '');
 
 export function render(state, env) {

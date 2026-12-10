@@ -309,6 +309,12 @@ kbd {
 }
 
 .kbd--arrow { display: inline-flex; align-items: center; justify-content: center; height: 24px; }
+
+/* Starty scenariuszy obok siebie (podpis w dwóch liniach), żeby panel zmieścił się od 600 px wysokości. Start
+   Trybu Anty-AI ma klawisz w przycisku (w podpowiedzi klawiszy pod panelem nie ma już miejsca). */
+.panel__starts .btn { padding: 2px 10px; line-height: 1.1; text-align: left; }
+.nowrap { white-space: nowrap; }
+.btn--key kbd { flex: none; }
 .kbd--arrow .icon { width: 15px; height: 15px; }
 
 /* Scena z telefonami. Miejsce na telefon zajmuje w układzie wymiary ramki po skali; sama ramka ma naturalny rozmiar

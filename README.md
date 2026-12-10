@@ -23,6 +23,13 @@ SMS przychodzi na pulpicie, zanim senior wejdzie do aplikacji, jako zwykłe powi
 nadawca i początek treści, a pod nimi pasek Tarczy („Tarcza sprawdza wiadomość…”, potem „Podejrzana wiadomość” i „Proszę
 nie otwierać linku.”). To samo powiadomienie pokazuje się na każdym ekranie aplikacji; dotknięcie otwiera rozmowę.
 
+Drugi scenariusz w panelu, „Tryb Anty-AI: reklama z celebrytą” (klawisz `3`): w grupie WhatsApp „Sąsiedzi z osiedla”
+przychodzi przekazany obrazek-reklama z rysowanym, fikcyjnym prezenterem; Tryb Anty-AI oznacza go („to może być
+nieprawdziwe, zrobione przez komputer”), podaje powody i proponuje „Zapytaj rodzinę” (zdarzenie `antyai.ask-family`
+bez treści dla telefonu Anny) albo „Usuń”. Poziom (wyłączony / ostrzegaj / blokuj) zmienia się na ekranie ustawień
+z karty „Tryb Anty-AI” na ekranie aplikacji; przy „Blokuj” obrazek jest zasłonięty z „Pokaż mimo to”. Kod:
+`shared/scenario-antyai.js` (nakładka na `shared/scenario.js`), `shared/data-antyai.js`, `senior/screens/antyai-*.js`.
+
 Telefon z QR (`/senior/` bez `?demo`) prowadzi sam: ekran startowy („Uruchom” włącza pełny ekran na Androidzie, na
 iPhonie jest instrukcja i „Pomiń”), potem pulpit; SMS przychodzi 5 s po wejściu na pulpit, gdziekolwiek senior wtedy
 jest, a po zakończeniu u dołu jest „Pokaż jeszcze raz”. Ukryty reset (także w widoku demo): przytrzymać zegar na pasku
@@ -33,7 +40,7 @@ prowadzi na pulpit, „Wstecz” działa jak systemowe Wstecz (z aplikacji i z l
 listę, z blokady do rozmowy, z połączenia jak „Rozłącz”). Lewy przycisk (ostatnie aplikacje) jest tylko ozdobą.
 
 Widokiem demo sterują przyciski panelu albo klawisze (także pilot do slajdów i z kursorem w telefonie): `→`, `PageDown`,
-spacja dalej; `←`, `PageUp` wstecz; `1` start scenariusza; `0` od nowa. Ostrzeżenie czyta polski głos przeglądarki
+spacja dalej; `←`, `PageUp` wstecz; `1` start scenariusza; `3` start scenariusza Trybu Anty-AI; `0` od nowa. Ostrzeżenie czyta polski głos przeglądarki
 (przełącznik „Głos” w panelu). Systemowe polskie głosy Linuksa (speech-dispatcher) Chrome pokazuje dopiero po
 uruchomieniu z `--enable-speech-dispatcher`; bez polskiego głosu przełącznik jest nieaktywny, a reszta działa.
 

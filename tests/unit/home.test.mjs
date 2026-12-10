@@ -32,7 +32,7 @@ test('ekran główny: powitanie, Tarcza, duży „Pomóż mi” i wiersz Rodziny
   assert.match(html, /^\s*<section data-screen="home"/);
   assert.ok(text(html).includes(`${COPY.greetingEvening}, ${SENIOR.name}`));
   assert.ok(text(html).includes(COPY.protected));
-  assert.deepEqual([...html.matchAll(/data-action="([\w-]+)"/g)].map((m) => m[1]), ['open-helper', 'call-anna']);
+  assert.deepEqual([...html.matchAll(/data-action="([\w-]+)"/g)].map((m) => m[1]), ['ai-open-settings', 'open-helper', 'call-anna']);
   assert.match(html, new RegExp(`<button[^>]*class="btn"[^>]*data-action="open-helper"[^>]*>\\s*<svg(?:(?!</button>)[^])*${COPY.btnHelp}`));
   const call = /<button[^>]*data-action="call-anna"[^>]*>(?:(?!<\/button>)[^])*<\/button>/.exec(html)[0];
   assert.match(call, /<svg[^>]*aria-hidden="true"/, 'z ikoną');

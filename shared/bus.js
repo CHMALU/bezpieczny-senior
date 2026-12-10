@@ -7,6 +7,8 @@ export const CHANNEL = 'bezpieczny-senior';
 export const EV = {
   SMS_SUSPICIOUS: 'alert.sms-suspicious', LINK_BLOCKED: 'alert.link-blocked', CALL_STARTED: 'call.started',
   SMS_REPORTED: 'alert.sms-reported', RESET: 'scenario.reset', STEP: 'scenario.step',
+  // Tryb Anty-AI: seniorka dotknęła „Zapytaj rodzinę” przy reklamie (payload tylko { type, kind, at }).
+  AI_ASK_FAMILY: 'antyai.ask-family',
 };
 
 // Polecenia wysyła panel prezentera. SYNC: prośba o bieżący krok (aplikacja odpowiada zdarzeniem STEP), gdy panel

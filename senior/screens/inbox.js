@@ -4,6 +4,8 @@
 import { COPY, SCAM_SMS, THREADS } from '../../shared/data.js';
 import { icon } from '../parts/icons.js';
 import { backButton } from '../parts/button.js';
+import { aiInboxItem } from '../parts/antyai.js';
+import { AI_COPY } from '../../shared/data-antyai.js';
 
 // Po tym czasie app.js chowa komunikat o zgłoszeniu (dismissToast); seniorka i widownia przy projektorze muszą zdążyć
 // go przeczytać.
@@ -12,10 +14,11 @@ export const TOAST_MS = 8000;
 // Etykieta źródła wiadomości („SMS”, „WhatsApp”), też w rozmowie.
 export const sourceLabel = (source) => `<span class="source" data-source>${source}</span>`;
 
-function item({ id, name, source, text, time, avatar, scam = false, unread = false }) {
+// tag: własny znacznik zamiast znacznika oszustwa (np. Tryb Anty-AI).
+function item({ id, name, source, text, time, avatar, scam = false, unread = false, tag: ownTag = '' }) {
   const tag = scam
     ? `<span class="tag-scam">${icon('warning', 'icon--warning')}<span>${COPY.suspiciousLabel}</span></span>`
-    : '';
+    : ownTag;
   return `<li class="thread-item" data-thread="${id}">`
     + `<button type="button" class="thread-item__btn${scam ? ' is-scam' : ''}${unread ? ' is-unread' : ''}" `
     + `data-action="open-thread" data-id="${id}">`
@@ -34,8 +37,11 @@ export function render(state) {
       avatar: icon('warning'), scam: true, unread: state.sms === 'unread' })]
     : [];
   const others = THREADS.map((t) => item({ ...t, avatar: t.name[0] }));
-  const toast = state.toast === 'reported'
-    ? `<p class="toast" role="status">${icon('check')}<span>${COPY.reportedText}</span></p>`
+  const ai = aiInboxItem(state); // Tryb Anty-AI: grupa z reklamą (parts/antyai.js)
+  if (ai) others.unshift(item(ai));
+  const toastText = { reported: COPY.reportedText, 'ai-deleted': AI_COPY.deleted }[state.toast];
+  const toast = toastText
+    ? `<p class="toast" role="status">${icon('check')}<span>${toastText}</span></p>`
     : '';
   return `<section data-screen="inbox" class="screen inbox">
   <div class="topbar">${backButton()}</div>

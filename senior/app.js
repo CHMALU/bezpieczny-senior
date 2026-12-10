@@ -9,8 +9,8 @@
 // klawisze panelu (shared/keys.js), gdy fokus jest w ramce.
 import {
   STEPS, initialState, reduce, stateForStep, stepOf, anchorStep, nextStep, prevStep, eventsForTransition, makeEvent,
-  navBackAction, AUTO_SMS_DELAY_MS, LONG_PRESS_MS,
-} from '../shared/scenario.js';
+  navBackAction, AUTO_SMS_DELAY_MS, LONG_PRESS_MS, AI_SETTINGS, AI_THREAD,
+} from '../shared/scenario-antyai.js'; // scenario.js z krokami Trybu Anty-AI (nakładka, zob. ten plik)
 import { createBus, CMD, EV } from '../shared/bus.js';
 import { keyEventCommand } from '../shared/keys.js';
 import { COPY, SCAM_SMS } from '../shared/data.js';
@@ -29,6 +29,8 @@ import * as inbox from './screens/inbox.js';
 import * as thread from './screens/thread.js';
 import * as blocked from './screens/blocked.js';
 import * as call from './screens/call.js';
+import * as antyaiSettings from './screens/antyai-settings.js';
+import * as antyaiThread from './screens/antyai-thread.js';
 
 const START = '#/start';
 const LAUNCHER = '#/launcher';
@@ -40,6 +42,7 @@ const SCAM_THREAD = `#/thread/${SCAM_SMS.id}`;
 
 const SCREENS = new Map([
   [LAUNCHER, launcher], [HOME, home], ['#/helper', helper], [INBOX, inbox], [BLOCKED, blocked], [CALL, call],
+  [AI_SETTINGS, antyaiSettings], [AI_THREAD, antyaiThread],
 ]);
 
 // Ekran trasy albo null (trasa nieznana, np. '#/helper/x', albo rozmowa, której nie ma).
@@ -102,6 +105,17 @@ const ACTIONS = {
     const action = navBackAction(state);
     if (action) dispatch(action, { history: 'return' });
   },
+  // Tryb Anty-AI: karta na ekranie aplikacji, poziom w ustawieniach, „Zapytaj
+  // rodzinę”, „Pokaż mimo to” i „Usuń” (jak „Usuń i zgłoś”: Wstecz nie wraca do usuniętej wiadomości).
+  'ai-open-settings': () => dispatch({ type: 'open', route: AI_SETTINGS }),
+  'ai-level': (el) => {
+    const focused = el.matches(':focus-visible'); // z klawiatury; po kliknięciu myszą fokus nie wraca
+    dispatch({ type: 'ai.level', level: el.dataset.level });
+    if (focused) view.querySelector(`[data-level="${el.dataset.level}"]`)?.focus();
+  },
+  'ai-ask': () => dispatch({ type: 'ai.ask' }),
+  'ai-reveal': () => dispatch({ type: 'ai.reveal' }),
+  'ai-delete': () => dispatch({ type: 'ai.delete' }, { history: 'return' }),
 };
 
 const params = new URLSearchParams(location.search);

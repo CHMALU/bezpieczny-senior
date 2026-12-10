@@ -20,7 +20,7 @@ test('pulpit → ekran główny → Pomocnik → Wstecz', async ({ page }) => {
 test('rozmiary dla seniora', async ({ page }) => {
   await page.goto('senior/?demo=1#/home');
   const h = await page.locator('[data-screen=home] button').evaluateAll(b => b.map(e => e.getBoundingClientRect().height));
-  expect(h).toHaveLength(2); // bez przycisków Math.min() = Infinity i test przechodzi na pusto
+  expect(h).toHaveLength(3); // + karta Trybu Anty-AI; bez przycisków Math.min() = Infinity i test przechodzi na pusto
   expect(Math.min(...h)).toBeGreaterThanOrEqual(64);
   expect(parseFloat(await page.evaluate(() => getComputedStyle(document.body).fontSize))).toBeGreaterThanOrEqual(20);
 });

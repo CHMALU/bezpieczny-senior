@@ -4,6 +4,7 @@
 import { COPY, DAUGHTER, SENIOR } from '../../shared/data.js';
 import { shieldMark } from '../parts/icons.js';
 import { button, pillButton } from '../parts/button.js';
+import { aiHomeCard } from '../parts/antyai.js';
 
 // Pora dnia z godziny telefonu: dzień od 5:00 do 17:59, potem wieczór.
 export function greeting(date) {
@@ -24,6 +25,7 @@ export function render(state, env) {
     <p class="status-ok__text"><span class="status-ok__title">${COPY.protected}</span>`
     + `<span class="status-ok__summary">${shieldSummary(state)}</span></p>
   </div>
+  ${aiHomeCard(state)}
   <div class="actions">
     ${button('open-helper', 'help', COPY.btnHelp)}
   </div>
