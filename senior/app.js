@@ -10,7 +10,7 @@
 import {
   initialState, reduce, stateForAnyStep, exactStep, anchorStep, nextStep, prevStep, eventsForTransition, makeEvent,
   navBackAction, photoRoute, guideShown, guideSpeech, helperBusy, GUIDE, AUTO_SMS_DELAY_MS, LONG_PRESS_MS, LISTEN_MS,
-  SMS_AFTER_GUIDE_MS, AI_SETTINGS, AI_THREAD,
+  SMS_AFTER_GUIDE_MS, AI_SETTINGS, FEED_ROUTE, aiWarningShown,
 } from '../shared/scenario-antyai.js'; // scenario.js z krokami Trybu Anty-AI (nakładka, zob. ten plik)
 import { createBus, CMD, EV } from '../shared/bus.js';
 import { keyEventCommand } from '../shared/keys.js';
@@ -34,7 +34,8 @@ import * as blocked from './screens/blocked.js';
 import * as call from './screens/call.js';
 import * as gallery from './screens/gallery.js';
 import * as antyaiSettings from './screens/antyai-settings.js';
-import * as antyaiThread from './screens/antyai-thread.js';
+import * as feed from './screens/feed.js';
+import { AI_COPY } from '../shared/data-antyai.js';
 
 const START = '#/start';
 const LAUNCHER = '#/launcher';
@@ -47,7 +48,7 @@ const GALLERY = '#/gallery';
 
 const SCREENS = new Map([
   [LAUNCHER, launcher], [HOME, home], ['#/helper', helper], [INBOX, inbox], [BLOCKED, blocked], [CALL, call],
-  [GALLERY, gallery], [AI_SETTINGS, antyaiSettings], [AI_THREAD, antyaiThread],
+  [GALLERY, gallery], [AI_SETTINGS, antyaiSettings], [FEED_ROUTE, feed],
 ]);
 
 // Ekran trasy albo null (trasa nieznana, np. '#/helper/x', albo rozmowa czy zdjęcie, których nie ma).
@@ -130,19 +131,28 @@ const ACTIONS = {
   'pick-photo': (el) => dispatch({ type: 'open', route: photoRoute(el.dataset.id) }),
   // Po wysłaniu podgląd znika z historii (Wstecz przeglądarki nie wraca do wysłanego zdjęcia).
   'send-photo': () => dispatch({ type: 'sendPhoto' }, { history: 'replace' }),
-  // Tryb Anty-AI: karta na ekranie aplikacji, poziom w ustawieniach, „Zapytaj
-  // rodzinę”, „Pokaż mimo to” i „Usuń” (jak „Usuń i zgłoś”: Wstecz nie wraca do usuniętej wiadomości).
+  // Tryb Anty-AI: karta na ekranie aplikacji i poziom w ustawieniach; tablica z ikony „Facebook” na pulpicie: miękka
+  // etykieta, nakładka na filmie-reklamie („Dlaczego?”, „Zapytaj rodzinę”, „Ukryj reklamę”, 🔊), „Pokaż mimo to”.
   'ai-open-settings': () => dispatch({ type: 'open', route: AI_SETTINGS }),
-  'ai-level': (el) => {
-    const focused = el.matches(':focus-visible'); // z klawiatury; po kliknięciu myszą fokus nie wraca
-    dispatch({ type: 'ai.level', level: el.dataset.level });
-    if (focused) view.querySelector(`[data-level="${el.dataset.level}"]`)?.focus();
-  },
+  'open-feed': (el) => dispatch({ type: 'open', route: FEED_ROUTE }, { from: iconRect(el) }),
+  'ai-level': (el) => keepFocus(el, () => dispatch({ type: 'ai.level', level: el.dataset.level })),
+  'ai-soft': (el) => keepFocus(el, () => dispatch({ type: 'ai.soft' })),
+  'ai-why': (el) => keepFocus(el, () => dispatch({ type: 'ai.why' })),
   'ai-ask': () => dispatch({ type: 'ai.ask' }),
+  'ai-hide': () => dispatch({ type: 'ai.hide' }),
   'ai-reveal': () => dispatch({ type: 'ai.reveal' }),
-  'ai-delete': () => dispatch({ type: 'ai.delete' }, { history: 'return' }),
+  'ai-speak': () => voice.speak(AI_COPY.speech),
 };
 let listenTimer = null;
+
+// Przycisk, który przebudowuje ekran (np. „Dlaczego?”): fokus z klawiatury wraca na ten sam przycisk; po kliknięciu
+// myszą fokus nie wraca.
+function keepFocus(el, run) {
+  const focused = el.matches(':focus-visible');
+  const level = el.dataset.level ? `[data-level="${el.dataset.level}"]` : '';
+  run();
+  if (focused) view.querySelector(`[data-action="${el.dataset.action}"]${level}`)?.focus({ preventScroll: true });
+}
 
 const params = new URLSearchParams(location.search);
 const voice = createVoice();
@@ -257,6 +267,7 @@ function renderView(from) {
   if (state.sms === 'none') checksPlayed = false;
   const screenEnv = {
     ...env, now: new Date(), playChecks: !checksPlayed && !reducedMotion(), showAgain: againShown(),
+    entered: state.route !== shownRoute, act: (action) => dispatch(action),
   };
   const html = screen.render(state, screenEnv);
   if (html !== shownView) {
@@ -349,6 +360,11 @@ function speakForTransition(prev, next) {
   } else if (env.demo && autoRead && prev.sms !== 'read' && document.visibilityState === 'visible') {
     voice.speak(COPY.warningSpeech);
   }
+  // Tryb Anty-AI: nakładka na filmie-reklamie czyta się sama tak samo (demo, czytanie włączone, widoczna karta);
+  // ukrycie reklamy albo wyjście z tablicy ucisza głos.
+  if (aiWarningShown(next) && !aiWarningShown(prev)) {
+    if (env.demo && autoRead && document.visibilityState === 'visible') voice.speak(AI_COPY.speech);
+  } else if (aiWarningShown(prev) && !aiWarningShown(next)) voice.cancel();
 }
 
 let toastTimer = null;

@@ -24,7 +24,7 @@ export function initialFamilyState() {
 // blokada przy skakaniu krokami panelu), czas z zdarzenia albo teraz.
 function addNotice(state, kind, payload) {
   const seq = state.seq + 1;
-  const notice = { id: seq, kind, text: NOTICE_TEXT[kind](scamLabel(payload.scamType)), at: payload.at ?? null };
+  const notice = { id: seq, kind, text: NOTICE_TEXT[kind](scamLabel(payload.scamType), payload.kind), at: payload.at ?? null };
   return { ...state, seq, notices: [notice, ...state.notices.filter((n) => n.kind !== kind)] };
 }
 

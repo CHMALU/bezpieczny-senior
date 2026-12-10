@@ -211,6 +211,8 @@ button { font: inherit; color: inherit; }
 }
 
 .pulpit__app { top: calc((844 - 88.5) * var(--px)); left: calc((164.5 - 125) * var(--px)); width: calc(250 * var(--px)); }
+/* Tryb Anty-AI: aplikacja społecznościowa w pustym miejscu drugiego rzędu (pod naszą aplikacją, środek y ≈ 1141). */
+.pulpit__app.pulpit__feed { top: calc((1141 - 88.5) * var(--px)); }
 
 .pulpit__dock {
   top: calc((2151.5 - 100) * var(--px));
@@ -677,9 +679,7 @@ button { font: inherit; color: inherit; }
   stroke-width: 3;
 }
 
-/* Rozmowa */
-.thread__name { margin: 6px 0; font-size: 28px; line-height: 1.2; font-weight: 700; }
-
+/* Karta ostrzeżenia w rozmowie oszustwa (układ rozmowy w sms.css) */
 .warning {
   padding: 14px 16px 16px;
   border-radius: 20px;
@@ -727,36 +727,6 @@ button { font: inherit; color: inherit; }
 [data-check-state="waiting"] { visibility: hidden; }
 [data-check-state="pending"] :is(.check__done, .check__icon .icon) { visibility: hidden; }
 [data-check-state="done"] :is(.check__pending, .check__spinner) { visibility: hidden; }
-
-.bubble {
-  align-self: flex-start;
-  max-width: 90%;
-  margin-top: 12px;
-  padding: 12px 16px 8px;
-  border-radius: 22px 22px 22px 6px;
-  background: var(--bubble);
-}
-
-.bubble__text { margin: 0; overflow-wrap: anywhere; }
-.bubble__time {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 8px;
-  margin: 2px 0 0;
-  color: var(--text-muted);
-  font-size: 18px;
-}
-
-/* Rozmowa oszustwa ma się zmieścić na telefonie 390×844 razem z przyciskami nad paskiem nawigacji (pokaz na
-   projektorze): mniejsze odstępy, przyciski o wysokości minimalnej z ikoną w mniejszym kółku. */
-.thread { padding-top: 4px; padding-bottom: 12px; }
-.thread .topbar { padding-top: 0; }
-.thread .warning { padding-top: 12px; }
-.thread .bubble { margin-top: 10px; }
-.thread .actions { gap: 10px; padding-top: 12px; }
-.thread .btn { min-height: var(--tap-min); }
-.thread .btn .icon { width: 44px; height: 44px; padding: 10px; }
 
 /* Link w podejrzanym SMS-ie: przycisk wyglądający jak przekreślony adres, nigdy a[href] */
 .link-struck {

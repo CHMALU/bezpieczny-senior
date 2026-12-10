@@ -6,8 +6,6 @@
 import { COPY, DAUGHTER, SCAM_SMS, THREADS } from '../../shared/data.js';
 import { icon, shieldMark } from '../parts/icons.js';
 import { appBar, avatar } from '../parts/appbar.js';
-import { aiInboxItem } from '../parts/antyai.js';
-import { AI_COPY } from '../../shared/data-antyai.js';
 
 // Po tym czasie app.js chowa komunikat o zgłoszeniu (dismissToast); seniorka i widownia przy projektorze muszą zdążyć
 // go przeczytać.
@@ -16,11 +14,11 @@ export const TOAST_MS = 8000;
 // Etykieta źródła wiadomości („SMS”, „WhatsApp”), też w rozmowie.
 export const sourceLabel = (source) => `<span class="source" data-source>${source}</span>`;
 
-// tag: własny znacznik zamiast znacznika oszustwa (np. Tryb Anty-AI); tint: kolor kółka (THREADS).
-function item({ id, name, source, text, time, tint, scam = false, unread = false, tag: ownTag = '' }) {
+// tint: kolor kółka (THREADS).
+function item({ id, name, source, text, time, tint, scam = false, unread = false }) {
   const tag = scam
     ? `<span class="tag-scam">${icon('warning', 'icon--warning')}<span>${COPY.suspiciousLabel}</span></span>`
-    : ownTag;
+    : '';
   const count = unread
     ? `<span class="thread-item__count">1<span class="visually-hidden"> ${COPY.unread}</span></span>`
     : '';
@@ -44,11 +42,8 @@ export function render(state) {
   // Po wysłaniu zdjęcia (Pomocnik) rozmowa z Anną pokazuje je jako ostatnią wiadomość.
   const sent = (t) => (t.id === DAUGHTER.id && state.photoSent ? { text: COPY.photoPreview, time: COPY.justNow } : {});
   const others = THREADS.map((t) => item({ ...t, ...sent(t) }));
-  const ai = aiInboxItem(state); // Tryb Anty-AI: grupa z reklamą (parts/antyai.js)
-  if (ai) others.unshift(item(ai));
-  const toastText = { reported: COPY.reportedText, 'ai-deleted': AI_COPY.deleted }[state.toast];
-  const toast = toastText
-    ? `<p class="toast" role="status">${icon('check')}<span>${toastText}</span></p>`
+  const toast = state.toast === 'reported'
+    ? `<p class="toast" role="status">${icon('check')}<span>${COPY.reportedText}</span></p>`
     : '';
   return `<section data-screen="inbox" class="screen msgs inbox">
   ${appBar({ title: COPY.inboxTitle })}

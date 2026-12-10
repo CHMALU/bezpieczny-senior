@@ -8,7 +8,7 @@ export const FIRMA_COPY = {
   asOf: 'Stan na 10 grudnia 2026, 11:40',
   fictional: 'Dane fikcyjne',
   navLabel: 'Sekcje panelu',
-  footer: 'Prototyp edukacyjny na zajęcia, niezwiązany z InPost. Wszystkie dane w panelu są fikcyjne.',
+  footer: 'Prototyp edukacyjny na zajęcia, niezwiązany z InPost ani Meta. Wszystkie dane w panelu są fikcyjne.',
 };
 
 // Ekonomika pakietu Spokój (co_wiemy.md): 25 zł brutto = 20,33 zł netto, po prowizji Google Play 15% zostaje 17,28 zł.

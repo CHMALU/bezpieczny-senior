@@ -44,7 +44,7 @@ function recordPlays(page) {
 async function commandFromOtherTab(page, type, payload = {}) {
   const other = await page.context().newPage();
   await other.goto('oferta/');
-  await other.evaluate(([t, p]) => new BroadcastChannel('bezpieczny-senior').postMessage({ type: t, payload: p }),
+  await other.evaluate(([t, p]) => new BroadcastChannel('bezpieczny-senior-2').postMessage({ type: t, payload: p }),
     [type, payload]);
   await other.close();
 }

@@ -1,40 +1,79 @@
-// Teksty scenariusza „Tryb Anty-AI: reklama z celebrytą” (osobny moduł obok COPY z data.js). Testy biorą je stąd.
-// Wszystko fikcyjne: „prezenter z telewizji” jest wymyślony i rysowany (bez prawdziwej osoby), grupa i sąsiadka też;
-// link wymyślony i nigdy nie jest elementem a[href].
+// Teksty scenariusza „Tryb Anty-AI: film-reklama na Facebooku” (osobny moduł obok COPY z data.js). Testy biorą je stąd.
+// Wszystko fikcyjne i rysowane: osoby, grupa, strona reklamy, „prezenter z telewizji” (bez prawdziwych osób); link
+// wymyślony i nigdy nie jest elementem a[href]. Aplikacja z tablicą tylko przypomina Facebooka (bez jego logo w środku).
 
 // Poziomy Trybu Anty-AI (domyślnie „Ostrzegaj”). short: na karcie ekranu aplikacji („Tryb Anty-AI: ostrzegaj”).
 export const AI_LEVELS = [
   { id: 'off', name: 'Wyłączony', short: 'wyłączony', text: 'Nie sprawdzamy obrazków ani filmów.' },
-  { id: 'warn', name: 'Ostrzegaj', short: 'ostrzegaj', text: 'Obrazek widać, ale z ostrzeżeniem i powodami.' },
-  { id: 'block', name: 'Blokuj', short: 'blokuj', text: 'Podejrzany obrazek jest zasłonięty. Można go odsłonić.' },
+  { id: 'warn', name: 'Ostrzegaj', short: 'ostrzegaj', text: 'Film widać, ale z ostrzeżeniem i powodami.' },
+  { id: 'block', name: 'Blokuj', short: 'blokuj', text: 'Podejrzana reklama jest zasłonięta. Można ją odsłonić.' },
 ];
 
 export const AI_DEFAULT_LEVEL = 'warn';
 
-// Wiadomość w grupie WhatsApp z przekazanym obrazkiem-reklamą.
-export const AI_MESSAGE = {
-  id: 'sasiedzi', group: 'Sąsiedzi z osiedla', source: 'WhatsApp', time: 'teraz',
-  author: 'Basia (sąsiadka)', intro: 'Zobaczcie, ten z telewizji poleca!',
-  presenter: 'Jan Wiśniewski z telewizji',
-  headline: 'Zarabiam 5\u00A0000 zł tygodniowo.', // twarda spacja: „5 000” w jednej linii
-  cta: 'Sprawdź, zanim usuną!',
-  link: 'szybki-zysk24.top/jan',
-  preview: 'Basia: Zobaczcie, ten z telewizji poleca!',
+// Tablica w aplikacji społecznościowej (ikona „Facebook” na pulpicie). initials: kółko z inicjałami zamiast zdjęcia.
+export const FEED = {
+  appName: 'Facebook',
+  title: 'Aktualności',
+  composer: 'Co słychać, Halino?',
+  createStory: 'Utwórz relację',
+  stories: [
+    { name: 'Krystyna Lis', initials: 'KL' },
+    { name: 'Zbigniew Wójcik', initials: 'ZW' },
+    { name: 'Teresa Mazur', initials: 'TM' },
+    { name: 'Ania Kowalska', initials: 'AK' },
+  ],
+  like: 'Lubię to!', comment: 'Komentarz', share: 'Udostępnij', sponsored: 'Sponsorowane',
+  posts: {
+    cake: {
+      author: 'Basia Nowak', initials: 'BN', meta: '2 godz.',
+      text: 'Upiekłam szarlotkę dla wnuków. Przepis po mojej babci!', likes: '48', comments: '12 komentarzy',
+    },
+    pumpkin: {
+      author: 'Działkowcy z Wrocławia', initials: 'DW', by: 'Zenon Kaczmarek', meta: '5 godz.',
+      text: 'Zobaczcie, jaka dynia urosła u sąsiada! Kot pilnuje, żeby nikt nie ukradł.',
+      likes: '1,2 tys.', comments: '310 komentarzy',
+    },
+    ad: {
+      author: 'Szybki Zysk 24', initials: 'SZ',
+      text: 'Jan Wiśniewski z telewizji zdradza, jak zarabia z domu. Obejrzyj, zanim usuną!',
+      presenter: 'Jan Wiśniewski z telewizji',
+      captions: ['Zainwestowałem 1 000 zł, a dziś mam 50 000 zł.', 'Bank tego nie chce…',
+        'Zapisy tylko dziś!'],
+      domain: 'SZYBKI-ZYSK24.TOP', headline: 'Zarabiaj z domu od 1 000 zł', cta: 'Dowiedz się więcej',
+      likes: '3,8 tys.', comments: '1,2 tys. komentarzy',
+    },
+    walk: {
+      author: 'Ania Kowalska', initials: 'AK', meta: 'wczoraj',
+      text: 'Spacer nad Odrą z Burkiem. Piękna pogoda!', likes: '23', comments: '4 komentarze',
+    },
+    notice: {
+      author: 'Rada Osiedla Krzyki', initials: 'RO', meta: 'wczoraj',
+      text: 'W sobotę o 10:00 sprzątanie skweru przy ul. Lipowej. Rękawice i worki zapewniamy. Zapraszamy!',
+      likes: '15', comments: '2 komentarze',
+    },
+  },
 };
 
 export const AI_COPY = {
   homeCard: 'Tryb Anty-AI',
-  tag: 'Może być nieprawdziwe',
-  bar: 'Tryb Anty-AI: to może być nieprawdziwe, zrobione przez komputer',
-  whyTitle: 'Dlaczego?',
-  // Powody krótko (po jednej linii na 390 px): znacznik AI w danych pliku, twarz znanej osoby w reklamie pieniędzy,
-  // strona z linku założona wczoraj.
-  reasons: ['Obrazek ma znacznik AI.', 'Znana twarz reklamuje zarobek.', 'Strona z linku powstała wczoraj.'],
+  brand: 'Bezpieczny Senior',
+  // Miękka etykieta przy obrazku z AI (bez ostrzeżenia).
+  soft: 'Bezpieczny Senior: może być zrobione przez AI',
+  softText: 'Obrazek ma znacznik AI. Nic groźnego, ale nie wszystko w internecie jest prawdziwe.',
+  // Nakładka Bezpiecznego Seniora na filmie-reklamie.
+  warnTitle: 'Uwaga: ten film może być fałszywy.',
+  warnText: 'Prawdopodobnie zrobił go komputer (AI).',
+  speech: 'Uwaga. Ten film może być fałszywy. Prawdopodobnie zrobił go komputer. Proszę nie klikać i zapytać rodzinę.',
+  btnWhy: 'Dlaczego?',
+  whyTitle: 'Dlaczego tak uważamy?',
+  reasons: ['W pliku jest znacznik AI.', 'Znana twarz namawia do inwestycji.', 'Strona z reklamy powstała wczoraj.',
+    'Głos nie pasuje do ruchu ust.'],
   btnAsk: 'Zapytaj rodzinę',
   asked: 'Zapytanie wysłane do Anny. Odpisze, czy to prawda.',
-  btnDelete: 'Usuń',
-  deleted: 'Wiadomość usunięta.',
-  blocked: 'Zablokowane: prawdopodobnie zrobione przez komputer',
+  btnHide: 'Ukryj reklamę',
+  hidden: 'Reklama ukryta przez Bezpiecznego Seniora.',
+  blocked: 'Zablokowane przez Bezpiecznego Seniora: prawdopodobnie fałszywa reklama zrobiona przez AI',
   btnShow: 'Pokaż mimo to',
   // Ekran ustawień
   settingsTitle: 'Tryb Anty-AI',
@@ -43,12 +82,11 @@ export const AI_COPY = {
   passwordTitle: 'Hasło rodzinne: ustawione',
   passwordText: 'Komputer potrafi podrobić głos bliskiej osoby. Gdy ktoś dzwoni i prosi o pieniądze, proszę zapytać '
     + 'o hasło rodzinne. Oszust go nie zna.',
-  // Widok demo: przycisk startu z klawiszem (kbd w przycisku) i etykiety kroków (kolejność jak AI_STEPS).
-  // Na przycisku widać krótką nazwę, pełną słyszy czytnik ekranu (w panelu brak miejsca).
-  demoStart: 'Tryb Anty-AI: reklama z celebrytą', demoStartShort: 'Tryb Anty-AI',
+  // Widok demo: przycisk startu (na przycisku krótka nazwa, pełną słyszy czytnik ekranu) i etykiety kroków.
+  demoStart: 'Tryb Anty-AI: film na Facebooku', demoStartShort: 'Tryb Anty-AI',
   steps: {
-    'ai-new': 'Nowa wiadomość WhatsApp', 'ai-inbox': 'Lista wiadomości', 'ai-warn': 'Oznaczenie Anty-AI',
-    'ai-asked': 'Zapytanie do Anny', 'ai-settings': 'Ustawienia Anty-AI', 'ai-level': 'Poziom „Blokuj”',
-    'ai-blocked': 'Obrazek zasłonięty', 'ai-deleted': 'Wiadomość usunięta',
+    'ai-pulpit': 'Pulpit', 'ai-feed': 'Facebook', 'ai-soft': 'Obrazek AI (miękka etykieta)',
+    'ai-video': 'Film-reklama (ostrzeżenie)', 'ai-why': 'Dlaczego?', 'ai-asked': 'Zapytaj rodzinę',
+    'ai-settings': 'Ustawienia',
   },
 };

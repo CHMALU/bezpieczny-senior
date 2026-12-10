@@ -42,7 +42,7 @@ function collectErrors(page) {
 // Zdarzenia aplikacji zbiera osobna instancja kanału (jak widok demo).
 const collectEvents = (page) => page.addInitScript(() => {
   window.__events = [];
-  window.__eventsChannel = new BroadcastChannel('bezpieczny-senior');
+  window.__eventsChannel = new BroadcastChannel('bezpieczny-senior-2');
   window.__eventsChannel.onmessage = ({ data }) => window.__events.push(data.type);
 });
 const countEvents = (page, type) => page.evaluate((t) => window.__events.filter((e) => e === t).length, type);

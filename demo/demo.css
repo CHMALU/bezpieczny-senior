@@ -8,9 +8,9 @@
      mieści się od 600 px. */
   --panel-font: 14px;
   --panel-pad: 14px;
-  --gap: 6px;
+  --gap: 5px; /* stopka „…niezwiązany z InPost ani Meta.” ma dwa wiersze */
   --btn-h: 36px;
-  --step-h: 20px;
+  --step-h: 19px;
 }
 
 /* Projektor 1280×720 na pełnym ekranie. */

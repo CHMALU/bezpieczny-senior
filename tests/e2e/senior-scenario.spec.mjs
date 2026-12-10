@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     // Zdarzenia aplikacji zbiera osobna instancja kanału (trzymana w window, żeby jej nie sprzątnął GC).
     window.__events = [];
-    window.__eventsChannel = new BroadcastChannel('bezpieczny-senior');
+    window.__eventsChannel = new BroadcastChannel('bezpieczny-senior-2');
     window.__eventsChannel.onmessage = ({ data }) => window.__events.push(data);
     // Każdy ekran, który choć na chwilę pojawił się w widoku (także przekierowany zaraz potem).
     window.__screens = [];

@@ -11,6 +11,7 @@ import {
 } from '../shared/keys.js';
 import { AI_STEPS, AI_STEP_LABELS } from '../shared/scenario-antyai.js';
 import { AI_COPY } from '../shared/data-antyai.js';
+import { aiIcon } from '../senior/parts/antyai.js';
 import { icon, shieldMark } from '../senior/parts/icons.js';
 import { fitScale } from './layout.js';
 
@@ -48,11 +49,11 @@ function renderPanel() {
     `<li>${names.map(kbd).join('')}${label(text)}</li>`).join('');
   return `<header class="panel__head">${shieldMark()}<h1 id="panel-title">${COPY.demoTitle}</h1></header>
   <div class="panel__starts">
-    ${commandButton({ type: 'goto', step: START_STEP }, `${icon('play')}${label(COPY.demoStart)}`, 'btn btn--primary',
+    ${commandButton({ type: 'goto', step: START_STEP }, `${icon('sms')}${label(COPY.demoStart)}`, 'btn btn--primary',
     START_KEY)}
     ${commandButton({ type: 'goto', step: HELPER_START_STEP }, `${icon('help')}${label(COPY.demoHelperStart)}`,
     'btn btn--primary', HELPER_START_KEY)}
-    ${commandButton({ type: 'goto', step: AI_START_STEP }, `${icon('play')}<span aria-hidden="true">`
+    ${commandButton({ type: 'goto', step: AI_START_STEP }, `${aiIcon('robot')}<span aria-hidden="true">`
     + `${AI_COPY.demoStartShort}</span><span class="visually-hidden">${AI_COPY.demoStart}</span>`,
     'btn btn--primary', AI_START_KEY)}
   </div>
