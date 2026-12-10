@@ -4,7 +4,7 @@
 // (prototyp jeszcze się zmienia, telefony mają dostać nową wersję), a jej odpowiedź od razu odświeża kopię w pamięci;
 // bez sieci albo gdy sieć nie odpowie w NETWORK_WAIT_MS, kopia z pamięci. Przy każdym wdrożeniu zmiany plików podbić
 // numer w CACHE (README): instalacja pobiera wtedy cały komplet na nowo, a aktywacja kasuje poprzednią wersję.
-const CACHE = "bs-v20";
+const CACHE = "bs-v21";
 const ASSETS = [
   "./",
   "./index.html",
@@ -99,7 +99,7 @@ const ASSETS = [
   "./icons/maskable-512.png",
   "./audio/uwaga-to-wyglada-na-d71d7966.mp3",
   "./audio/uwaga-ten-film-moze-6edb42a1.mp3",
-  "./audio/dobrze-pokaze-pani-krok-2e0a9a2a.mp3",
+  "./audio/dobrze-wyslemy-zdjecie-annie-252e8fa6.mp3",
   "./audio/prosze-dotknac-ikony-wiadomosci-42e4bfcb.mp3",
   "./audio/prosze-dotknac-rozmowy-z-75262596.mp3",
   "./audio/prosze-dotknac-przycisku-dodaj-c1ca03b0.mp3",

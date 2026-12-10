@@ -123,7 +123,7 @@
 .toast { animation: fade-up 300ms 120ms cubic-bezier(0.2, 0, 0, 1) backwards; }
 .toast .icon { animation: pop 320ms 300ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
 
-/* Pomocnik: fala „Słucham…”, ramka celu pulsuje, strzałka lekko podskakuje w stronę celu */
+/* Pomocnik: fala „Słucham…”, ramka celu pulsuje */
 .listening__wave span { animation: wave 900ms ease-in-out infinite alternate; transform-origin: center; }
 .listening__wave span:nth-child(2) { animation-delay: -300ms; }
 .listening__wave span:nth-child(3) { animation-delay: -600ms; }
@@ -132,8 +132,6 @@
 .helper[data-phase="asked"] .chat__bubble--you { animation: fade-up 240ms ease-out backwards; }
 .helper[data-phase="asked"] .chat__bubble--ai { animation: fade-up 300ms 350ms ease-out backwards; }
 .guide__ring { animation: ring-pulse 1.6s ease-in-out infinite; }
-.guide__arrow[data-dir="down"] { animation: nudge-down 1.2s ease-in-out infinite; }
-.guide__arrow[data-dir="up"] { animation: nudge-up 1.2s ease-in-out infinite; }
 .guide__hint { animation: fade-up 200ms ease-out; }
 
 @keyframes wave {
@@ -143,14 +141,6 @@
 @keyframes ring-pulse {
   50% { box-shadow: 0 0 0 4px var(--on-primary), 0 0 0 12px var(--primary),
     0 0 0 100vmax color-mix(in srgb, var(--text) 62%, transparent); }
-}
-
-@keyframes nudge-down {
-  50% { transform: translateY(6px); }
-}
-
-@keyframes nudge-up {
-  50% { transform: translateY(-6px); }
 }
 
 /* Reakcja na dotyk */

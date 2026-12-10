@@ -27,7 +27,7 @@ export const COPY = {
   helperTitle: 'Pomocnik', aiBadge: 'AI',
   helperIntro: 'Jestem asystentem AI. Pokażę, gdzie dotknąć, ale nic nie kliknę za Panią.',
   btnListen: 'Powiedz, w czym pomóc', helperQuestion: 'Jak wysłać zdjęcie Annie?', helperListening: 'Słucham…',
-  helperAnswer: 'Dobrze. Pokażę Pani krok po kroku. Proszę dotykać tego, co podświetlę.',
+  helperAnswer: 'Dobrze. Wyślemy zdjęcie Annie krok po kroku.', // bez powtórki helperIntro, które stoi nad rozmową
   btnStartGuide: 'Zaczynamy',
   // Rozmowa z Pomocnikiem dla czytnika ekranu: kto mówi.
   chatYou: 'Pani:', chatAi: 'Pomocnik AI:',
