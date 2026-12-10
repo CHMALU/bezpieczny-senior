@@ -163,7 +163,11 @@ async function remoteShots(browser) {
 async function pageShot(browser, path, file) {
   const page = await newPage(browser, { viewport: { width: 1280, height: 800 } });
   await page.goto(`${base}${path}`);
-  await page.evaluate(() => Promise.all([...document.images].map((img) => img.decode().catch(() => {}))));
+  // Zrzuty na stronie oferty wczytują się leniwie (loading=lazy): przed zrzutem całej strony wszystkie od razu.
+  await page.evaluate(() => Promise.all([...document.images].map((img) => {
+    img.loading = 'eager';
+    return img.decode().catch(() => {});
+  })));
   await calm(page.mainFrame());
   await shoot(page, file, { fullPage: true });
   await page.context().close();
