@@ -11,7 +11,12 @@ export const REMOTE_COPY = {
   btnAgree: 'Zgadzam się',
   btnNotNow: 'Nie teraz',
   strip: 'Anna widzi Pani ekran',
-  stripLimit: 'Najdłużej 15 minut.',
+  // Odliczanie pod napisem paska (shared/remote.js, minutesLeft), z odmianą: 15 minut, 4 minuty, 1 minuta.
+  stripLeft: (min) => {
+    if (min === 1) return 'Została 1 minuta';
+    const few = min % 10 >= 2 && min % 10 <= 4 && (min % 100 < 12 || min % 100 > 14);
+    return few ? `Zostały ${min} minuty` : `Zostało ${min} minut`;
+  },
   btnEnd: 'Zakończ',
   marker: 'Anna dotyka',
 

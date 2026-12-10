@@ -140,3 +140,73 @@ test('kroki panelu: tablica przewija się do obrazka AI i do filmu; reset wraca 
   await navBar(page).getByRole('button', { name: COPY.navBack }).click();
   await expect(screen(page, 'home')).toBeVisible();
 });
+
+// Elementy (selektory) całe w widocznej części tablicy (pojemnik przewijany nad paskiem nawigacji) i nic ich nie zasłania.
+const inFeedWindow = (page, ...selectors) => page.evaluate((sels) => {
+  const box = document.querySelector('[data-feed-scroll]').getBoundingClientRect();
+  const nav = document.querySelector('[data-navbar]').getBoundingClientRect().top;
+  return sels.map((sel) => {
+    const el = document.querySelector(sel);
+    if (!el) return `${sel}: brak`;
+    const r = el.getBoundingClientRect();
+    const fits = r.top >= box.top - 0.5 && r.bottom <= Math.min(box.bottom, nav) + 0.5;
+    const x = r.left + r.width / 2;
+    const y = r.top + Math.min(r.height / 2, 20);
+    const free = el.contains(document.elementFromPoint(x, y));
+    return fits && free ? 'ok' : `${sel}: ${Math.round(r.top)}–${Math.round(r.bottom)} poza ${Math.round(box.top)}–${Math.round(Math.min(box.bottom, nav))}${free ? '' : ', zasłonięty'}`;
+  });
+}, selectors);
+
+// Treść każdego kroku Trybu Anty-AI cała w oknie, także na małym telefonie; w 390 przy filmie widać też, że to reklama.
+const STEP_KEYS = {
+  'ai-soft': ['.ai-soft', '.ai-soft__text'],
+  'ai-video': ['[data-ai-layer]'],
+  'ai-why': ['#bs-why'],
+  'ai-asked': ['.bs-asked'],
+};
+for (const [width, height] of [[390, 844], [360, 640]]) {
+  test(`${width}×${height}: treść każdego kroku panelu i wynik dotknięcia w oknie tablicy`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('senior/?demo=1');
+    for (const [step, keys] of Object.entries(STEP_KEYS)) {
+      await gotoStep(page, step);
+      await expect.poll(() => inFeedWindow(page, ...keys), { message: step }).toEqual(keys.map(() => 'ok'));
+    }
+    if (width === 390) {
+      await gotoStep(page, 'ai-video');
+      await expect.poll(() => inFeedWindow(page, '[data-post=ad] .post__head', '[data-ai-layer]'))
+        .toEqual(['ok', 'ok']);
+    }
+    // Dotknięcia na nakładce: powody, potwierdzenie i notka po ukryciu dociągają się w okno.
+    await gotoStep(page, 'ai-video');
+    await button(page, AI_COPY.btnWhy).click();
+    await expect.poll(() => inFeedWindow(page, '#bs-why')).toEqual(['ok']);
+    await button(page, AI_COPY.btnAsk).click();
+    await expect.poll(() => inFeedWindow(page, '.bs-asked')).toEqual(['ok']);
+    await button(page, AI_COPY.btnHide).click();
+    await expect.poll(() => inFeedWindow(page, '[data-post=ad]')).toEqual(['ok']);
+    // Na wąskim ekranie akcje posta nie nachodzą na siebie.
+    const actions = await page.locator('[data-post=walk] .post__actions > span').evaluateAll((spans) =>
+      spans.map((s) => s.getBoundingClientRect()).map((r) => [r.left, r.right]));
+    for (let i = 1; i < actions.length; i += 1) expect(actions[i][0]).toBeGreaterThanOrEqual(actions[i - 1][1]);
+  });
+}
+
+test('warstwa Bezpiecznego Seniora: miękka etykieta i 🔊 jak przyciski aplikacji (64 px, 20 px), tablica krojem systemu', async ({ page }) => {
+  await stubVoice(page);
+  await page.goto('senior/?demo=1');
+  await gotoStep(page, 'ai-video');
+  const sizes = (loc) => loc.evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return { h: el.getBoundingClientRect().height, font: parseFloat(cs.fontSize), family: cs.fontFamily };
+  });
+  const soft = await sizes(button(page, AI_COPY.soft));
+  expect(soft.h).toBeGreaterThanOrEqual(64);
+  expect(soft.font).toBeGreaterThanOrEqual(20);
+  const speak = await sizes(layer(page).getByRole('button', { name: COPY.btnSpeak }));
+  expect(speak.h).toBeGreaterThanOrEqual(64);
+  expect(speak.font).toBeGreaterThanOrEqual(20);
+  expect(soft.family).toMatch(/Atkinson/);
+  expect((await sizes(page.locator('[data-post=cake] .post__text'))).family).not.toMatch(/Atkinson/);
+  await expectNoA11yViolations(page);
+});

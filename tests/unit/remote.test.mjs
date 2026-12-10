@@ -3,7 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EV } from '../../shared/bus.js';
-import { REMOTE_EV, seniorStep, fitScale, toSeniorPoint } from '../../shared/remote.js';
+import { REMOTE_EV, seniorStep, fitScale, toSeniorPoint, minutesLeft, REMOTE_LIMIT_MIN } from '../../shared/remote.js';
+import { REMOTE_COPY as R } from '../../shared/data-zdalna.js';
 import { familyReduce, initialFamilyState, LISTENED } from '../../rodzina/state.js';
 
 const run = (actions, state = initialFamilyState()) =>
@@ -46,4 +47,22 @@ test('podgląd: cały ekran seniorki w pudełku, nie większy niż 1:1; punkt do
   assert.equal(fitScale(frame, { width: 1000, height: 2000 }), 1);
   assert.equal(fitScale(null, { width: 100, height: 100 }), 1);
   assert.deepEqual(toSeniorPoint(110, 220, { left: 10, top: 20 }, 0.5), { x: 200, y: 400 });
+});
+
+test('pasek u seniorki: odliczanie pełnych minut od zgody, po REMOTE_LIMIT_MIN zero; odmiana „minut”', () => {
+  assert.equal(REMOTE_LIMIT_MIN, 15);
+  assert.equal(minutesLeft(0), 15);
+  assert.equal(minutesLeft(59_999), 15);
+  assert.equal(minutesLeft(60_000), 14);
+  assert.equal(minutesLeft(14 * 60_000 + 1), 1);
+  assert.equal(minutesLeft(15 * 60_000), 0);
+  assert.equal(minutesLeft(99 * 60_000), 0);
+  assert.equal(minutesLeft(-5000), 15);
+  assert.equal(R.stripLeft(15), 'Zostało 15 minut');
+  assert.equal(R.stripLeft(12), 'Zostało 12 minut');
+  assert.equal(R.stripLeft(5), 'Zostało 5 minut');
+  assert.equal(R.stripLeft(4), 'Zostały 4 minuty');
+  assert.equal(R.stripLeft(2), 'Zostały 2 minuty');
+  assert.equal(R.stripLeft(1), 'Została 1 minuta');
+  assert.equal(R.stripLeft(22), 'Zostały 22 minuty');
 });

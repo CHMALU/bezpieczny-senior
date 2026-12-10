@@ -1,13 +1,24 @@
 /* Tablica w aplikacji społecznościowej (screens/feed.js) i warstwa Bezpiecznego Seniora na niej. Kolory tylko
-   z ../shared/tokens.css: tablica szara z białymi postami (--feed-*), nasza warstwa w kolorach aplikacji (--primary,
-   --warn), żeby było widać, że to nie część tablicy. */
+   z ../shared/tokens.css: tablica szara z białymi postami (--feed-*) i krojem systemu telefonu, nasza warstwa
+   w kolorach i kroju aplikacji (--primary, --warn, --font), żeby było widać, że to nie część tablicy. Promienie warstwy
+   według ról: 24 px karta, 16 px element w karcie (przycisk, potwierdzenie, wyjaśnienie), pełny tylko „Przeczytaj”. */
 
-/* Tablica przewija się we własnym pojemniku: pasek stanu i nawigacji zostają na miejscu jak w telefonie. */
+/* Tablica przewija się we własnym pojemniku razem z nagłówkiem i zakładkami (przy przewijaniu w dół uciekają jak
+   w aplikacji); pasek stanu i nawigacji zostają na miejscu jak w telefonie. */
 #app:has(.feed) { height: 100dvh; }
 #app[data-surface="app"]:has(.feed) { background: var(--surface); }
 #app:has(.feed) .view { min-height: 0; }
 
-.feed { min-height: 0; padding: 0; background: var(--feed-bg); color: var(--text); } /* .screen: wzrost z ikony (motion.css) */
+.feed { /* .screen: wzrost z ikony (motion.css) */
+  min-height: 0;
+  padding: 0;
+  background: var(--feed-bg);
+  color: var(--text);
+  font-family: system-ui, Roboto, "Segoe UI", sans-serif;
+}
+
+/* Warstwa Bezpiecznego Seniora na tablicy: krój aplikacji. */
+.feed :is(.bs-layer, .ai-soft, .ai-soft__text, .bs-note) { font-family: var(--font); }
 
 .feed__top {
   display: flex;
@@ -190,9 +201,11 @@
 .react--like { background: var(--feed-blue); }
 .react--love { margin-left: -8px; background: var(--photo-pink); }
 
+/* Trzy akcje rozłożone na szerokość posta; kolumny według treści, bo krój systemu bywa szerszy niż nasz. */
 .post__actions {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-around;
   margin: 0 12px;
   border-top: 1px solid var(--feed-line);
   color: var(--feed-muted);
@@ -202,35 +215,37 @@
 
 .post__actions span { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 0; }
 
-/* Miękka etykieta Anty-AI na obrazku: mała, szara, spokojna; po dotknięciu wyjaśnienie pod obrazkiem. */
+/* Miękka etykieta Anty-AI pod obrazkiem: spokojna (bez bursztynu i czerwieni), tarcza mówi, od kogo jest; po dotknięciu
+   wyjaśnienie pod nią. */
 .ai-soft {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 44px;
+  gap: 10px;
+  min-height: var(--tap-min);
   margin: 8px 12px 0;
-  padding: 6px 14px 6px 8px;
+  padding: 8px 16px 8px 12px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 16px;
   background: var(--feed-chip);
-  color: var(--feed-muted);
-  font-size: 16px;
-  line-height: 1.2;
+  color: var(--text);
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 1.25;
   text-align: left;
   cursor: pointer;
 }
 
-.ai-soft__mark { flex: none; width: 24px; height: 24px; color: var(--primary); }
+.ai-soft__mark { flex: none; width: 28px; height: 28px; color: var(--primary); }
 .ai-soft[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--primary); }
 
 .ai-soft__text {
   display: flex;
   gap: 10px;
   margin: 8px 12px 0;
-  padding: 10px 12px;
-  border-radius: 14px;
+  padding: 10px 14px 12px 12px;
+  border-radius: 16px;
   background: var(--feed-chip);
-  font-size: 18px;
+  font-size: var(--text-base);
   line-height: 1.35;
 }
 
@@ -357,7 +372,7 @@
   z-index: 1;
   margin: 12px;
   overflow: hidden;
-  border-radius: 22px;
+  border-radius: 24px;
   background: var(--surface);
   box-shadow: 0 0 0 3px var(--primary), 0 8px 24px var(--os-text-shadow);
   font-size: var(--text-base);
@@ -368,16 +383,17 @@
   align-items: center;
   gap: 10px;
   min-height: 52px;
-  padding: 6px 8px 6px 12px;
+  padding: 6px 6px 6px 12px;
   background: var(--primary-dark);
   color: var(--on-primary);
 }
 
 .bs-layer__mark { flex: none; width: 26px; height: 26px; color: var(--on-primary); }
 .bs-layer__mark .mark__check { stroke: var(--primary-dark); }
-.bs-layer__name { flex: 1; font-size: 18px; font-weight: 700; white-space: nowrap; }
-.bs-layer__brand .btn-pill { gap: 6px; min-height: 44px; padding: 0 12px 0 8px; font-size: 16px; }
-.bs-layer__brand .btn-pill .icon { width: 22px; height: 22px; }
+.bs-layer__name { flex: 1; min-width: 0; font-size: 18px; font-weight: 700; line-height: 1.2; }
+/* 🔊 „Przeczytaj” w pasku: pełny przycisk aplikacji (64 px), tylko węższe odstępy */
+.bs-layer__brand .btn-pill { flex: none; gap: 8px; padding: 0 16px 0 12px; font-size: var(--text-base); }
+.bs-layer__brand .btn-pill .icon { width: 26px; height: 26px; }
 
 .bs-layer__body { display: grid; gap: 8px; padding: 12px 14px 14px; }
 .bs-layer__title { display: flex; gap: 10px; margin: 0; color: var(--warn); font-size: 22px; font-weight: 800; line-height: 1.25; }
@@ -400,7 +416,7 @@
   min-height: var(--tap-min);
   padding: 0 16px;
   border: 0;
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--surface);
   color: var(--primary-dark);
   font-weight: 700;
@@ -415,10 +431,11 @@
 .bs-btn--primary:active { background: var(--primary-dark); }
 .bs-btn[aria-expanded="true"] { background: var(--bubble); }
 
-.bs-why { padding: 10px 12px; border-radius: 16px; background: var(--warn-bg); }
+/* Powody: zwykła lista pod tytułem (bez osobnej karty), bursztynowe są tylko znaczniki. */
+.bs-why { margin-top: 4px; }
 .bs-why__title { margin: 0 0 6px; color: var(--warn); font-weight: 700; }
-.bs-why__list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 19px; line-height: 1.3; }
-.bs-why__list li { display: flex; gap: 8px; }
+.bs-why__list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; line-height: 1.3; }
+.bs-why__list li { display: flex; gap: 10px; }
 
 .bs-why__list .icon {
   flex: none;
@@ -437,7 +454,7 @@
   gap: 10px;
   margin: 0;
   padding: 12px 14px;
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--ok-bg);
   color: var(--ok);
   font-weight: 700;

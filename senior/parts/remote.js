@@ -1,16 +1,20 @@
 // Zdalna pomoc po stronie seniorki (logika sesji: shared/remote.js, teksty: shared/data-zdalna.js, wygląd: remote.css).
 // Anna prosi → karta zgody jak okno systemu nad bieżącym ekranem („Zgadzam się” / „Nie teraz”). Po zgodzie: pasek
-// „Anna widzi Pani ekran” z „Zakończ” pod paskiem stanu (w #app, przyklejony do góry, więc widać go zawsze i Anna też go
-// widzi), a telefon Anny dostaje ramki: HTML całego #app, rozmiar okna i przewinięcie (po każdej zmianie DOM-u, przewinięciu
-// i co POLL_MS, tylko gdy coś się zmieniło). Dotknięcie Anny: znacznik „Anna dotyka” w tym miejscu przez TAP_MARK_MS,
-// potem zwykłe click() na przycisku pod punktem, więc działa jak dotknięcie seniorki (te same akcje app.js).
+// „Anna widzi Pani ekran” z odliczaniem („Zostało 15 minut”) i „Zakończ” pod paskiem stanu (w #app, przyklejony do góry,
+// więc widać go zawsze i Anna też go widzi); po REMOTE_LIMIT_MIN minutach sesja kończy się sama. Telefon Anny dostaje
+// ramki: HTML całego #app, rozmiar okna, przewinięcie okna i pojemników, które przewijają się same (REMOTE_SCROLLERS,
+// np. tablica), po każdej zmianie DOM-u, przewinięciu i co POLL_MS, tylko gdy coś się zmieniło. Dotknięcie Anny:
+// znacznik „Anna dotyka” w tym miejscu przez TAP_MARK_MS (podpis zawsze cały w oknie), potem zwykłe click() na
+// przycisku pod punktem, więc działa jak dotknięcie seniorki (te same akcje app.js).
 // Moduł ma własną magistralę: słyszy też EV.RESET wysłany przez app.js („Od nowa”, przytrzymanie zegara) i kończy sesję.
 // Karta zgody i znaczniki leżą poza #app (nie trafiają do ramek); kliknięcia w nie łapie nasłuch na window w fazie
 // przechwytywania, zanim zatrzyma je warstwa Pomocnika (app.js).
 import { createBus, EV } from '../../shared/bus.js';
 import { COPY } from '../../shared/data.js';
 import { REMOTE_COPY as R } from '../../shared/data-zdalna.js';
-import { REMOTE_EV, seniorStep, TAP_MARK_MS, FRAME_MS, POLL_MS } from '../../shared/remote.js';
+import {
+  REMOTE_EV, seniorStep, TAP_MARK_MS, FRAME_MS, POLL_MS, REMOTE_SCROLLERS, REMOTE_LIMIT_MIN, minutesLeft,
+} from '../../shared/remote.js';
 import { icon, shieldMark } from './icons.js';
 
 // Co pod palcem Anny jest przyciskiem (to samo, co seniorka może nacisnąć).
@@ -35,9 +39,14 @@ const consentHtml = () => `<div class="remote-consent" data-remote-consent>
 
 const stripHtml = () => `<div class="remote-strip" data-remote-strip role="status">`
   + `<span class="remote-strip__dot" aria-hidden="true"></span><span class="remote-strip__text">${R.strip}`
-  + `<small class="remote-strip__limit">${R.stripLimit}</small></span>`
+  + `<small class="remote-strip__left" data-remote-left>${R.stripLeft(REMOTE_LIMIT_MIN)}</small></span>`
   + `<button type="button" class="remote-strip__end" data-remote="end">${icon('cross')}<span>${R.btnEnd}</span></button>`
   + '</div>';
+
+// Odliczanie w pasku sprawdzamy co tyle ms (zmienia się co minutę).
+const TICK_MS = 5000;
+// Podpis „Anna dotyka” trzyma się tyle pikseli od krawędzi okna.
+const LABEL_EDGE = 8;
 
 const fromHtml = (html) => {
   const box = document.createElement('div');
@@ -55,6 +64,8 @@ export function mountRemote(root) {
   let observer = null;
   let frameTimer = null;
   let pollTimer = null;
+  let tickTimer = null;
+  let startedAt = 0;
   let lastFrame = '';
   const tapTimers = new Set();
 
@@ -62,8 +73,10 @@ export function mountRemote(root) {
     clearTimeout(frameTimer);
     frameTimer = null;
     if (phase !== 'active') return;
-    const frame = { html: root.outerHTML, width: innerWidth, height: innerHeight, scrollX, scrollY };
-    const key = `${frame.width}x${frame.height}@${frame.scrollX},${frame.scrollY}|${frame.html}`;
+    const scrolls = [...root.querySelectorAll(REMOTE_SCROLLERS)].map((el) => ({ top: el.scrollTop, left: el.scrollLeft }));
+    const frame = { html: root.outerHTML, width: innerWidth, height: innerHeight, scrollX, scrollY, scrolls };
+    const key = `${frame.width}x${frame.height}@${frame.scrollX},${frame.scrollY}`
+      + `${scrolls.map((p) => `;${p.top},${p.left}`).join('')}|${frame.html}`;
     if (key === lastFrame) return;
     lastFrame = key;
     bus.emit(REMOTE_EV.FRAME, frame);
@@ -73,13 +86,28 @@ export function mountRemote(root) {
     if (!frameTimer) frameTimer = setTimeout(sendFrame, FRAME_MS);
   };
 
+  // Odliczanie w pasku; po REMOTE_LIMIT_MIN minutach sesja kończy się sama (jak przyciskiem „Zakończ”).
+  function tick() {
+    const left = minutesLeft(Date.now() - startedAt);
+    if (left <= 0) {
+      ACTS.end();
+      return;
+    }
+    const label = strip?.querySelector('[data-remote-left]');
+    const text = R.stripLeft(left);
+    if (label && label.textContent !== text) label.textContent = text;
+  }
+
   function start() {
     strip = fromHtml(stripHtml());
     (root.querySelector('.statusbar') ?? root.firstElementChild)?.after(strip);
+    startedAt = Date.now();
+    tickTimer = setInterval(tick, TICK_MS);
     lastFrame = '';
     observer = new MutationObserver(scheduleFrame);
     observer.observe(root, { subtree: true, childList: true, attributes: true, characterData: true });
-    addEventListener('scroll', scheduleFrame, { passive: true });
+    // W fazie przechwytywania słychać też przewijanie pojemników (tablica), nie tylko okna.
+    addEventListener('scroll', scheduleFrame, { passive: true, capture: true });
     addEventListener('resize', scheduleFrame);
     pollTimer = setInterval(sendFrame, POLL_MS);
     sendFrame();
@@ -92,7 +120,9 @@ export function mountRemote(root) {
     frameTimer = null;
     clearInterval(pollTimer);
     pollTimer = null;
-    removeEventListener('scroll', scheduleFrame);
+    clearInterval(tickTimer);
+    tickTimer = null;
+    removeEventListener('scroll', scheduleFrame, { capture: true });
     removeEventListener('resize', scheduleFrame);
     strip?.remove();
     strip = null;
@@ -144,11 +174,17 @@ export function mountRemote(root) {
   }, true);
 
   // Dotknięcie Anny: najpierw widoczny znacznik w tym miejscu, potem dotknięcie przycisku pod nim (znacznik nie łapie
-  // dotknięć, więc elementFromPoint go pomija).
+  // dotknięć, więc elementFromPoint go pomija). Podpis nad punktem, przy krawędzi przesunięty do środka okna, a przy
+  // samej górze pod punktem.
   function remoteTap(x, y) {
     const mark = fromHtml(`<div class="remote-mark" data-remote-marker style="left:${x}px;top:${y}px">`
       + `<span class="remote-mark__ring"></span><span class="remote-mark__label">${R.marker}</span></div>`);
     document.body.append(mark);
+    const label = mark.querySelector('.remote-mark__label');
+    const { width, height } = label.getBoundingClientRect();
+    const left = Math.min(Math.max(x - width / 2, LABEL_EDGE), innerWidth - LABEL_EDGE - width);
+    label.style.left = `${left - x}px`;
+    if (y - 38 - height < LABEL_EDGE) label.dataset.below = '';
     const timer = setTimeout(() => {
       tapTimers.delete(timer);
       mark.remove();

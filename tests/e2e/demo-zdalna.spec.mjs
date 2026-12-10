@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { COPY } from '../../shared/data.js';
 import { FAMILY_COPY } from '../../shared/data-rodzina.js';
 import { REMOTE_COPY as R } from '../../shared/data-zdalna.js';
-import { expectNoA11yViolations, guardExternalRequests } from './helpers.mjs';
+import { expectNoA11yViolations, gotoStep, guardExternalRequests } from './helpers.mjs';
 
 // Zdalna pomoc w widoku demo: Anna prosi na swoim telefonie, seniorka się zgadza, Anna widzi podgląd ekranu i dotyka
 // za nią. Projekty demo-720 i demo-1080.
@@ -101,4 +101,25 @@ test('zdalna pomoc: „Nie teraz” → mama się nie zgodziła; „Zakończ” 
   await expect(strip(page)).toHaveCount(0);
   await expect(anna(page).locator('[data-screen=family-home]')).toBeVisible();
   await expect(anna(page).getByRole('button', { name: FAMILY_COPY.btnRemote })).toBeVisible();
+});
+
+test('zdalna pomoc w Trybie Anty-AI: Anna widzi to samo miejsce tablicy co mama (przewinięcie pojemnika tablicy)', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('');
+  await expect(senior(page).locator('[data-screen=launcher]')).toBeVisible();
+  await askAndAccept(page);
+  const scrollOf = (frame) => frame.locator('[data-feed-scroll]').evaluate((el) => Math.round(el.scrollTop));
+  for (const step of ['ai-video', 'ai-asked']) {
+    await gotoStep(page, step);
+    await expect(mirror(page).locator('[data-ai-layer]')).toBeAttached();
+    const top = await scrollOf(senior(page));
+    expect(top, step).toBeGreaterThan(0);
+    await expect.poll(() => scrollOf(mirror(page)), { message: step }).toBe(top);
+  }
+  // Ostrzeżenie w podglądzie leży w widocznej części tablicy (nie tylko gdzieś w HTML-u).
+  await expect.poll(() => mirror(page).locator('[data-ai-layer]').evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const box = el.closest('[data-feed-scroll]').getBoundingClientRect();
+    return r.top >= box.top - 0.5 && r.top < box.bottom;
+  })).toBe(true);
 });

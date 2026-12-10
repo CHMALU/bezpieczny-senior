@@ -1,10 +1,11 @@
 // Zdalna pomoc na telefonie Anny: ekran „Ekran mamy” z podglądem na żywo (logika: shared/remote.js, teksty:
 // shared/data-zdalna.js). Podgląd to ramka ekran.html (style aplikacji seniorki, sandbox bez skryptów, treść inert),
-// do której wstawiamy HTML z ramek seniorki (REMOTE_EV.FRAME) i ustawiamy jej przewinięcie. Ramka ma rozmiar okna
+// do której wstawiamy HTML z ramek seniorki (REMOTE_EV.FRAME) i ustawiamy jej przewinięcie: okna i pojemników, które
+// u seniorki przewijają się same (REMOTE_SCROLLERS, np. tablica), więc Anna widzi to samo co mama. Ramka ma rozmiar okna
 // seniorki i jest zmniejszona transform: scale() do pudełka na ekranie. Dotknięcia łapie przezroczysta warstwa nad
 // ramką: punkt w pikselach okna seniorki idzie do onTap (app.js wysyła REMOTE_EV.TAP).
 import { REMOTE_COPY as R } from '../shared/data-zdalna.js';
-import { fitScale, toSeniorPoint } from '../shared/remote.js';
+import { fitScale, toSeniorPoint, REMOTE_SCROLLERS } from '../shared/remote.js';
 import { icon } from '../senior/parts/icons.js';
 
 export const renderRemote = (remoteIcon) => `<section data-screen="family-remote" class="screen remote">
@@ -52,6 +53,12 @@ export function mountMirror(section, onTap) {
       shownHtml = frame.html;
     }
     frameEl.contentWindow.scrollTo(frame.scrollX ?? 0, frame.scrollY ?? 0);
+    const scrollers = doc.querySelectorAll(REMOTE_SCROLLERS);
+    (frame.scrolls ?? []).forEach(({ top, left }, i) => {
+      if (!scrollers[i]) return;
+      scrollers[i].scrollTop = top;
+      scrollers[i].scrollLeft = left;
+    });
     wait.hidden = true;
     screen.dataset.ready = 'true';
   }

@@ -58,8 +58,8 @@ export const FEED = {
 export const AI_COPY = {
   homeCard: 'Tryb Anty-AI',
   brand: 'Bezpieczny Senior',
-  // Miękka etykieta przy obrazku z AI (bez ostrzeżenia).
-  soft: 'Bezpieczny Senior: może być zrobione przez AI',
+  // Miękka etykieta przy obrazku z AI (bez ostrzeżenia); markę Bezpiecznego Seniora niesie tarcza obok napisu.
+  soft: 'Może być zrobione przez AI',
   softText: 'Obrazek ma znacznik AI. Nic groźnego, ale nie wszystko w internecie jest prawdziwe.',
   // Nakładka Bezpiecznego Seniora na filmie-reklamie.
   warnTitle: 'Uwaga: ten film może być fałszywy.',
@@ -73,7 +73,8 @@ export const AI_COPY = {
   asked: 'Zapytanie wysłane do Anny. Odpisze, czy to prawda.',
   btnHide: 'Ukryj reklamę',
   hidden: 'Reklama ukryta przez Bezpiecznego Seniora.',
-  blocked: 'Zablokowane przez Bezpiecznego Seniora: prawdopodobnie fałszywa reklama zrobiona przez AI',
+  // Nazwa Bezpiecznego Seniora jest już w pasku nad tytułem.
+  blocked: 'Zablokowana reklama, prawdopodobnie zrobiona przez AI',
   btnShow: 'Pokaż mimo to',
   // Ekran ustawień
   settingsTitle: 'Tryb Anty-AI',
