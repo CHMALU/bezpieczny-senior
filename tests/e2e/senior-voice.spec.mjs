@@ -67,9 +67,8 @@ test.describe('polski głos', () => {
 
   test('poza trybem demo: wejście do rozmowy nic nie czyta, dotknięcie 🔊 czyta raz', async ({ page }) => {
     await openStandalone(page);
-    await gotoStep(page, 'sms');
-    await expect(page.locator('[data-banner]')).toBeVisible(); // polecenie idzie kanałem: czekamy na wpis historii
-    await page.goBack(); // pulpit
+    await gotoStep(page, 'sms'); // SMS na pulpicie
+    await expect(page.locator('[data-screen=launcher] [data-badge]')).toBeVisible(); // polecenie idzie kanałem
     await page.getByRole('button', { name: COPY.inboxTitle }).click();
     await page.locator('[data-thread=scam-inpost]').click();
     await expect(screen(page, 'thread')).toContainText(SCAM_SMS.text);

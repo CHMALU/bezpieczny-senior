@@ -3,7 +3,8 @@
 // Kliknięcia i ruchy historii przechodzą przez reduce (dispatch), polecenia panelu ustawiają krok wprost.
 // Ruch (wejścia ekranów, pokaz sprawdzania SMS-a) jest tylko warstwą widoku: motion.js i parts/scan.js.
 // Głos (shared/voice.js) też: czyta ostrzeżenie, nigdy nie blokuje ani nie opóźnia zmiany stanu.
-// Telefon z sali (bez ?demo) dostaje ekran startowy, SMS sam po AUTO_SMS_DELAY_MS i „Pokaż jeszcze raz” po zakończeniu;
+// Telefon z sali (bez ?demo) dostaje ekran startowy, SMS sam AUTO_SMS_DELAY_MS po wejściu na pulpit (powiadomienie,
+// zanim senior wejdzie do aplikacji) i „Pokaż jeszcze raz” po zakończeniu;
 // ukryty reset (przytrzymanie zegara) działa w obu trybach. W ramce widoku demo (?demo) aplikacja sama obsługuje
 // klawisze panelu (shared/keys.js), gdy fokus jest w ramce.
 import {
@@ -286,13 +287,15 @@ function scheduleToast(prev, next) {
   toastTimer = next.toast ? setTimeout(() => dispatch({ type: 'dismissToast' }), inbox.TOAST_MS) : null;
 }
 
-// Telefon z sali: SMS przychodzi sam AUTO_SMS_DELAY_MS po pierwszym wejściu na ekran główny w rundzie. Licznik rusza
-// raz na rundę (kolejne wejścia go nie przesuwają ani nie dublują); nową rundę zaczyna reset.
+// Telefon z sali: SMS przychodzi sam AUTO_SMS_DELAY_MS po pierwszym wejściu w rundzie na ekran telefonu poza ekranem
+// startowym (po „Uruchom” pulpit, w PWA ekran z adresu), gdziekolwiek senior wtedy jest: na pulpicie jako
+// powiadomienie, w aplikacji ten sam baner. Licznik rusza raz na rundę (kolejne ekrany go nie przesuwają ani nie
+// dublują); nową rundę zaczyna reset (stary licznik ginie, nowy rusza od razu, bo reset prowadzi na pulpit).
 let autoSmsTimer = null;
 let autoSmsStarted = false;
 
 function startAutoSms(next) {
-  if (env.demo || autoSmsStarted || next.route !== HOME || next.sms !== 'none') return;
+  if (env.demo || autoSmsStarted || next.route === START || next.sms !== 'none') return;
   autoSmsStarted = true;
   autoSmsTimer = setTimeout(() => {
     autoSmsTimer = null;
@@ -327,7 +330,7 @@ function enterFullscreen() {
 }
 
 // Polecenia panelu prezentera. Nieznany krok pomijamy: wyjątek w obsłudze zatrzymałby resztę poleceń. Krok bez SMS-a
-// (pulpit, ekran główny) zaczyna rundę od nowa, jak reset.
+// (pulpit) zaczyna rundę od nowa, jak reset.
 const goStep = (step) => {
   if (!STEPS.includes(step)) return;
   const next = stateForStep(step);
@@ -416,7 +419,7 @@ window.addEventListener('hashchange', onHistoryMove);
 history.replaceState({ depth, prev: null }, '', state.route);
 render();
 bus.emit(EV.STEP, { step: stepOf(state) });
-startAutoSms(state); // wejście prosto na ekran główny (PWA z adresem #/home)
+startAutoSms(state); // PWA zaczyna od razu na ekranie telefonu (pulpit albo ekran z adresu), bez ekranu startowego
 // Głosy dochodzą później (Chrome wczytuje je w tle) albo znikają: 🔊 pojawia się lub znika w otwartej rozmowie.
 voice.onAvailabilityChange((available) => {
   env.voiceAvailable = available;

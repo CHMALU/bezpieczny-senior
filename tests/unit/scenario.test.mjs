@@ -8,20 +8,37 @@ import {
 } from '../../shared/scenario.js';
 
 const SCAM_THREAD = '#/thread/scam-inpost';
+// Ekran aplikacji przed SMS-em (nie jest krokiem: krok „Ekran aplikacji” to koniec scenariusza).
+const HOME_BEFORE_SMS = { ...initialState(), route: '#/home' };
 
 // --- Testy z planu ---
 
 test('stateForStep zgodny z tabelą i stepOf odwraca', () => {
   for (const s of STEPS) assert.equal(stepOf(stateForStep(s)), s);
-  assert.deepEqual(stateForStep('sms'), { ...initialState(), route: '#/home', sms: 'unread', banner: true });
+  assert.deepEqual(stateForStep('sms'), { ...initialState(), route: '#/launcher', sms: 'unread', banner: true });
 });
 
 test('kolejność kroków', () => {
-  assert.equal(nextStep('launcher'), 'home'); assert.equal(nextStep('reported'), null); assert.equal(prevStep('launcher'), null);
+  assert.equal(nextStep('launcher'), 'sms'); assert.equal(nextStep('reported'), 'home'); assert.equal(nextStep('home'), null);
+  assert.equal(prevStep('launcher'), null);
+});
+
+test('SMS przychodzi na pulpicie; na końcu ekran aplikacji po zatrzymanym oszustwie', () => {
+  assert.deepEqual(STEPS, ['launcher', 'sms', 'inbox', 'thread', 'blocked', 'call', 'reported', 'home']);
+  assert.equal(STEP_LABELS.home, 'Ekran aplikacji');
+  assert.equal(STEP_LABELS.sms, 'SMS przychodzi');
+  assert.equal(stateForStep('sms').route, '#/launcher');
+  assert.equal(stateForStep('sms').banner, true);
+  assert.equal(stateForStep('home').route, '#/home');
+  assert.equal(stateForStep('home').sms, 'deleted');
+  assert.equal(stateForStep('home').finished, true);
+  // Para trasa + stan SMS-a jednoznaczna dla każdego kroku.
+  const keys = STEPS.map((step) => `${stateForStep(step).route} ${stateForStep(step).sms}`);
+  assert.equal(new Set(keys).size, STEPS.length);
 });
 
 test('drugi SMS nie przychodzi', () => {
-  const once = reduce(stateForStep('home'), { type: 'receiveSms' });
+  const once = reduce(stateForStep('launcher'), { type: 'receiveSms' });
   assert.deepEqual(reduce(once, { type: 'receiveSms' }), once);
 });
 
@@ -57,13 +74,13 @@ test('tabela kroków: wszystkie pola', () => {
   const base = initialState();
   const table = {
     launcher: base,
-    home: { ...base, route: '#/home' },
-    sms: { ...base, route: '#/home', sms: 'unread', banner: true },
+    sms: { ...base, route: '#/launcher', sms: 'unread', banner: true },
     inbox: { ...base, route: '#/inbox', sms: 'unread' },
     thread: { ...base, route: SCAM_THREAD, sms: 'read' },
     blocked: { ...base, route: '#/blocked', sms: 'read', returnTo: SCAM_THREAD },
     call: { ...base, route: '#/call', sms: 'read', returnTo: SCAM_THREAD },
     reported: { ...base, route: '#/inbox', sms: 'deleted', toast: 'reported', finished: true },
+    home: { ...base, route: '#/home', sms: 'deleted', finished: true },
   };
   assert.deepEqual(Object.keys(table), STEPS);
   for (const step of STEPS) assert.deepEqual(stateForStep(step), table[step], step);
@@ -98,19 +115,33 @@ test('stepOf rozpoznaje krok po trasie i stanie SMS-a, poza tabelą daje null', 
   assert.equal(stepOf({ ...initialState(), route: '#/helper' }), null);
   assert.equal(stepOf({ ...stateForStep('inbox'), route: '#/thread/anna' }), null);
   assert.equal(stepOf({ ...initialState(), route: '#/home', sms: 'read' }), null);
-  assert.equal(stepOf(reduce(stateForStep('home'), { type: 'call' })), null);
+  assert.equal(stepOf(HOME_BEFORE_SMS), null, 'ekran aplikacji przed SMS-em nie jest krokiem');
+  assert.equal(stepOf({ ...initialState(), route: '#/launcher', sms: 'read' }), null);
+  assert.equal(stepOf({ ...stateForStep('home'), toast: null, finished: false }), 'home');
+  assert.equal(stepOf(reduce(HOME_BEFORE_SMS, { type: 'call' })), null);
 });
 
 test('anchorStep: krok z tabeli, a poza nią krok według trasy', () => {
   for (const step of STEPS) assert.equal(anchorStep(stateForStep(step)), step, step);
   const at = (route, extra = {}) => ({ ...initialState(), route, ...extra });
+  // Pulpit, ekran aplikacji i Pomocnik według stanu SMS-a: przed nim pulpit, nieprzeczytany „SMS przychodzi”,
+  // przeczytany ostrzeżenie w rozmowie, po usunięciu pulpit → zgłoszenie, aplikacja → „Ekran aplikacji”.
   const cases = [
-    [at('#/launcher', { sms: 'unread', banner: true }), 'launcher'],
-    [at('#/home', { sms: 'read' }), 'home'],
+    [at('#/launcher'), 'launcher'],
+    [at('#/launcher', { sms: 'unread' }), 'sms'],
+    [at('#/launcher', { sms: 'unread', banner: true }), 'sms'],
+    [at('#/launcher', { sms: 'read' }), 'thread'],
+    [at('#/launcher', { sms: 'deleted' }), 'reported'],
+    [at('#/home'), 'launcher'],
+    [at('#/home', { sms: 'unread', banner: true }), 'sms'],
+    [at('#/home', { sms: 'unread' }), 'sms'],
+    [at('#/home', { sms: 'read' }), 'thread'],
     [at('#/home', { sms: 'deleted' }), 'home'],
-    [at('#/helper'), 'home'],
-    [at('#/helper', { sms: 'unread', banner: true }), 'home'],
-    [at('#/start'), 'home'],
+    [at('#/helper'), 'launcher'],
+    [at('#/helper', { sms: 'unread', banner: true }), 'sms'],
+    [at('#/helper', { sms: 'read' }), 'thread'],
+    [at('#/helper', { sms: 'deleted' }), 'home'],
+    [at('#/start'), 'launcher'],
     [at('#/inbox'), 'inbox'],
     [at('#/inbox', { sms: 'read' }), 'inbox'],
     [at('#/inbox', { sms: 'deleted' }), 'reported'],
@@ -124,17 +155,21 @@ test('anchorStep: krok z tabeli, a poza nią krok według trasy', () => {
   for (const [state, step] of cases) assert.equal(anchorStep(state), step, `${state.route} ${state.sms}`);
 });
 
-test('Dalej i Wstecz od kroku kotwicy: z Pomocnika dalej jest SMS, z końca nie ma dalej', () => {
+test('Dalej i Wstecz od kroku kotwicy: z Pomocnika i aplikacji przed SMS-em dalej jest SMS, z końca nie ma dalej', () => {
   assert.equal(nextStep(anchorStep({ ...initialState(), route: '#/helper' })), 'sms');
-  assert.equal(prevStep(anchorStep({ ...initialState(), route: '#/helper' })), 'launcher');
-  assert.equal(nextStep(anchorStep({ ...initialState(), route: '#/inbox', sms: 'deleted' })), null);
+  assert.equal(prevStep(anchorStep({ ...initialState(), route: '#/helper' })), null);
+  assert.equal(nextStep(anchorStep(HOME_BEFORE_SMS)), 'sms');
+  assert.equal(nextStep(anchorStep({ ...initialState(), route: '#/inbox', sms: 'deleted' })), 'home');
+  assert.equal(nextStep(anchorStep({ ...initialState(), route: '#/launcher', sms: 'deleted' })), 'home');
+  assert.equal(nextStep(anchorStep({ ...initialState(), route: '#/launcher', sms: 'read' })), 'blocked');
+  assert.equal(nextStep(anchorStep(stateForStep('home'))), null);
+  assert.equal(prevStep(anchorStep(stateForStep('home'))), 'reported');
 });
 
 // --- Reduktor ---
 
 test('akcje prowadzą przez stany z tabeli', () => {
   const path = [
-    [{ type: 'open', route: '#/home' }, stateForStep('home')],
     [{ type: 'receiveSms' }, stateForStep('sms')],
     [{ type: 'open', route: '#/inbox' }, stateForStep('inbox')],
     [{ type: 'openThread', id: 'scam-inpost' }, stateForStep('thread')],
@@ -143,6 +178,7 @@ test('akcje prowadzą przez stany z tabeli', () => {
     [{ type: 'hangUp' }, { ...stateForStep('thread'), finished: true, returnTo: SCAM_THREAD }],
     [{ type: 'deleteAndReport' }, { ...stateForStep('reported'), returnTo: SCAM_THREAD }],
     [{ type: 'dismissToast' }, { ...stateForStep('reported'), returnTo: SCAM_THREAD, toast: null }],
+    [{ type: 'open', route: '#/home' }, { ...stateForStep('home'), returnTo: SCAM_THREAD }],
     [{ type: 'reset' }, initialState()],
   ];
   let state = initialState();
@@ -183,11 +219,10 @@ test('baner chowa się tylko przy wejściu do rozmowy oszustwa lub listy', () =>
 });
 
 test('rozmowa oszustwa przed przyjściem SMS-a (np. stary wpis historii po resecie) prowadzi na listę', () => {
-  for (const step of ['launcher', 'home']) {
+  for (const before of [stateForStep('launcher'), HOME_BEFORE_SMS]) {
     for (const action of [{ type: 'open', route: SCAM_THREAD }, { type: 'openThread', id: 'scam-inpost' }]) {
-      const before = stateForStep(step);
       const s = reduce(before, action);
-      assert.deepEqual(s, { ...before, route: '#/inbox' }, `${step} + ${action.type}`);
+      assert.deepEqual(s, { ...before, route: '#/inbox' }, `${before.route} + ${action.type}`);
       assert.deepEqual(eventsForTransition(before, s), [], 'bez zdarzenia o podejrzanym SMS-ie');
     }
   }
@@ -210,7 +245,7 @@ test('link w rozmowie prowadzi do blokady z powrotem do rozmowy', () => {
 });
 
 test('połączenie wraca tam, skąd dzwoniono', () => {
-  const fromHome = reduce(stateForStep('home'), { type: 'call' });
+  const fromHome = reduce(HOME_BEFORE_SMS, { type: 'call' });
   assert.equal(fromHome.route, '#/call');
   assert.equal(fromHome.returnTo, '#/home');
   const back = reduce(fromHome, { type: 'hangUp' });
@@ -232,11 +267,12 @@ test('wyjście z połączenia inną drogą niż „Rozłącz” (Wstecz, adres) 
     assert.equal(left.finished, true, route);
   }
   // Bez przeczytanego ostrzeżenia nie: połączenie przed SMS-em i przy nieprzeczytanym SMS-ie.
-  const beforeSms = reduce(stateForStep('home'), { type: 'call' });
+  const beforeSms = reduce(HOME_BEFORE_SMS, { type: 'call' });
   assert.equal(reduce(beforeSms, { type: 'open', route: '#/home' }).finished, false);
   const unread = reduce(stateForStep('sms'), { type: 'call' });
   assert.equal(reduce(unread, { type: 'open', route: '#/home' }).finished, false);
   assert.equal(reduce(unread, { type: 'hangUp' }).finished, false);
+  assert.equal(reduce(unread, { type: 'hangUp' }).route, '#/launcher', 'z pulpitu z banerem na pulpit');
   // Wejście na inne ekrany poza połączeniem nie kończy scenariusza.
   assert.equal(reduce(stateForStep('blocked'), { type: 'open', route: SCAM_THREAD }).finished, false);
   assert.equal(reduce(stateForStep('thread'), { type: 'open', route: '#/home' }).finished, false);
@@ -281,9 +317,10 @@ test('systemowe Wstecz: jawna mapa ekranów (pulpit nic, aplikacja i lista → p
   const at = (step, route) => ({ ...stateForStep(step), route });
   const cases = [
     [stateForStep('launcher'), null],
-    [at('sms', '#/launcher'), null],
+    [stateForStep('sms'), null],
     [stateForStep('home'), { type: 'open', route: '#/launcher' }],
-    [stateForStep('sms'), { type: 'open', route: '#/launcher' }],
+    [HOME_BEFORE_SMS, { type: 'open', route: '#/launcher' }],
+    [at('sms', '#/home'), { type: 'open', route: '#/launcher' }],
     [stateForStep('inbox'), { type: 'open', route: '#/launcher' }],
     [stateForStep('reported'), { type: 'open', route: '#/launcher' }],
     [at('home', '#/helper'), { type: 'open', route: '#/home' }],
@@ -303,7 +340,7 @@ test('systemowe Wstecz z połączenia działa jak „Rozłącz”: powrót, ską
   const fromThread = back(stateForStep('call'));
   assert.equal(fromThread.route, SCAM_THREAD);
   assert.equal(fromThread.finished, true);
-  const fromHome = back(reduce(stateForStep('home'), { type: 'call' }));
+  const fromHome = back(reduce(HOME_BEFORE_SMS, { type: 'call' }));
   assert.equal(fromHome.route, '#/home');
   assert.equal(fromHome.finished, false);
   assert.equal(back(stateForStep('blocked')).route, SCAM_THREAD);
@@ -313,8 +350,8 @@ test('systemowe Wstecz z połączenia działa jak „Rozłącz”: powrót, ską
 
 test('zdarzenia kolejnych kroków', () => {
   const expected = {
-    home: [], sms: [EV.SMS_SUSPICIOUS], inbox: [], thread: [], blocked: [EV.LINK_BLOCKED],
-    call: [EV.CALL_STARTED], reported: [EV.SMS_REPORTED],
+    sms: [EV.SMS_SUSPICIOUS], inbox: [], thread: [], blocked: [EV.LINK_BLOCKED],
+    call: [EV.CALL_STARTED], reported: [EV.SMS_REPORTED], home: [],
   };
   for (const [step, events] of Object.entries(expected)) {
     assert.deepEqual(eventsForTransition(stateForStep(prevStep(step)), stateForStep(step)), events, step);
@@ -340,7 +377,7 @@ test('stałe czasu pokazu sprawdzania: baner SCAN_MS, jedno sprawdzenie w karcie
   assert.equal(CHECK_STEP_MS, 600);
 });
 
-test('tryb samodzielny: SMS 5 s po wejściu na ekran główny, ukryty reset po 2 s przytrzymania zegara', () => {
+test('tryb samodzielny: SMS 5 s po wejściu na pulpit, ukryty reset po 2 s przytrzymania zegara', () => {
   assert.equal(AUTO_SMS_DELAY_MS, 5000);
   assert.equal(LONG_PRESS_MS, 2000);
 });

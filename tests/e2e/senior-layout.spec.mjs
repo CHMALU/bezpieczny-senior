@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { COPY } from '../../shared/data.js';
-import { IMAGE, PULPIT_BUTTONS, coveredByBanner, gotoStep, imageRect, navTop, stubVoice } from './helpers.mjs';
+import {
+  IMAGE, PULPIT_BUTTONS, coveredByBanner, expectNoA11yViolations, gotoStep, imageRect, navTop, openAppWithBanner, stubVoice,
+} from './helpers.mjs';
 
 // Projekt phone-small (360×640): Review Focus 2.
 test('mały telefon: bez przewijania w poziomie, oba przyciski ekranu głównego w całości widoczne', async ({ page }) => {
@@ -26,8 +28,8 @@ test('mały telefon: pulpit i Pomocnik bez przewijania w poziomie', async ({ pag
 
 test('mały telefon: ekrany scenariusza bez przewijania w poziomie', async ({ page }) => {
   await page.goto('senior/?demo=1#/home');
-  const screenOf = { sms: 'home', reported: 'inbox' };
-  for (const step of ['sms', 'inbox', 'thread', 'blocked', 'call', 'reported']) {
+  const screenOf = { sms: 'launcher', reported: 'inbox' };
+  for (const step of ['sms', 'inbox', 'thread', 'blocked', 'call', 'reported', 'home']) {
     await page.evaluate((s) =>
       new BroadcastChannel('bezpieczny-senior').postMessage({ type: 'cmd.goto', payload: { step: s } }), step);
     await expect(page.locator(`[data-screen=${screenOf[step] ?? step}]`)).toBeVisible();
@@ -35,10 +37,20 @@ test('mały telefon: ekrany scenariusza bez przewijania w poziomie', async ({ pa
   }
 });
 
-test('mały telefon: pod banerem przyciski ekranu głównego, ikony na pulpicie i „Wróć” w całości widoczne (nad paskiem nawigacji)', async ({ page }) => {
+test('mały telefon: pod banerem ikony na pulpicie, przyciski ekranu głównego i „Wróć” w całości widoczne (nad paskiem nawigacji)', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }); // układ po wjeździe banera, bez czekania na animację
   await page.goto('senior/?demo=1#/home');
   await gotoStep(page, 'sms'); await expect(page.locator('[data-banner]')).toBeVisible();
+  // Pulpit: powiadomienie (wariant zwarty) nad ikonami, nie zasłania ich.
+  await expect(page.locator('[data-screen=launcher]')).toBeVisible();
+  await expect(page.getByRole('button', { name: COPY.appName, exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: COPY.inboxTitle })).toBeInViewport({ ratio: 1 });
+  expect(await coveredByBanner(page, PULPIT_BUTTONS)).toEqual([]);
+  await expect(page.locator('[data-banner] .banner__app')).toBeHidden(); // bez wiersza aplikacji
+  await expect(page.getByText(COPY.bannerHint)).toBeVisible();
+  await expectNoA11yViolations(page);
+  await page.getByRole('button', { name: COPY.appName, exact: true }).click();
+  await expect(page.locator('[data-screen=home]')).toBeVisible();
   for (const n of [COPY.btnHelp, COPY.btnCallShort]) {
     await expect(page.getByRole('button', { name: n, exact: true })).toBeInViewport({ ratio: 1 });
   }
@@ -52,6 +64,20 @@ test('mały telefon: pod banerem przyciski ekranu głównego, ikony na pulpicie 
   await expect(page.getByRole('button', { name: COPY.appName, exact: true })).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('button', { name: COPY.inboxTitle })).toBeInViewport({ ratio: 1 });
   expect(await coveredByBanner(page, PULPIT_BUTTONS)).toEqual([]);
+});
+
+test('mały telefon: ekran główny z banerem przyszłym z pulpitu, a11y', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('senior/?demo=1');
+  await openAppWithBanner(page);
+  for (const n of [COPY.btnHelp, COPY.btnCallShort]) {
+    const button = page.getByRole('button', { name: n, exact: true });
+    await expect(button).toBeInViewport({ ratio: 1 });
+    const box = await button.boundingBox();
+    expect(box.y + box.height, n).toBeLessThanOrEqual(await navTop(page));
+  }
+  expect(await coveredByBanner(page)).toEqual([]);
+  await expectNoA11yViolations(page);
 });
 
 test('mały telefon: zrzut pulpitu cały widoczny (wysokość okna nad paskiem nawigacji, pasy po bokach), ikony w obrębie zrzutu', async ({ page }) => {

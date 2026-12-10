@@ -32,7 +32,7 @@ export const installClock = (page) => page.clock.install({ time: new Date(2026, 
 export const pauseClock = (page) => page.clock.pauseAt(new Date(2026, 11, 9, 10, 25));
 
 // Aplikacja poza trybem demo (telefon z sali) na ekranie głównym, jak po zeskanowaniu QR: ekran startowy, „Uruchom”
-// (w Chromium bez iPhone'a w userAgent), ikona na pulpicie. Wejście na ekran główny uruchamia licznik SMS-a
+// (w Chromium bez iPhone'a w userAgent), ikona na pulpicie. Wejście na pulpit uruchamia licznik SMS-a
 // (AUTO_SMS_DELAY_MS).
 export async function openStandalone(page) {
   await page.goto('senior/');
@@ -68,6 +68,17 @@ export const stubVoice = (page, { polish = true } = {}) => page.addInitScript((w
 export const sendCommand = (page, type, payload = {}) => page.evaluate(([t, p]) =>
   new BroadcastChannel('bezpieczny-senior').postMessage({ type: t, payload: p }), [type, payload]);
 export const gotoStep = (page, step) => sendCommand(page, 'cmd.goto', { step });
+
+// Krok „SMS przychodzi” (pulpit z banerem), potem ikona aplikacji: ekran główny aplikacji z banerem. Baner leży na
+// zrzucie nad ikonami, więc ikonę da się dotknąć w trakcie jego wjazdu.
+export async function openAppWithBanner(page) {
+  await gotoStep(page, 'sms');
+  await expect(page.locator('[data-screen=launcher] [data-badge]')).toBeVisible();
+  await expect(page.locator('[data-banner]')).toBeVisible();
+  await page.getByRole('button', { name: COPY.appName, exact: true }).click();
+  await expect(page.locator('[data-screen=home]')).toBeVisible();
+  await expect(page.locator('[data-banner]')).toBeVisible();
+}
 
 // Elementy ekranu (domyślnie tekst, ikony, przyciski), które baner choćby częściowo zasłania. Na pulpicie baner leży
 // na zrzucie jak powiadomienie w telefonie (może przykryć widżet z zegarem), więc tam sprawdza się tylko przyciski.

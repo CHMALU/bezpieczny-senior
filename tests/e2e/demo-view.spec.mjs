@@ -67,6 +67,10 @@ test('układ: ramka i panel w oknie, stopka, tytuł z COPY, bez zapytań na zewn
   }
   await expect(page.getByRole('list', { name: COPY.demoSteps }).getByRole('button'))
     .toHaveText(STEPS.map((step) => STEP_LABELS[step]));
+  await expect(page.getByRole('list', { name: COPY.demoSteps }).getByRole('button')).toHaveText([
+    'Pulpit telefonu', 'SMS przychodzi', 'Lista wiadomości', 'Ostrzeżenie w rozmowie', 'Blokada linku',
+    'Telefon do Anny', 'Usunięta i zgłoszona', 'Ekran aplikacji',
+  ]);
   await expect(voiceSwitch(page)).toBeVisible();
   for (const { keys, label } of COPY.demoKeys) {
     for (const key of keys) await expect(page.locator('kbd', { hasText: key }).first()).toBeVisible();
@@ -79,18 +83,37 @@ test('układ: ramka i panel w oknie, stopka, tytuł z COPY, bez zapytań na zewn
   expect(external()).toEqual([]);
 });
 
-test('„Fałszywy SMS (InPost)”: baner w ramce, w panelu bieżący krok „SMS przychodzi”', async ({ page }) => {
+test('„Fałszywy SMS (InPost)”: baner na pulpicie w ramce, w panelu bieżący krok „SMS przychodzi”', async ({ page }) => {
   await openDemo(page);
   await panelButton(page, COPY.demoStart).click();
   await expect(phone(page).locator('[data-banner]')).toBeVisible();
+  await expect(screen(page, 'launcher')).toBeVisible();
+  await expect(phone(page).locator('[data-badge]')).toBeVisible();
   await expectCurrent(page, 'sms');
+});
+
+test('Dalej z „Usunięta i zgłoszona” → „Ekran aplikacji” (zatrzymane oszustwo), dalej koniec', async ({ page }) => {
+  await openDemo(page);
+  await stepButton(page, 'reported').click();
+  await expect(screen(page, 'inbox')).toContainText(COPY.reportedText);
+  await expectCurrent(page, 'reported');
+  await panelButton(page, COPY.demoNext).click();
+  await expect(screen(page, 'home')).toContainText(COPY.shieldStopped);
+  await expectCurrent(page, 'home');
+  await expect(stepButton(page, 'home')).toHaveText(STEP_LABELS.home);
+  await panelButton(page, COPY.demoNext).click();
+  await expect(screen(page, 'home')).toBeVisible();
+  await expectCurrent(page, 'home');
+  await panelButton(page, COPY.demoPrev).click();
+  await expect(screen(page, 'inbox')).toContainText(COPY.reportedText);
+  await expectCurrent(page, 'reported');
 });
 
 test('Dalej, Wstecz, skok z listy kroków, Od nowa', async ({ page }) => {
   await openDemo(page);
   await panelButton(page, COPY.demoStart).click();
   await expectCurrent(page, 'sms');
-  // Z „SMS przychodzi” (krok 3 z 8) trzy razy Dalej: lista, rozmowa, blokada.
+  // Z „SMS przychodzi” (krok 2 z 8) trzy razy Dalej: lista, rozmowa, blokada.
   for (let i = 0; i < 3; i += 1) await panelButton(page, COPY.demoNext).click();
   await expect(screen(page, 'blocked')).toBeVisible();
   await expectCurrent(page, 'blocked');
@@ -115,17 +138,19 @@ test('klawisze na stronie: 1 start, PageDown/spacja/→ dalej, ←/PageUp wstecz
   await expect(screen(page, 'inbox')).toBeVisible();
   await expectCurrent(page, 'inbox');
   await page.keyboard.press('ArrowLeft');
-  await expect(screen(page, 'home')).toBeVisible();
+  await expect(screen(page, 'launcher')).toBeVisible();
+  await expect(phone(page).locator('[data-banner]')).toBeVisible();
   await expectCurrent(page, 'sms');
   await page.keyboard.press('0');
   await expect(screen(page, 'launcher')).toBeVisible();
+  await expect(phone(page).locator('[data-banner]')).toHaveCount(0);
   await expectCurrent(page, 'launcher');
   await page.keyboard.press(' ');
-  await expectCurrent(page, 'home');
-  await page.keyboard.press('ArrowRight');
   await expectCurrent(page, 'sms');
+  await page.keyboard.press('ArrowRight');
+  await expectCurrent(page, 'inbox');
   await page.keyboard.press('PageUp');
-  await expectCurrent(page, 'home');
+  await expectCurrent(page, 'sms');
   // Strona się nie przewinęła (spacja i PageDown przewijają domyślnie).
   expect(await page.evaluate(() => [scrollX, scrollY])).toEqual([0, 0]);
 });
@@ -144,8 +169,11 @@ test('klawisze z fokusem w ramce (Review Focus: klawisze w ramce)', async ({ pag
   await screen(page, 'launcher').click({ position: { x: 8, y: 60 } });
   expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('IFRAME');
   await page.keyboard.press('PageDown');
-  await expect(screen(page, 'home')).toBeVisible();
-  await expectCurrent(page, 'home');
+  await expect(phone(page).locator('[data-banner]')).toBeVisible();
+  await expectCurrent(page, 'sms');
+  await page.keyboard.press('PageDown');
+  await expect(screen(page, 'inbox')).toBeVisible();
+  await expectCurrent(page, 'inbox');
   await page.keyboard.press('1');
   await expect(phone(page).locator('[data-banner]')).toBeVisible();
   await expectCurrent(page, 'sms');
@@ -154,19 +182,24 @@ test('klawisze z fokusem w ramce (Review Focus: klawisze w ramce)', async ({ pag
   await expectCurrent(page, 'launcher');
 });
 
-test('klik w ikonę aplikacji w ramce → panel pokazuje „Ekran główny”', async ({ page }) => {
+// Ekran aplikacji przed SMS-em nie jest krokiem („Ekran aplikacji” to koniec scenariusza): panel nie wskazuje kroku,
+// a Dalej liczy od pulpitu.
+test('klik w ikonę aplikacji w ramce przed SMS-em → bez bieżącego kroku, Dalej → „SMS przychodzi”', async ({ page }) => {
   await openDemo(page);
   await phone(page).getByRole('button', { name: COPY.appName, exact: true }).click();
   await expect(screen(page, 'home')).toBeVisible();
-  await expectCurrent(page, 'home');
+  await expect(page.locator('[aria-current]')).toHaveCount(0);
+  await panelButton(page, COPY.demoNext).click();
+  await expect(screen(page, 'launcher')).toBeVisible();
+  await expect(phone(page).locator('[data-banner]')).toBeVisible();
+  await expectCurrent(page, 'sms');
 });
 
 // Pasek nawigacji jest częścią aplikacji, więc jest też w ramce; bieżący krok „Pulpit telefonu” (STEP_LABELS).
 test('„Ekran główny” na pasku nawigacji w ramce → pulpit, panel pokazuje „Pulpit telefonu”', async ({ page }) => {
   await openDemo(page);
-  await stepButton(page, 'home').click();
+  await phone(page).getByRole('button', { name: COPY.appName, exact: true }).click();
   await expect(screen(page, 'home')).toBeVisible();
-  await expectCurrent(page, 'home');
   await phone(page).getByRole('navigation', { name: COPY.navLabel })
     .getByRole('button', { name: COPY.navHome, exact: true }).click();
   await expect(screen(page, 'launcher')).toBeVisible();
@@ -177,10 +210,13 @@ test('10× PageDown szybko, Od nowa, skok na „Telefon do Anny”, Rozłącz (R
   const errors = collectErrors(page);
   await openDemo(page);
   for (let i = 0; i < 10; i += 1) await page.keyboard.press('PageDown');
-  await expectCurrent(page, 'reported');
-  await expect(screen(page, 'inbox')).toContainText(COPY.reportedText);
-  await expect(phone(page).locator('[data-thread=scam-inpost]')).toHaveCount(0);
+  await expectCurrent(page, 'home');
+  await expect(screen(page, 'home')).toContainText(COPY.shieldStopped);
   await expect(phone(page).locator('[data-banner]')).toHaveCount(0);
+  await phone(page).getByRole('navigation', { name: COPY.navLabel })
+    .getByRole('button', { name: COPY.navHome, exact: true }).click();
+  await phone(page).getByRole('button', { name: COPY.inboxTitle, exact: true }).click();
+  await expect(phone(page).locator('[data-thread=scam-inpost]')).toHaveCount(0);
 
   await panelButton(page, COPY.demoReset).click();
   await expect(screen(page, 'launcher')).toBeVisible();
@@ -255,14 +291,17 @@ test('Głos: przełącznik wyłącza czytanie w ramce, także po przeładowaniu 
 test('Wstecz w ramce po „Rozłącz” wraca o jeden ekran', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openDemo(page);
-  await panelButton(page, COPY.demoStart).click(); // ekran główny z banerem: wpis 1
-  await phone(page).locator('[data-banner] button').click(); // rozmowa: wpis 2
+  await panelButton(page, COPY.demoStart).click(); // pulpit z banerem: dalej wpis 0
+  await expect(screen(page, 'launcher')).toBeVisible();
+  await phone(page).locator('[data-banner] button').click(); // rozmowa: wpis 1
   await expect(screen(page, 'thread')).toBeVisible();
-  await phone(page).getByRole('button', { name: COPY.btnCallAnna }).click(); // połączenie: wpis 3
+  await phone(page).getByRole('button', { name: COPY.btnCallAnna }).click(); // połączenie: wpis 2
   await expect(screen(page, 'call')).toBeVisible();
   await phone(page).getByRole('button', { name: COPY.btnHangUp }).click(); // własne history.back() aplikacji
   await expect(screen(page, 'thread')).toBeVisible();
   await phone(page).getByRole('button', { name: COPY.btnBack, exact: true }).click();
+  await expect(screen(page, 'launcher')).toBeVisible();
+  await phone(page).getByRole('button', { name: COPY.appName, exact: true }).click(); // wpis 1
   await expect(screen(page, 'home')).toBeVisible();
   await phone(page).getByRole('button', { name: COPY.btnHelp }).click();
   await expect(screen(page, 'helper')).toBeVisible();
@@ -273,10 +312,11 @@ test('Wstecz w ramce po „Rozłącz” wraca o jeden ekran', async ({ page }) =
 test('Wstecz w ramce: powrót aplikacji, który cofnął wpis strony, nie połyka następnego Wstecz', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openDemo(page);
-  await panelButton(page, COPY.demoStart).click(); // wpis 1
-  await phone(page).locator('[data-banner] button').click(); // rozmowa: wpis 2
+  await panelButton(page, COPY.demoStart).click(); // pulpit z banerem: wpis 0
+  await expect(screen(page, 'launcher')).toBeVisible();
+  await phone(page).locator('[data-banner] button').click(); // rozmowa: wpis 1
   await expect(screen(page, 'thread')).toBeVisible();
-  await phone(page).getByRole('button', { name: COPY.btnCallAnna }).click(); // połączenie: wpis 3
+  await phone(page).getByRole('button', { name: COPY.btnCallAnna }).click(); // połączenie: wpis 2
   await expect(screen(page, 'call')).toBeVisible();
   // Historia ramki jest wspólna ze stroną: wpis strony nad wpisem połączenia. history.back() aplikacji po
   // „Rozłącz” cofa wtedy wpis strony, a ramka nie dostaje popstate.

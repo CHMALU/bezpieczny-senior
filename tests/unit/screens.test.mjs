@@ -19,8 +19,48 @@ test('baner: role=status, tytuł, nadawca i przycisk tap-banner; bez banera pust
   assert.match(html, /<button type="button"[^>]*data-action="tap-banner"/);
   assert.ok(text(html).includes(COPY.bannerTitle));
   assert.ok(text(html).includes(SCAM_SMS.from));
+  assert.equal(renderBanner(stateForStep('launcher')), '');
   assert.equal(renderBanner(stateForStep('home')), '');
   assert.equal(renderBanner(stateForStep('thread')), '');
+});
+
+// Zwykłe powiadomienie Androida (One UI): wiersz aplikacji, nadawca, treść SMS-a, pod nimi pasek Tarczy.
+test('baner jak powiadomienie: wiersz „Wiadomości • teraz” (ozdoba), nadawca, treść SMS-a i pasek Tarczy w tej kolejności', () => {
+  assert.equal(COPY.bannerHint, 'Proszę nie otwierać linku.');
+  const html = renderBanner(stateForStep('sms'));
+  const app = /<span class="banner__app" aria-hidden="true">(?:(?!<\/span><span class="banner__from)[^])*/.exec(html)?.[0];
+  assert.ok(app, 'wiersz aplikacji z aria-hidden przed nadawcą');
+  assert.match(app, /<svg class="os-icon"/, 'ikona naszych Wiadomości jak w doku');
+  assert.ok(text(app).includes(COPY.inboxTitle) && text(app).includes('•') && text(app).includes(COPY.justNow));
+  const from = /<span class="banner__from">([^<]*)<\/span>/.exec(html)?.[1];
+  assert.equal(from, SCAM_SMS.from);
+  const body = /<span class="banner__text">([^<]*)<\/span>/.exec(html)?.[1];
+  assert.equal(body, SCAM_SMS.text, 'treść SMS-a zwykłym tekstem (skraca ją CSS)');
+  const order = [COPY.inboxTitle, SCAM_SMS.from, SCAM_SMS.text, COPY.bannerScanning, COPY.bannerTitle, COPY.bannerHint]
+    .map((part) => html.indexOf(part));
+  assert.ok(order.every((i, n) => i >= 0 && (n === 0 || i > order[n - 1])), `kolejność: ${order}`);
+});
+
+test('baner: jeden przycisk, link tylko tekstem (bez a[href] i bez osobnego przycisku), unikalne identyfikatory SVG', () => {
+  const html = renderBanner(stateForStep('sms'));
+  assert.equal(html.match(/<button\b/g).length, 1);
+  assert.doesNotMatch(html, /<a\b|href=/);
+  assert.ok(html.includes(SCAM_SMS.link));
+  // Ikona Wiadomości jest też w doku pulpitu: baner ma własne identyfikatory gradientów.
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(ids.length > 0);
+  for (const id of ids) assert.doesNotMatch(id, /^os-msg-(face|shadow|bubble|glyph)$/, id);
+});
+
+test('baner: znacznik ⚠ i wynik w kolorze oszustwa, faza sprawdzania z tarczą (pod tekstem pasek postępu)', () => {
+  const html = renderBanner(stateForStep('sms'));
+  const scanning = /<span class="banner__scanning">(?:(?!<span class="banner__result)[^])*/.exec(html)?.[0] ?? '';
+  const result = /<span class="banner__result">[^]*/.exec(html)?.[0] ?? '';
+  assert.match(scanning, /class="mark/, 'znak tarczy');
+  assert.ok(text(scanning).includes(COPY.bannerScanning));
+  assert.match(scanning, /banner__progress/);
+  assert.match(result, /icon--warning|class="icon/, 'znacznik ⚠');
+  assert.ok(text(result).includes(COPY.bannerTitle) && text(result).includes(COPY.bannerHint));
 });
 
 test('baner ma też tekst fazy sprawdzania (pokazywany przez app.js przez SCAN_MS)', () => {

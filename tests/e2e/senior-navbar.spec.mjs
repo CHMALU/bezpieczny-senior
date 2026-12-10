@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { COPY, SCAM_SMS } from '../../shared/data.js';
 import { STEPS, stateForStep } from '../../shared/scenario.js';
-import { expectNoA11yViolations, gotoStep, navBar, navTop } from './helpers.mjs';
+import { expectNoA11yViolations, gotoStep, navBar, navTop, openAppWithBanner } from './helpers.mjs';
 
 // Pasek nawigacji Androida (trzy przyciski jak w One UI): „Ekran główny” i „Wstecz” na każdym ekranie telefonu poza
 // ekranem startowym. Projekty phone (390×844) i phone-small (360×640); klik w ramce widoku demo w demo-view.spec.mjs.
@@ -65,7 +65,7 @@ for (const step of STEPS) {
     await homeButton(page).click();
     await expect(screen(page, 'launcher')).toBeVisible();
     await expect(page).toHaveURL(/\?demo=1#\/launcher$/);
-    if (step === 'launcher') expect(await page.evaluate(() => history.length)).toBe(length); // na pulpicie nic
+    if (screenOf(step) === 'launcher') expect(await page.evaluate(() => history.length)).toBe(length); // na pulpicie nic
   });
 }
 
@@ -81,7 +81,7 @@ test('ekran startowy bez paska (jak bez paska stanu); po „Uruchom” pasek jes
 
 // „Wstecz” jak systemowe Wstecz Androida: jawna mapa ekranów, niezależna od tego, skąd przyszliśmy.
 const BACK = [
-  ['home', 'launcher'], ['sms', 'launcher'], ['inbox', 'launcher'], ['reported', 'launcher'], ['thread', 'inbox'],
+  ['home', 'launcher'], ['inbox', 'launcher'], ['reported', 'launcher'], ['thread', 'inbox'],
   ['blocked', 'thread'], ['call', 'thread'],
 ];
 
@@ -94,6 +94,15 @@ for (const [step, target] of BACK) {
     if (target === 'thread') await expect(screen(page, 'thread')).toContainText(SCAM_SMS.text);
   });
 }
+
+test('„Wstecz” na pulpicie z powiadomieniem (krok „SMS przychodzi”) nic nie robi', async ({ page }) => {
+  await openStep(page, 'sms');
+  const length = await page.evaluate(() => history.length);
+  await backButton(page).click();
+  await expect(screen(page, 'launcher')).toBeVisible();
+  await expect(page.locator('[data-banner]')).toBeVisible();
+  expect(await page.evaluate(() => history.length)).toBe(length);
+});
 
 test('„Wstecz”: Pomocnik → ekran główny, zwykła rozmowa → lista, pulpit bez zmian', async ({ page }) => {
   await page.goto('senior/?demo=1#/helper');
@@ -196,10 +205,7 @@ test('ekran główny bez przewijania: „Pomóż mi” i „Zadzwoń” nad pask
   await page.goto('senior/?demo=1#/home');
   await expect(screen(page, 'home')).toBeVisible();
   for (const banner of [false, true]) {
-    if (banner) {
-      await gotoStep(page, 'sms');
-      await expect(page.locator('[data-banner]')).toBeVisible();
-    }
+    if (banner) await openAppWithBanner(page); // SMS na pulpicie, potem ikona aplikacji
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
     const top = await navTop(page);
     for (const name of [COPY.btnHelp, COPY.btnCallShort]) {

@@ -394,15 +394,16 @@ button { font: inherit; color: inherit; }
 .btn-pill:active { background: var(--bubble); }
 .btn-pill .icon { width: 28px; height: 28px; }
 
-/* Baner powiadomienia: pod paskiem stanu, jak na Androidzie, ale w układzie strony: ekran zjeżdża pod niego
-   i baner niczego nie zasłania. Faza sprawdzania i wynik leżą w tym samym miejscu (wysokość stała). */
+/* Baner powiadomienia jak zwykłe powiadomienie Androida (One UI): biała karta z cieniem pod paskiem stanu, z odstępem
+   od krawędzi. W aplikacji leży w układzie strony (ekran zjeżdża pod niego i baner niczego nie zasłania), na pulpicie
+   na zrzucie nad pierwszym rzędem ikon, jak powiadomienie w telefonie. */
 .banner { display: grid; grid-template-rows: 1fr; }
 
 .banner__card {
   align-self: end; /* przy wjeździe (motion.css) karta wysuwa się spod paska stanu */
   min-height: 0;
   overflow: hidden;
-  margin: 4px 12px 8px;
+  margin: 4px 12px 6px;
   border-radius: 24px;
   background: var(--surface);
   color: var(--text);
@@ -412,78 +413,125 @@ button { font: inherit; color: inherit; }
 
 .banner__btn {
   display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: 4px 14px;
   width: 100%;
-  padding: 12px 18px 16px;
+  padding: 12px 18px 14px;
   border: 0;
   background: none;
   text-align: left;
   cursor: pointer;
 }
 
-.banner__btn:focus-visible { outline-offset: -6px; }
-.banner__btn:active { background: var(--danger-bg); }
-[data-banner-phase="scanning"] .banner__btn:active { background: var(--bubble); }
+/* Fokus na białej karcie w kolorze aplikacji, także na pulpicie, blokadzie i połączeniu (tam obwódki są białe). */
+#app .banner__btn:focus-visible { outline-color: var(--primary); outline-offset: -6px; }
+.banner__btn:active { background: var(--bubble); }
 
+/* Wiersz aplikacji jak w One UI: mała ikona naszych Wiadomości (ta sama grafika co w doku), nazwa, „•”, czas. To
+   ozdoba (aria-hidden), więc może być mniejsza niż 20 px. */
 .banner__app {
-  grid-column: 1 / -1;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  margin-bottom: 4px;
   color: var(--text-muted);
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.25;
 }
 
-.banner__app .mark { width: 22px; height: 22px; color: var(--primary); }
-.banner__dot { width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+.banner__app-icon { flex: none; width: 22px; height: 22px; }
+.banner__from { font-size: 22px; font-weight: 700; line-height: 1.2; }
 
-/* Ikona: tarcza w trakcie sprawdzania albo czerwony ⚠ po wyniku, jedna na drugiej */
-.banner__icon { display: grid; width: 52px; height: 52px; }
+/* Treść SMS-a zwykłym tekstem, najwyżej 2 linie z wielokropkiem (całą pokazuje rozmowa). */
+.banner__text {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 2px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
 
-.banner__icon > * {
+/* Pasek Tarczy pod treścią: faza sprawdzania i wynik jedna na drugiej (wysokość stała). Po lewej znak (tarcza albo
+   czerwony ⚠), obok dwa wiersze: „Tarcza sprawdza wiadomość…” nad paskiem postępu albo „Podejrzana wiadomość” nad
+   podpowiedzią. */
+.banner__shield {
+  display: grid;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
+}
+
+.banner__shield > * {
   grid-area: 1 / 1;
   display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: center;
+  align-items: center;
+  column-gap: 12px;
+  line-height: 1.25;
+}
+
+.banner__scan, .banner__alert {
+  grid-row: span 2;
+  display: grid;
   place-items: center;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
 }
 
-.banner__scan { position: relative; overflow: hidden; background: var(--primary); color: var(--on-primary); }
-.banner__scan .mark { width: 30px; height: 30px; }
-.banner__scan .mark__check { stroke: var(--primary); }
+.banner__scan { position: relative; overflow: hidden; color: var(--primary); }
+.banner__scan .mark { width: 32px; height: 32px; }
 .banner__alert { background: var(--danger); color: var(--on-primary); }
-.banner__alert .icon { width: 30px; height: 30px; }
-
-.banner__body { display: grid; }
-.banner__body > * { grid-area: 1 / 1; align-self: center; display: grid; gap: 2px; }
-.banner__scan-text { color: var(--primary-dark); font-size: 22px; font-weight: 700; line-height: 1.25; }
-.banner__progress { height: 6px; margin-top: 8px; overflow: hidden; border-radius: 3px; background: var(--bubble); }
+.banner__alert .icon { width: 24px; height: 24px; }
+.banner__scan-text { color: var(--primary-dark); } /* zwykłą grubością, żeby zmieścił się w jednej linii */
+.banner__progress { height: 6px; margin-top: 6px; overflow: hidden; border-radius: 3px; background: var(--bubble); }
 .banner__progress::after { content: ""; display: block; height: 100%; background: var(--primary); }
-.banner__title { color: var(--danger-text); font-size: 22px; font-weight: 700; line-height: 1.25; }
+.banner__title { color: var(--danger-text); font-weight: 700; }
 
-[data-banner-phase="scanning"] :is(.banner__alert, .banner__result) { visibility: hidden; }
-[data-banner-phase="done"] :is(.banner__scan, .banner__scanning) { visibility: hidden; }
+[data-banner-phase="scanning"] .banner__result { visibility: hidden; }
+[data-banner-phase="done"] .banner__scanning { visibility: hidden; }
 
-/* Niski ekran: baner zajmuje miejsce nazwy aplikacji na ekranie głównym (sam ją pokazuje), a duży przycisk ma wtedy
-   wysokość minimalną, żeby „Pomóż mi” i „Zadzwoń” (w Pomocniku „Wróć”) zmieściły się pod banerem nad paskiem
-   nawigacji. Na bardzo niskim (np. 360×640) baner jest niższy (bez wiersza z nazwą aplikacji), a odstępy mniejsze.
-   Na pulpicie baner leży na zrzucie, jak powiadomienie w telefonie. */
-@media (max-height: 819px) {
+/* Niższe ekrany: powiadomienie bez wiersza aplikacji, a bardzo niskie (np. 360×640) z treścią w 1 linii i mniejszymi
+   odstępami, żeby na pulpicie nie zasłaniało pierwszego rzędu ikon (od ok. 32 % wysokości zrzutu). W aplikacji baner
+   zajmuje miejsce nazwy aplikacji na ekranie głównym, a duży przycisk ma wysokość minimalną, żeby „Pomóż mi”
+   i „Zadzwoń” (w Pomocniku „Wróć”) zmieściły się pod banerem nad paskiem nawigacji; na bardzo niskim mniejsze są też
+   odstępy ekranu głównego. */
+@media (max-height: 899px) {
   #app:has([data-banner]) .home .brand { display: none; }
   #app:has([data-banner]) :is(.home, .helper) .btn { min-height: var(--tap-min); }
 }
 
-@media (max-height: 700px) {
+@media (max-height: 839px) {
   .banner__app { display: none; }
-  .banner__btn { padding-block: 10px 12px; }
-  #app:has([data-banner]) .home { padding-top: 0; }
-  #app:has([data-banner]) .home .greeting { margin: 8px 0 10px; font-size: 28px; }
+}
+
+/* Wąski telefon (np. 360 px): mniejszy znak i odstępy, żeby „Tarcza sprawdza wiadomość…” zmieściło się w jednej linii
+   (faza sprawdzania nie może być wyższa od wyniku). */
+@media (max-width: 379px) {
+  .banner__btn { padding-inline: 14px; }
+  .banner__shield > * { column-gap: 10px; }
+  .banner__scan, .banner__alert { width: 32px; height: 32px; }
+  .banner__scan .mark { width: 28px; height: 28px; }
+  .banner__alert .icon { width: 22px; height: 22px; }
+}
+
+@media (max-height: 759px) {
+  .banner__btn { padding-block: 8px 10px; }
+  .banner__from { font-size: 20px; }
+  .banner__text { -webkit-line-clamp: 1; line-clamp: 1; }
+  .banner__shield { margin-top: 6px; padding-top: 6px; }
+}
+
+@media (max-height: 700px) {
+  #app:has([data-banner]) .home { padding-block: 0 6px; } /* bez przewijania strony */
+  #app:has([data-banner]) .home .greeting { margin: 8px 0 10px; font-size: 24px; } /* w jednej linii */
   #app:has([data-banner]) .home .status-ok { padding-block: 8px; }
   #app:has([data-banner]) .home .actions { padding-top: 10px; }
   #app:has([data-banner]) .home .family { margin-top: 10px; padding-top: 8px; row-gap: 6px; }
-  #app:has([data-banner]) .helper__badge { margin-top: 8px; }
+  #app:has([data-banner]) .helper__badge { width: 72px; height: 72px; margin-top: 8px; }
+  #app:has([data-banner]) .helper__badge .icon { width: 44px; height: 44px; }
   #app:has([data-banner]) .helper .actions { padding-top: 12px; }
 }
 

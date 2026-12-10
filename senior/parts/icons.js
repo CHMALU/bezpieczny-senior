@@ -63,8 +63,8 @@ export function shieldStop(className = '') {
 
 // Nasze ikony na pulpicie ze zrzutu telefonu, w stylu ikon One UI (siatka 100×100): kształt „squircle” (krzywe
 // dopasowane do obrysu ikon na zrzucie), lico jaśniejsze w środku i ciemniejszy brzeg, znak z gradientem i miękkim
-// cieniem. Kolory z tokens.css (przez style, bo atrybuty SVG nie czytają var()). Każda ikona jest na pulpicie raz,
-// więc identyfikatory gradientów są stałe, ale inne dla każdej ikony.
+// cieniem. Kolory z tokens.css (przez style, bo atrybuty SVG nie czytają var()). Identyfikatory gradientów są inne dla
+// każdej kopii ikony na stronie (Wiadomości są też w powiadomieniu, zob. pulpitMessagesIcon).
 const SQUIRCLE = 'M100 50C100 86.75 86.75 100 50 100S0 86.75 0 50 13.25 0 50 0 100 13.25 100 50Z';
 const stop = (offset, color) => `<stop offset="${offset}" style="stop-color:var(${color})"/>`;
 
@@ -98,9 +98,10 @@ export function pulpitAppIcon() {
 const BUBBLE = 'M50 24C71 24 78 30 78 46.5C78 63 71 69 50 69H43C39 73 34 76.5 28 77.5C31 74 32.5 71 32.5 67.5'
   + 'C25.5 64.5 22 58 22 46.5C22 30 29 24 50 24Z';
 
-export function pulpitMessagesIcon() {
-  return osIcon('os-msg', ['--os-icon-teal', '--os-icon-teal-rim'],
-    `<path d="${BUBBLE}" fill="url(#os-msg-bubble)"/>${shieldGlyph(50, 46.5, 27, 'url(#os-msg-glyph)')}`,
-    verticalGradient('os-msg-bubble', '--surface', '--bubble')
-      + verticalGradient('os-msg-glyph', '--os-glyph-teal', '--primary-dark'));
+// id: przedrostek identyfikatorów gradientów; powiadomienie (parts/banner.js) leży nad dokiem pulpitu, więc ma własny.
+export function pulpitMessagesIcon(id = 'os-msg') {
+  return osIcon(id, ['--os-icon-teal', '--os-icon-teal-rim'],
+    `<path d="${BUBBLE}" fill="url(#${id}-bubble)"/>${shieldGlyph(50, 46.5, 27, `url(#${id}-glyph)`)}`,
+    verticalGradient(`${id}-bubble`, '--surface', '--bubble')
+      + verticalGradient(`${id}-glyph`, '--os-glyph-teal', '--primary-dark'));
 }

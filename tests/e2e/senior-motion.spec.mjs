@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { COPY, SCAM_SMS } from '../../shared/data.js';
 import { SCAN_MS, CHECK_STEP_MS } from '../../shared/scenario.js';
-import { expectNoA11yViolations, installClock, pauseClock, sendCommand, gotoStep } from './helpers.mjs';
+import { expectNoA11yViolations, installClock, pauseClock, sendCommand, gotoStep, openAppWithBanner } from './helpers.mjs';
 
 // Pokaz sprawdzania SMS-a i przejścia ekranów. Zegar stoi (pauseClock), czas płynie tylko przez runFor.
 test.beforeEach(async ({ page }) => {
@@ -30,24 +30,41 @@ async function openScamThreadFromInbox(page) {
   await expect(page.locator('[data-screen=thread]')).toContainText(SCAM_SMS.text);
 }
 
-test('baner: przez SCAN_MS „Tarcza sprawdza wiadomość…”, potem „Podejrzana wiadomość”', async ({ page }) => {
+// Pasek Tarczy pod treścią powiadomienia: położenie w karcie i wysokość (te same w obu fazach). Względem karty, bo
+// karta może jeszcze wjeżdżać spod paska stanu.
+const shieldBox = (page) => banner(page).evaluate((el) => {
+  const card = el.querySelector('.banner__card').getBoundingClientRect();
+  const r = el.querySelector('.banner__shield').getBoundingClientRect();
+  return { top: r.top - card.top, left: r.left - card.left, width: r.width, height: r.height, card: card.height };
+});
+
+test('baner na pulpicie: przez SCAN_MS „Tarcza sprawdza wiadomość…”, potem „Podejrzana wiadomość” i „Proszę nie otwierać linku.”', async ({ page }) => {
   await gotoStep(page, 'sms');
+  await expect(page.locator('[data-screen=launcher]')).toBeVisible();
   await expect(banner(page)).toHaveAttribute('data-banner-phase', 'scanning');
   await expect(banner(page).getByText(COPY.bannerScanning)).toBeVisible();
+  await expect(banner(page).getByText(SCAM_SMS.from)).toBeVisible(); // nadawca i treść od początku
+  await expect(banner(page).locator('.banner__text')).toBeVisible();
   await expect(banner(page).getByText(COPY.bannerTitle)).toBeHidden();
+  await expect(banner(page).getByText(COPY.bannerHint)).toBeHidden();
   await page.clock.runFor(SCAN_MS - 1);
   await expect(banner(page)).toHaveAttribute('data-banner-phase', 'scanning');
+  const scanning = await shieldBox(page);
   await page.clock.runFor(1);
   await expect(banner(page)).toHaveAttribute('data-banner-phase', 'done');
   await expect(banner(page).getByText(COPY.bannerTitle)).toBeVisible();
+  await expect(banner(page).getByText(COPY.bannerHint)).toBeVisible();
   await expect(banner(page).getByText(SCAM_SMS.from)).toBeVisible();
   await expect(banner(page).getByText(COPY.bannerScanning)).toBeHidden();
+  expect(await shieldBox(page)).toEqual(scanning); // pasek Tarczy w tym samym miejscu, bez zmiany wysokości
 });
 
 test('dotknięcie banera w trakcie sprawdzania otwiera rozmowę', async ({ page }) => {
   await gotoStep(page, 'sms');
   await expect(banner(page)).toHaveAttribute('data-banner-phase', 'scanning');
-  await banner(page).click();
+  // Klik w przycisk, nie w kontener: na początku wjazdu kontener jest zwinięty i klik w jego środek trafiłby w niego
+  // samego, a nie w przycisk (Playwright sprawdza trafienie tylko dla wskazanego elementu).
+  await banner(page).locator('[data-action=tap-banner]').click();
   await expect(page.locator('[data-screen=thread]')).toContainText(SCAM_SMS.text);
   await expect(banner(page)).toHaveCount(0);
 });
@@ -134,8 +151,8 @@ test('otwarcie aplikacji: tapeta pod rosnącym ekranem do końca wzrostu; przebu
   expect(during).toBe('wallpaper');
   await expect(page.locator('[data-screen=home]')).toHaveAttribute('data-enter', 'grow');
   await expect(app).toHaveAttribute('data-surface', 'app'); // po końcu animacji
-  // Wzrost zatrzymany w połowie (ekran główny po zatrzymanym oszustwie), a skok panelu na „Ekran główny” przebudowuje
-  // ten sam ekran (podsumowanie Tarczy): tło aplikacji od razu.
+  // Wzrost zatrzymany w połowie (ekran główny przed SMS-em), a skok panelu na „Ekran aplikacji” przebudowuje ten sam
+  // ekran (podsumowanie Tarczy po zatrzymanym oszustwie): tło aplikacji od razu.
   await gotoStep(page, 'thread');
   await page.evaluate(() => { location.hash = '#/launcher'; });
   await expect(app).toHaveAttribute('data-surface', 'wallpaper');
@@ -145,8 +162,16 @@ test('otwarcie aplikacji: tapeta pod rosnącym ekranem do końca wzrostu; przebu
   });
   expect(await app.getAttribute('data-surface')).toBe('wallpaper');
   await expect(page.locator('[data-screen=home]')).toContainText(COPY.shieldStopped);
-  await gotoStep(page, 'home');
+  await gotoStep(page, 'launcher');
+  await expect(app).toHaveAttribute('data-surface', 'wallpaper');
+  await page.evaluate(() => {
+    document.querySelector('[data-action="open-app"]').click();
+    document.getAnimations().forEach((a) => a.pause());
+  });
+  expect(await app.getAttribute('data-surface')).toBe('wallpaper');
   await expect(page.locator('[data-screen=home]')).toContainText(COPY.shieldSummary);
+  await gotoStep(page, 'home');
+  await expect(page.locator('[data-screen=home]')).toContainText(COPY.shieldStopped);
   await expect(app).toHaveAttribute('data-surface', 'app');
 });
 
@@ -157,7 +182,9 @@ test.describe('prefers-reduced-motion: reduce', () => {
     await gotoStep(page, 'sms');
     await expect(banner(page)).toHaveAttribute('data-banner-phase', 'done');
     await expect(banner(page).getByText(COPY.bannerTitle)).toBeVisible();
+    await expect(banner(page).getByText(COPY.bannerHint)).toBeVisible();
     await expect(banner(page).getByText(COPY.bannerScanning)).toBeHidden();
+    expect(await banner(page).evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
     await banner(page).click();
     await expectChecks(page, ['done', 'done', 'done']);
     const thread = page.locator('[data-screen=thread]');
@@ -166,10 +193,15 @@ test.describe('prefers-reduced-motion: reduce', () => {
   });
 
   // Stany pośrednie pokazu ustawione wprost (bez ruchu nic ich nie zmienia), żeby axe sprawdził ich kontrast.
-  test('axe: faza sprawdzania banera i „Sprawdzam…” w karcie', async ({ page }) => {
+  test('axe: faza sprawdzania banera (pulpit i ekran główny) i „Sprawdzam…” w karcie', async ({ page }) => {
     await page.clock.resume();
     await gotoStep(page, 'sms');
+    await expect(page.locator('[data-screen=launcher]')).toBeVisible();
     await banner(page).evaluate((el) => { el.dataset.bannerPhase = 'scanning'; });
+    await expect(banner(page).getByText(COPY.bannerScanning)).toBeVisible();
+    await expectNoA11yViolations(page);
+    await page.getByRole('button', { name: COPY.appName, exact: true }).click();
+    await expect(page.locator('[data-screen=home]')).toBeVisible();
     await expect(banner(page).getByText(COPY.bannerScanning)).toBeVisible();
     await expectNoA11yViolations(page);
     await gotoStep(page, 'thread');
@@ -179,4 +211,13 @@ test.describe('prefers-reduced-motion: reduce', () => {
     await expectChecks(page, ['done', 'pending', 'waiting']);
     await expectNoA11yViolations(page);
   });
+});
+
+test('baner przychodzi też na ekranie głównym aplikacji (ten sam komponent, pokaz sprawdzania)', async ({ page }) => {
+  await sendCommand(page, 'cmd.reset');
+  await expect(page.locator('[data-screen=launcher]')).toBeVisible();
+  await openAppWithBanner(page);
+  await page.clock.runFor(SCAN_MS);
+  await expect(banner(page)).toHaveAttribute('data-banner-phase', 'done');
+  await expect(banner(page).getByText(COPY.bannerHint)).toBeVisible();
 });

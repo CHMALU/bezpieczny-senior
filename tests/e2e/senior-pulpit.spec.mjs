@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { COPY, SCAM_SMS, THREADS } from '../../shared/data.js';
 import {
-  IMAGE, expectNoA11yViolations, guardExternalRequests, gotoStep, imageRect, navTop, pulpitAt,
+  IMAGE, PULPIT_BUTTONS, coveredByBanner, expectNoA11yViolations, guardExternalRequests, gotoStep, imageRect, navTop,
+  openAppWithBanner, pulpitAt,
 } from './helpers.mjs';
 
 // Pulpit ze zrzutu telefonu Dawida (One UI): nasza aplikacja i nasze „Wiadomości” wkomponowane w zrzut, żywy zegar
@@ -83,12 +84,10 @@ test('licznik „1” na ikonie Wiadomości po przyjściu SMS-a (jak przy Messen
   await page.goto('senior/?demo=1');
   const badge = messagesButton(page).locator('[data-badge]');
   await expect(badge).toHaveCount(0);
-  await gotoStep(page, 'sms'); // ekran główny z banerem
-  await expect(page.locator('[data-screen=home]')).toBeVisible(); // polecenie idzie kanałem: czekamy na wpis historii
-  await page.goBack(); // pulpit
+  await gotoStep(page, 'sms'); // SMS przychodzi na pulpicie
+  await expect(badge).toBeVisible(); // polecenie idzie kanałem: czekamy na licznik
   await expect(launcher(page)).toBeVisible();
-  await expect(page.locator('[data-banner]')).toBeVisible(); // baner także na pulpicie
-  await expect(badge).toBeVisible();
+  await expect(page.locator('[data-banner]')).toBeVisible();
   await expect(badge).toHaveText(`1 ${COPY.unread}`, { useInnerText: false });
   await expect(messagesButton(page)).toHaveAccessibleName(`${COPY.inboxTitle} 1 ${COPY.unread}`);
   // Kółko na prawym górnym rogu ikony.
@@ -108,8 +107,7 @@ test('„Wiadomości” na pulpicie → wspólna lista SMS i WhatsApp z etykieta
   await page.emulateMedia({ reducedMotion: 'reduce' }); // axe bez czekania na wejście ekranu
   await page.goto('senior/?demo=1');
   await gotoStep(page, 'sms');
-  await expect(page.locator('[data-banner]')).toBeVisible(); // polecenie idzie kanałem: czekamy na wpis historii
-  await page.goBack(); // pulpit
+  await expect(page.locator('[data-banner]')).toBeVisible(); // polecenie idzie kanałem: czekamy na baner
   await messagesButton(page).click();
   const inbox = page.locator('[data-screen=inbox]');
   await expect(inbox).toBeVisible();
@@ -168,4 +166,104 @@ test('przejście z ikony: ekran główny i lista rosną z ikony, pod spodem do k
     await expect(page.locator(`[data-screen=${screen}]`)).toHaveAttribute('data-enter', 'grow');
     await expect(page.locator('#app')).toHaveAttribute('data-surface', 'app');
   }
+});
+
+// SMS przychodzi na pulpicie jako zwykłe powiadomienie Androida (One UI), zanim senior wejdzie do aplikacji.
+const banner = (page) => page.locator('[data-banner]');
+
+test('krok „SMS przychodzi”: powiadomienie na pulpicie (nadawca, początek treści, Tarcza), licznik „1”, a11y', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // od razu wynik sprawdzania
+  await page.goto('senior/?demo=1');
+  await gotoStep(page, 'sms');
+  await expect(launcher(page)).toBeVisible();
+  await expect(banner(page)).toHaveCount(1);
+  await expect(banner(page)).toBeVisible();
+  await expect(messagesButton(page).locator('[data-badge]')).toHaveText(`1 ${COPY.unread}`, { useInnerText: false });
+  await expect(page).toHaveURL(/\?demo=1#\/launcher$/);
+  // Wiersz aplikacji: ikona Wiadomości, „Wiadomości • teraz” (ozdoba dla czytnika ukryta).
+  const app = banner(page).locator('.banner__app');
+  await expect(app).toHaveAttribute('aria-hidden', 'true');
+  await expect(app).toContainText(COPY.inboxTitle);
+  await expect(app).toContainText(COPY.justNow);
+  await expect(app.locator('svg.os-icon')).toHaveCount(1);
+  // Nadawca pogrubiony, treść SMS-a zwykłym tekstem, skrócona do najwyżej 2 linii.
+  const from = banner(page).locator('.banner__from');
+  await expect(from).toHaveText(SCAM_SMS.from);
+  expect(Number(await from.evaluate((el) => getComputedStyle(el).fontWeight))).toBeGreaterThanOrEqual(700);
+  const text = banner(page).locator('.banner__text');
+  await expect(text).toHaveText(SCAM_SMS.text);
+  await expect(text).toBeVisible();
+  const lines = await text.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { lines: Math.round(el.getBoundingClientRect().height / parseFloat(s.lineHeight)), size: parseFloat(s.fontSize),
+      clipped: el.scrollHeight > el.clientHeight };
+  });
+  expect(lines.lines).toBeLessThanOrEqual(2);
+  expect(lines.clipped).toBe(true); // długa treść urwana wielokropkiem
+  expect(lines.size).toBeGreaterThanOrEqual(20);
+  // Wynik Tarczy: „Podejrzana wiadomość” i „Proszę nie otwierać linku.”, przycisk z nazwą z widocznego tekstu.
+  await expect(banner(page).getByText(COPY.bannerTitle)).toBeVisible();
+  await expect(banner(page).getByText(COPY.bannerHint)).toBeVisible();
+  await expect(banner(page).getByText(COPY.bannerScanning)).toBeHidden();
+  const button = banner(page).getByRole('button');
+  await expect(button).toHaveCount(1);
+  const escape = (part) => part.replace(/[.+]/g, '\\$&');
+  for (const part of [SCAM_SMS.from, COPY.bannerTitle, COPY.bannerHint]) {
+    await expect(button).toHaveAccessibleName(new RegExp(escape(part)));
+  }
+  await expect(page.locator('a[href]')).toHaveCount(0);
+  await expect(page.locator('form, input')).toHaveCount(0);
+  // Tekst co najmniej 20 px (poza wierszem aplikacji, który jest ozdobą).
+  const sizes = await banner(page).evaluate((el) => [...el.querySelectorAll('.banner__from, .banner__text, .banner__title, '
+    + '.banner__hint, .banner__scan-text')].map((t) => parseFloat(getComputedStyle(t).fontSize)));
+  expect(sizes).toHaveLength(5);
+  for (const size of sizes) expect(size).toBeGreaterThanOrEqual(20);
+  // Karta powiadomienia: białe tło, zaokrąglenie, odstęp od krawędzi; nie zasłania ikon pulpitu.
+  const card = await banner(page).locator('.banner__card').evaluate((el) => {
+    const s = getComputedStyle(el);
+    const r = el.getBoundingClientRect();
+    return { background: s.backgroundColor, radius: parseFloat(s.borderTopLeftRadius), shadow: s.boxShadow, left: r.left,
+      right: innerWidth - r.right };
+  });
+  expect(card.background).toBe('rgb(255, 255, 255)');
+  expect(card.radius).toBeGreaterThanOrEqual(20);
+  expect(card.shadow).not.toBe('none');
+  expect(card.left).toBeGreaterThanOrEqual(8);
+  expect(card.right).toBeGreaterThanOrEqual(8);
+  expect(await coveredByBanner(page, PULPIT_BUTTONS)).toEqual([]);
+  await expectNoA11yViolations(page);
+});
+
+test('dotknięcie powiadomienia na pulpicie otwiera rozmowę oszustwa (baner i licznik znikają)', async ({ page }) => {
+  await page.goto('senior/?demo=1');
+  await gotoStep(page, 'sms');
+  await expect(launcher(page)).toBeVisible();
+  await banner(page).locator('[data-action=tap-banner]').click();
+  await expect(page.locator('[data-screen=thread]')).toContainText(SCAM_SMS.text);
+  await expect(page.locator('[data-screen=thread]')).toContainText(COPY.warningTitle);
+  await expect(banner(page)).toHaveCount(0);
+  await expect(page.locator('a[href]')).toHaveCount(0);
+  await page.goBack();
+  await expect(launcher(page)).toBeVisible();
+  await expect(messagesButton(page).locator('[data-badge]')).toHaveCount(0);
+  await expect(banner(page)).toHaveCount(0);
+});
+
+test('ten sam baner na ekranie głównym aplikacji: a11y, nie zasłania treści', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('senior/?demo=1');
+  await openAppWithBanner(page);
+  await expect(banner(page).getByText(COPY.bannerHint)).toBeVisible();
+  await expect(banner(page).locator('.banner__text')).toHaveText(SCAM_SMS.text);
+  expect(await coveredByBanner(page)).toEqual([]);
+  await expectNoA11yViolations(page);
+});
+
+test('ikona aplikacji na pulpicie nie pulsuje (także poza trybem demo)', async ({ page }) => {
+  await page.goto('senior/');
+  await page.getByRole('button', { name: COPY.btnLaunch }).click();
+  await expect(launcher(page)).toBeVisible();
+  const tile = appButton(page).locator('.app-icon__tile');
+  await expect(tile).not.toHaveClass(/pulsing/);
+  expect(await tile.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
 });

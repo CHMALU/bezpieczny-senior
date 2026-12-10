@@ -16,11 +16,13 @@ export const COPY = {
   familyRow: 'Rodzina: Anna (córka)', familyHint: 'dostaje powiadomienia o oszustwach', btnCallShort: 'Zadzwoń',
   // Nasze Wiadomości (ikona w doku pulpitu): SMS i WhatsApp w jednej liście.
   inboxTitle: 'Wiadomości', inboxSources: 'SMS i WhatsApp w jednym miejscu',
-  // Licznik na ikonie Wiadomości czyta się „1 nieprzeczytana”; czas świeżej wiadomości na banerze i liście.
+  // Licznik na ikonie Wiadomości czyta się „1 nieprzeczytana”; czas świeżej wiadomości w powiadomieniu i na liście.
   unread: 'nieprzeczytana', justNow: 'teraz',
   helperTitle: 'Pomocnik',
   helperText: 'Tu Pomocnik poprowadzi Panią krok po kroku. Ta część prototypu jest w przygotowaniu.',
-  bannerScanning: 'Tarcza sprawdza wiadomość…', bannerTitle: 'Podejrzana wiadomość', suspiciousLabel: 'Podejrzana',
+  // Powiadomienie o SMS-ie: pasek Tarczy najpierw sprawdza, potem znacznik oszustwa z podpowiedzią.
+  bannerScanning: 'Tarcza sprawdza wiadomość…', bannerTitle: 'Podejrzana wiadomość',
+  bannerHint: 'Proszę nie otwierać linku.', suspiciousLabel: 'Podejrzana',
   warningTitle: 'To wygląda na oszustwo. Proszę nie otwierać linku.',
   reasons: REASONS,
   // Sprawdzenia odsłaniane po kolei w karcie ostrzeżenia: najpierw „sprawdzam…”, potem wynik.

@@ -45,10 +45,12 @@ test('pulpit: licznik „1” na „Wiadomościach” tylko przy nieprzeczytanym
   for (const step of ['launcher', 'home', 'thread', 'reported']) assert.doesNotMatch(messages(step), /data-badge/, step);
 });
 
-test('pulpit: ikona aplikacji pulsuje tylko poza trybem demo (telefon z sali ma wiedzieć, gdzie dotknąć)', () => {
-  const ours = (demo) => buttonOf(render(stateForStep('launcher'), env({ demo })), 'open-app');
-  assert.match(ours(false), /class="app-icon__tile[^"]*\bis-pulsing\b/);
-  assert.doesNotMatch(render(stateForStep('launcher'), env({ demo: true })), /is-pulsing/);
+test('pulpit: ikona aplikacji nie pulsuje (SMS przychodzi sam na pulpicie, nie trzeba wchodzić do aplikacji)', () => {
+  for (const demo of [false, true]) {
+    for (const step of ['launcher', 'sms']) {
+      assert.doesNotMatch(render(stateForStep(step), env({ demo })), /pulsing/, `${step}, demo: ${demo}`);
+    }
+  }
 });
 
 test('pulpit: „Pokaż jeszcze raz” nad dokiem tylko przy env.showAgain', () => {

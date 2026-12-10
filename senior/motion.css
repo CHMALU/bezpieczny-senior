@@ -51,7 +51,8 @@
   to { overflow: hidden; }
 }
 
-/* Baner, faza sprawdzania: pas światła przesuwa się po tarczy, pasek postępu rośnie przez SCAN_MS */
+/* Baner, faza sprawdzania (pasek Tarczy pod treścią): pas światła przesuwa się po tarczy, pasek postępu rośnie przez
+   SCAN_MS */
 [data-banner-phase="scanning"] .banner__scan::after {
   content: "";
   position: absolute;
@@ -116,16 +117,6 @@
   0%, 8% { opacity: 0; transform: scale(0.8); }
   12% { opacity: 0.55; transform: scale(0.85); }
   55%, 100% { opacity: 0; transform: scale(1.55); }
-}
-
-/* Telefon z sali: ikona naszej aplikacji na pulpicie co chwilę lekko rośnie, a od niej rozchodzi się jasna fala, żeby
-   było wiadomo, gdzie dotknąć. Właściwość scale, nie transform: wciśnięcie (transform niżej) dalej zmniejsza ikonę. */
-.app-icon__tile.is-pulsing { animation: icon-pulse 2.4s ease-in-out infinite; }
-
-@keyframes icon-pulse {
-  0% { scale: 1; box-shadow: 0 0 0 0 color-mix(in srgb, var(--on-wallpaper) 70%, transparent); }
-  20% { scale: 1.08; }
-  45%, 100% { scale: 1; box-shadow: 0 0 0 18px transparent; }
 }
 
 /* Komunikat po zgłoszeniu wjeżdża chwilę po wejściu listy */

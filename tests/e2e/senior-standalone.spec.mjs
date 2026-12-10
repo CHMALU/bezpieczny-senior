@@ -6,8 +6,8 @@ import {
   expectNoA11yViolations, guardExternalRequests, gotoStep, installClock, navTop, openStandalone, pauseClock,
 } from './helpers.mjs';
 
-// Telefon z sali (QR, bez ?demo): ekran startowy, pulsująca ikona, SMS sam po AUTO_SMS_DELAY_MS, „Pokaż jeszcze raz”
-// po zakończeniu i ukryty reset (przytrzymanie zegara na pasku stanu).
+// Telefon z sali (QR, bez ?demo): ekran startowy, SMS sam AUTO_SMS_DELAY_MS po wejściu na pulpit (gdziekolwiek senior
+// wtedy jest), „Pokaż jeszcze raz” po zakończeniu i ukryty reset (przytrzymanie zegara na pasku stanu).
 
 const IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) '
   + 'Version/18.1 Mobile/15E148 Safari/604.1';
@@ -73,7 +73,7 @@ async function holdClock(page, ms) {
   await clock.dispatchEvent('pointerup');
 }
 
-test('ekran startowy: zdanie i stopka; odrzucony pełny ekran i tak prowadzi na pulpit (Review Focus 4); ikona pulsuje', async ({ page }) => {
+test('ekran startowy: zdanie i stopka; odrzucony pełny ekran i tak prowadzi na pulpit (Review Focus 4); ikona nie pulsuje', async ({ page }) => {
   const errors = collectErrors(page);
   const external = guardExternalRequests(page);
   await page.addInitScript(() => {
@@ -102,8 +102,8 @@ test('ekran startowy: zdanie i stopka; odrzucony pełny ekran i tak prowadzi na 
   await expect(page).toHaveURL(/\/senior\/#\/launcher$/);
   expect(await page.evaluate(() => history.length)).toBe(length); // Wstecz nie wraca na ekran startowy
   expect(await page.evaluate(() => window.__fullscreenCalls)).toBe(1);
-  await expect(tile(page)).toHaveClass(/\bis-pulsing\b/);
-  expect(await animationName(tile(page))).not.toBe('none');
+  await expect(tile(page)).not.toHaveClass(/pulsing/);
+  expect(await animationName(tile(page))).toBe('none');
   await expectNoA11yViolations(page);
   expect(errors).toEqual([]);
   expect(external()).toEqual([]);
@@ -147,26 +147,32 @@ test('każde wczytanie na telefonie zaczyna od ekranu startowego, także z adres
   }
 });
 
-test('SMS przychodzi sam AUTO_SMS_DELAY_MS po wejściu na ekran główny, na pulpicie licznik nie rusza', async ({ page }) => {
+test('po „Uruchom” bez wchodzenia do aplikacji: SMS przychodzi na pulpicie po AUTO_SMS_DELAY_MS, z licznikiem „1”', async ({ page }) => {
+  await collectEvents(page);
   await openStart(page);
+  await page.clock.runFor(2 * AUTO_SMS_DELAY_MS); // na ekranie startowym licznik nie rusza
   await launch(page);
-  await page.clock.runFor(2 * AUTO_SMS_DELAY_MS);
+  await page.clock.runFor(AUTO_SMS_DELAY_MS - 1);
   await expect(banner(page)).toHaveCount(0);
-  await enterApp(page);
-  await page.clock.runFor(4900);
-  await expect(banner(page)).toHaveCount(0);
-  await page.clock.runFor(200);
+  await page.clock.runFor(1);
   await expect(banner(page)).toBeVisible();
-  await page.goBack(); // pulpit: licznik na „Wiadomościach”
   await expect(screen(page, 'launcher')).toBeVisible();
+  await expect(page).toHaveURL(/\/senior\/#\/launcher$/);
   await expect(messages(page).locator('[data-badge]')).toBeVisible();
+  await expect(banner(page)).toContainText(SCAM_SMS.from);
+  await page.clock.runFor(4 * AUTO_SMS_DELAY_MS);
+  await expect(banner(page)).toHaveCount(1);
+  await expect.poll(() => countEvents(page, EV.SMS_SUSPICIOUS)).toBe(1);
+  await tapBanner(page);
+  await expect(screen(page, 'thread')).toContainText(SCAM_SMS.text);
 });
 
-test('licznik rusza raz, przy pierwszym wejściu: powrót na ekran główny go nie przesuwa', async ({ page }) => {
+test('wejście do aplikacji przed czasem: SMS przychodzi na ekranie głównym; licznik liczy od pulpitu, nie przesuwa się', async ({ page }) => {
   await openStart(page);
   await launch(page);
+  await page.clock.runFor(2000);
   await enterApp(page);
-  await page.clock.runFor(3000);
+  await page.clock.runFor(1000);
   await page.getByRole('button', { name: COPY.btnHelp }).click();
   await page.getByRole('button', { name: COPY.btnBack }).click();
   await expect(screen(page, 'home')).toBeVisible();
@@ -174,6 +180,8 @@ test('licznik rusza raz, przy pierwszym wejściu: powrót na ekran główny go n
   await expect(banner(page)).toHaveCount(0);
   await page.clock.runFor(1);
   await expect(banner(page)).toBeVisible();
+  await expect(screen(page, 'home')).toBeVisible();
+  await expect(page).toHaveURL(/\/senior\/#\/home$/);
 });
 
 test('„Usuń i zgłoś” → „Pokaż jeszcze raz” → pulpit; drugi raz SMS znów po 5 s, jeden (Review Focus 5)', async ({ page }) => {
@@ -203,35 +211,35 @@ test('„Usuń i zgłoś” → „Pokaż jeszcze raz” → pulpit; drugi raz S
   await expect(screen(page, 'launcher')).toBeVisible();
   await expect(showAgain(page)).toHaveCount(0);
   await expect.poll(() => countEvents(page, EV.RESET)).toBe(1);
-  await page.clock.runFor(2 * AUTO_SMS_DELAY_MS);
-  await expect(banner(page)).toHaveCount(0); // na pulpicie nic nie przychodzi samo
-  await enterApp(page);
-  await page.clock.runFor(4900);
+  // Nowa runda: licznik od wejścia na pulpit, SMS znowu na pulpicie.
+  await page.clock.runFor(AUTO_SMS_DELAY_MS - 1);
   await expect(banner(page)).toHaveCount(0);
-  await page.clock.runFor(10000 - 4900);
+  await page.clock.runFor(1);
   await expect(banner(page)).toHaveCount(1);
-  await page.goBack();
+  await page.clock.runFor(2 * AUTO_SMS_DELAY_MS);
+  await expect(banner(page)).toHaveCount(1);
+  await expect(screen(page, 'launcher')).toBeVisible();
   await messages(page).click();
   await expect(scamItems(page)).toHaveCount(1);
   await expect.poll(() => countEvents(page, EV.SMS_SUSPICIOUS)).toBe(2); // po jednym w każdej rundzie
 });
 
-test('reset w trakcie odliczania: przytrzymanie zegara kasuje licznik; potem jeden baner i jedna wiadomość (Review Focus 5)', async ({ page }) => {
+test('reset w trakcie odliczania: przytrzymanie zegara zaczyna licznik od nowa; potem jeden baner i jedna wiadomość (Review Focus 5)', async ({ page }) => {
   await collectEvents(page);
   await openStart(page);
   await launch(page);
   await enterApp(page);
-  // Reset 3 s po wejściu, przed końcem odliczania: stary licznik przysłałby SMS 5 s po wejściu, na pulpicie.
+  // Reset 3 s po wejściu na pulpit, przed końcem odliczania: stary licznik przysłałby SMS 2 s później.
   await page.clock.runFor(1000);
   await holdClock(page, LONG_PRESS_MS);
   await expect(screen(page, 'launcher')).toBeVisible();
   await expect(page).toHaveURL(/\/senior\/#\/launcher$/);
-  await page.clock.runFor(AUTO_SMS_DELAY_MS);
+  await page.clock.runFor(AUTO_SMS_DELAY_MS - 1);
   await expect(banner(page)).toHaveCount(0);
-  await enterApp(page);
-  await page.clock.runFor(10000);
+  await page.clock.runFor(1);
   await expect(banner(page)).toHaveCount(1);
-  await page.goBack();
+  await page.clock.runFor(2 * AUTO_SMS_DELAY_MS);
+  await expect(banner(page)).toHaveCount(1);
   await messages(page).click();
   await expect(scamItems(page)).toHaveCount(1);
   await expect.poll(() => countEvents(page, EV.SMS_SUSPICIOUS)).toBe(1);
@@ -310,26 +318,19 @@ test.describe('iPhone (Safari)', () => {
     await expectNoA11yViolations(page);
     await page.getByRole('button', { name: COPY.btnSkip }).click();
     await expect(screen(page, 'launcher')).toBeVisible();
-    await expect(tile(page)).toHaveClass(/\bis-pulsing\b/);
+    await expect(tile(page)).not.toHaveClass(/pulsing/);
     expect(await page.evaluate(() => window.__fullscreenCalls)).toBe(0);
     expect(errors).toEqual([]);
   });
 });
 
-test('ograniczony ruch: ikona nie pulsuje', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('senior/');
-  await launch(page);
-  await expect(tile(page)).toHaveClass(/\bis-pulsing\b/);
-  expect(await animationName(tile(page))).toBe('none');
-});
-
-test('tryb demo: bez ekranu startowego, pulsowania, SMS-a samego i „Pokaż jeszcze raz”', async ({ page }) => {
+test('tryb demo: bez ekranu startowego, SMS-a samego i „Pokaż jeszcze raz”', async ({ page }) => {
   await installClock(page);
   await page.goto('senior/?demo=1');
   await pauseClock(page);
   await expect(screen(page, 'launcher')).toBeVisible();
-  await expect(tile(page)).not.toHaveClass(/is-pulsing/);
+  await page.clock.runFor(2 * AUTO_SMS_DELAY_MS);
+  await expect(banner(page)).toHaveCount(0);
   await enterApp(page);
   await page.clock.runFor(2 * AUTO_SMS_DELAY_MS);
   await expect(banner(page)).toHaveCount(0);
@@ -346,10 +347,10 @@ test('tryb demo też ma ukryty reset: krótkie dotknięcie zegara nic nie robi, 
   await page.goto('senior/?demo=1#/home');
   await pauseClock(page);
   await gotoStep(page, 'sms');
+  await expect(screen(page, 'launcher')).toBeVisible();
   await expect(banner(page)).toBeVisible();
   await holdClock(page, LONG_PRESS_MS - 1);
   await page.clock.runFor(2 * LONG_PRESS_MS);
-  await expect(screen(page, 'home')).toBeVisible();
   await expect(banner(page)).toBeVisible();
   await holdClock(page, LONG_PRESS_MS);
   await expect(screen(page, 'launcher')).toBeVisible();

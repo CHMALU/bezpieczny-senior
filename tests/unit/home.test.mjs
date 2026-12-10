@@ -44,10 +44,10 @@ test('ekran główny: powitanie, Tarcza, duży „Pomóż mi” i wiersz Rodziny
 
 test('podsumowanie Tarczy: sprawdzone wiadomości, a po zatrzymaniu oszustwa „zatrzymano 1 oszustwo”', () => {
   const summary = (step) => text(render(stateForStep(step), env));
-  for (const step of ['home', 'sms']) {
+  for (const step of ['launcher', 'sms']) {
     assert.ok(summary(step).includes(COPY.shieldSummary) && !summary(step).includes(COPY.shieldStopped), step);
   }
-  for (const step of ['thread', 'blocked', 'call', 'reported']) {
+  for (const step of ['thread', 'blocked', 'call', 'reported', 'home']) {
     assert.ok(summary(step).includes(COPY.shieldStopped) && !summary(step).includes(COPY.shieldSummary), step);
   }
 });

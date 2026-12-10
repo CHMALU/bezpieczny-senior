@@ -14,10 +14,16 @@ otwiera, a strona nie zbiera żadnych danych.
 | `/` | widok demo na projektor: telefon seniora w ramce i panel sterowania scenariuszem |
 | `/senior/` | aplikacja seniora, samodzielnie na telefonie |
 
+Przebieg scenariusza (kroki w panelu widoku demo): Pulpit telefonu → SMS przychodzi → Lista wiadomości → Ostrzeżenie
+w rozmowie → Blokada linku → Telefon do Anny → Usunięta i zgłoszona → Ekran aplikacji („Dziś zatrzymano 1 oszustwo.”).
+SMS przychodzi na pulpicie, zanim senior wejdzie do aplikacji, jako zwykłe powiadomienie Androida: „Wiadomości • teraz”,
+nadawca i początek treści, a pod nimi pasek Tarczy („Tarcza sprawdza wiadomość…”, potem „Podejrzana wiadomość” i „Proszę
+nie otwierać linku.”). To samo powiadomienie pokazuje się na każdym ekranie aplikacji; dotknięcie otwiera rozmowę.
+
 Telefon z QR (`/senior/` bez `?demo`) prowadzi sam: ekran startowy („Uruchom” włącza pełny ekran na Androidzie, na
-iPhonie jest instrukcja i „Pomiń”), pulsująca ikona aplikacji na pulpicie, SMS przychodzi 5 s po wejściu do aplikacji,
-a po zakończeniu u dołu jest „Pokaż jeszcze raz”. Ukryty reset (także w widoku demo): przytrzymać zegar na pasku stanu
-przez 2 s.
+iPhonie jest instrukcja i „Pomiń”), potem pulpit; SMS przychodzi 5 s po wejściu na pulpit, gdziekolwiek senior wtedy
+jest, a po zakończeniu u dołu jest „Pokaż jeszcze raz”. Ukryty reset (także w widoku demo): przytrzymać zegar na pasku
+stanu przez 2 s.
 
 Na dole każdego ekranu telefonu (poza ekranem startowym) jest pasek nawigacji Androida jak w One UI: „Ekran główny”
 prowadzi na pulpit, „Wstecz” działa jak systemowe Wstecz (z aplikacji i z listy wiadomości na pulpit, z rozmowy na

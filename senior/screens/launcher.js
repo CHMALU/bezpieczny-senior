@@ -2,7 +2,8 @@
 // po zainstalowaniu aplikacji. Zrzut jest tłem korzenia aplikacji (senior.css, surface 'wallpaper'), więc zostaje też
 // pod ekranem, który rośnie z ikony. Ten ekran to przezroczysta warstwa o wymiarach zrzutu (kontener [data-pulpit]);
 // elementy leżą w pikselach zrzutu 1080×2340 (senior.css). Reszta ikon ze zrzutu to obraz: dotknięcie nic nie robi.
-// - „Bezpieczny Senior” w wolnym miejscu pierwszego rzędu; na telefonie z sali (poza demo) pulsuje (motion.css).
+// - „Bezpieczny Senior” w wolnym miejscu pierwszego rzędu, bez pulsu: SMS przychodzi sam jako powiadomienie na
+//   pulpicie (parts/banner.js), zanim senior wejdzie do aplikacji.
 // - „Wiadomości” w doku, w miejscu systemowych Wiadomości: nasza aplikacja łączy SMS i WhatsAppa. Licznik
 //   nieprzeczytanych jak systemowy przy Messengerze na zrzucie.
 // - Żywy zegar z datą (po angielsku, jak reszta zrzutu) w miejscu zamalowanego zegara widżetu.
@@ -37,7 +38,7 @@ export function render(state, env) {
       <time class="pulpit__time" data-widget-time datetime="${time}">${time}</time>
     </div>
     <button type="button" class="app-icon pulpit__app" data-action="open-app">`
-    + `<span class="app-icon__tile${env.demo ? '' : ' is-pulsing'}">${pulpitAppIcon()}</span>`
+    + `<span class="app-icon__tile">${pulpitAppIcon()}</span>`
     + `<span class="app-icon__label">${COPY.appName}</span></button>
     <button type="button" class="app-icon pulpit__dock" data-action="open-inbox">`
     + `<span class="visually-hidden">${COPY.inboxTitle}</span> `

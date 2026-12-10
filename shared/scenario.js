@@ -7,18 +7,22 @@ import { SCAM_SMS } from './data.js';
 export const SCAN_MS = 1000;
 export const CHECK_STEP_MS = 600;
 
-// Telefon z sali (bez ?demo): SMS przychodzi sam AUTO_SMS_DELAY_MS po pierwszym wejściu na ekran główny aplikacji.
+// Telefon z sali (bez ?demo): SMS przychodzi sam AUTO_SMS_DELAY_MS po pierwszym wejściu na ekran telefonu (po „Uruchom”
+// na pulpit), gdziekolwiek senior wtedy jest: zwykle jako powiadomienie na pulpicie, zanim wejdzie do aplikacji.
 // W obu trybach przytrzymanie zegara na pasku stanu przez LONG_PRESS_MS zaczyna scenariusz od nowa (ukryty reset).
 export const AUTO_SMS_DELAY_MS = 5000;
 export const LONG_PRESS_MS = 2000;
 
-export const STEPS = ['launcher', 'home', 'sms', 'inbox', 'thread', 'blocked', 'call', 'reported'];
+// SMS przychodzi na pulpicie jako powiadomienie, na końcu ekran aplikacji po zatrzymanym oszustwie. Krok „home” nazywa
+// się „Ekran aplikacji”, bo „Ekran główny” to przycisk paska nawigacji (pulpit).
+export const STEPS = ['launcher', 'sms', 'inbox', 'thread', 'blocked', 'call', 'reported', 'home'];
 
 export const STEP_LABELS = {
-  launcher: 'Pulpit telefonu', home: 'Ekran główny', sms: 'SMS przychodzi', inbox: 'Lista wiadomości',
-  thread: 'Ostrzeżenie w rozmowie', blocked: 'Blokada linku', call: 'Telefon do Anny', reported: 'Usunięta i zgłoszona',
+  launcher: 'Pulpit telefonu', sms: 'SMS przychodzi', inbox: 'Lista wiadomości', thread: 'Ostrzeżenie w rozmowie',
+  blocked: 'Blokada linku', call: 'Telefon do Anny', reported: 'Usunięta i zgłoszona', home: 'Ekran aplikacji',
 };
 
+const LAUNCHER = '#/launcher';
 const HOME = '#/home';
 const INBOX = '#/inbox';
 const BLOCKED = '#/blocked';
@@ -26,19 +30,19 @@ const CALL = '#/call';
 const SCAM_THREAD = `#/thread/${SCAM_SMS.id}`;
 
 export function initialState() {
-  return { route: '#/launcher', sms: 'none', banner: false, toast: null, finished: false, returnTo: null };
+  return { route: LAUNCHER, sms: 'none', banner: false, toast: null, finished: false, returnTo: null };
 }
 
 // Pola, którymi krok różni się od initialState().
 const STEP_STATES = {
   launcher: {},
-  home: { route: HOME },
-  sms: { route: HOME, sms: 'unread', banner: true },
+  sms: { route: LAUNCHER, sms: 'unread', banner: true },
   inbox: { route: INBOX, sms: 'unread' },
   thread: { route: SCAM_THREAD, sms: 'read' },
   blocked: { route: BLOCKED, sms: 'read', returnTo: SCAM_THREAD },
   call: { route: CALL, sms: 'read', returnTo: SCAM_THREAD },
   reported: { route: INBOX, sms: 'deleted', toast: 'reported', finished: true },
+  home: { route: HOME, sms: 'deleted', finished: true },
 };
 
 export function stateForStep(step) {
@@ -55,15 +59,20 @@ export function stepOf(state) {
   }) ?? null;
 }
 
-// Krok, od którego liczą „Dalej” i „Wstecz” panelu: krok z tabeli, a poza nią krok najbliższy trasie
-// (np. Pomocnik → ekran główny, lista po usunięciu → zgłoszenie). Trasa spoza scenariusza → null.
+// Pulpit (i ekran startowy przed nim), ekran aplikacji i Pomocnik nie mówią same, gdzie jest scenariusz: kotwicą jest
+// wtedy stan SMS-a (przed nim pulpit, nieprzeczytany „SMS przychodzi”, przeczytany ostrzeżenie w rozmowie). Usunięty:
+// z pulpitu zgłoszenie, z aplikacji „Ekran aplikacji”.
+const SMS_ANCHOR = { none: 'launcher', unread: 'sms', read: 'thread' };
+
+// Krok, od którego liczą „Dalej” i „Wstecz” panelu: krok z tabeli, a poza nią krok najbliższy trasie i stanowi SMS-a
+// (np. Pomocnik przed SMS-em → pulpit, lista po usunięciu → zgłoszenie). Trasa spoza scenariusza → null.
 export function anchorStep(state) {
   const step = stepOf(state);
   if (step) return step;
-  const { route } = state;
-  if (route === '#/launcher') return 'launcher';
-  if (route === HOME || route === '#/helper' || route === '#/start') return 'home';
-  if (route === INBOX) return state.sms === 'deleted' ? 'reported' : 'inbox';
+  const { route, sms } = state;
+  if (route === LAUNCHER || route === '#/start') return SMS_ANCHOR[sms] ?? 'reported';
+  if (route === HOME || route === '#/helper') return SMS_ANCHOR[sms] ?? 'home';
+  if (route === INBOX) return sms === 'deleted' ? 'reported' : 'inbox';
   if (route.startsWith('#/thread/')) return 'thread';
   if (route === BLOCKED) return 'blocked';
   if (route === CALL) return 'call';
@@ -127,7 +136,7 @@ export function reduce(state, action) {
 // główny, z rozmowy na listę, z blokady do rozmowy, z której ją otwarto, a z połączenia jak „Rozłącz”.
 export function navBackAction(state) {
   const { route } = state;
-  if (route === HOME || route === INBOX) return { type: 'open', route: '#/launcher' };
+  if (route === HOME || route === INBOX) return { type: 'open', route: LAUNCHER };
   if (route === '#/helper') return { type: 'open', route: HOME };
   if (route.startsWith('#/thread/')) return { type: 'open', route: INBOX };
   if (route === BLOCKED) return { type: 'open', route: state.returnTo ?? SCAM_THREAD };
