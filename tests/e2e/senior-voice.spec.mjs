@@ -166,7 +166,7 @@ test('bez polskiego głosu syntezy czytają nagrania: ostrzeżenie w demo i po �
   expect(played[0]).toMatch(/\/bezpieczny-senior\/audio\/[a-z0-9-]+\.mp3$/);
   const file = await page.request.get(played[0]);
   expect(file.ok()).toBe(true);
-  expect(file.headers()['content-type']).toBe('audio/mpeg');
+  expect(file.headers()['content-type']).toMatch(/^audio\/(mpeg|mp3)\b/); // GitHub Pages: audio/mp3
   await gotoStep(page, 'help-gallery');
   await expect.poll(async () => (await spoken(page)).at(-1)).toBe(COPY.guideSteps.gallery);
   expect(errors).toEqual([]);
