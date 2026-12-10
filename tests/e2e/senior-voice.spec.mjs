@@ -78,7 +78,7 @@ test.describe('polski głos', () => {
     expect(await spoken(page)).toEqual([COPY.warningSpeech]);
   });
 
-  test('🔊 w pasku u góry: ≥ 64 px, ikona i podpis; przyciski rozmowy nad paskiem nawigacji; dostępność', async ({ page }) => {
+  test('🔊 w pasku u góry: ≥ 64 px, ikona i podpis; rozmowa mieści się nad paskiem nawigacji; dostępność', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' }); // układ i axe bez czekania na pokaz sprawdzania
     await page.goto('senior/?demo=1#/home');
     await gotoStep(page, 'thread');
@@ -88,16 +88,21 @@ test.describe('polski głos', () => {
     await expect(button.locator('svg')).toHaveCount(1);
     await expect(button).toHaveText(COPY.btnSpeak);
     await expect(page.locator('.topbar [data-action=speak]')).toHaveCount(1);
-    // Projektor (ramka 390×844): bez przewijania w poziomie. Z paskiem nawigacji rozmowa jest wyższa od okna:
-    // przewinięta do końca kończy przyciski nad paskiem.
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    // Projektor (ramka 390×844): rozmowa z przyciskami bez przewijania w żadną stronę, przyciski nad paskiem nawigacji.
+    const size = await page.evaluate(() => ({
+      width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight,
+      innerWidth, innerHeight,
+    }));
+    expect(size.width).toBeLessThanOrEqual(size.innerWidth);
+    expect(size.height).toBeLessThanOrEqual(size.innerHeight);
     const top = await navTop(page);
     for (const name of [COPY.btnCallAnna, COPY.btnDeleteReport]) {
       const action = page.getByRole('button', { name });
       await expect(action).toBeInViewport({ ratio: 1 });
       const box = await action.boundingBox();
       expect(box.y + box.height, name).toBeLessThanOrEqual(top);
+      expect(box.height, name).toBeGreaterThanOrEqual(64);
+      await expect(action.locator('svg')).toHaveCount(1);
     }
     await expectNoA11yViolations(page);
   });

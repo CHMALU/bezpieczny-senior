@@ -621,7 +621,7 @@ button { font: inherit; color: inherit; }
 }
 
 /* Rozmowa */
-.thread__name { margin: 10px 0; font-size: 28px; line-height: 1.2; font-weight: 700; }
+.thread__name { margin: 6px 0; font-size: 28px; line-height: 1.2; font-weight: 700; }
 
 .warning {
   padding: 14px 16px 16px;
@@ -691,10 +691,15 @@ button { font: inherit; color: inherit; }
   font-size: 18px;
 }
 
-/* Rozmowa oszustwa ma się zmieścić na telefonie 390×844 razem z przyciskami (pokaz na projektorze). */
-.thread { padding-bottom: 16px; }
-.thread .actions { gap: 12px; padding-top: 16px; }
-.thread .btn { min-height: 76px; }
+/* Rozmowa oszustwa ma się zmieścić na telefonie 390×844 razem z przyciskami nad paskiem nawigacji (pokaz na
+   projektorze): mniejsze odstępy, przyciski o wysokości minimalnej z ikoną w mniejszym kółku. */
+.thread { padding-top: 4px; padding-bottom: 12px; }
+.thread .topbar { padding-top: 0; }
+.thread .warning { padding-top: 12px; }
+.thread .bubble { margin-top: 10px; }
+.thread .actions { gap: 10px; padding-top: 12px; }
+.thread .btn { min-height: var(--tap-min); }
+.thread .btn .icon { width: 44px; height: 44px; padding: 10px; }
 
 /* Link w podejrzanym SMS-ie: przycisk wyglądający jak przekreślony adres, nigdy a[href] */
 .link-struck {

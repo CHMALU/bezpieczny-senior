@@ -80,10 +80,10 @@ const ACTIONS = {
   // 🔊 czyta zawsze, także gdy panel wyłączył czytanie automatyczne (dotknięcie to wyraźna prośba).
   speak: () => voice.speak(COPY.warningSpeech),
   // Cofa o jeden ekran w aplikacji, nigdy z niej nie wychodzi: bez własnych wpisów wstecz → ekran główny w miejscu.
-  // Z blokady prowadzi do rozmowy, z której ją otwarto.
+  // Z blokady prowadzi do rozmowy, z której ją otwarto (ta sama reguła co systemowe Wstecz, navBackAction).
   back: () => {
     if (state.route === BLOCKED) {
-      dispatch({ type: 'open', route: state.returnTo ?? SCAM_THREAD }, { history: 'return' });
+      dispatch(navBackAction(state), { history: 'return' });
     } else if (depth > 0) {
       history.back();
     } else {
