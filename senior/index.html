@@ -4,6 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Bezpieczny Senior</title>
+  <!-- Instalacja na ekranie początkowym (PWA): manifest, ikona dla iPhone'a (nieprzezroczysta, maskowalna), kolor paska
+       przeglądarki = --primary z tokens.css. Zainstalowana aplikacja (display-mode: standalone) pomija ekran startowy. -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../icons/maskable-512.png">
+  <meta name="theme-color" content="#0E5C55">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="../shared/fonts.css">
   <link rel="stylesheet" href="../shared/tokens.css">
   <link rel="stylesheet" href="senior.css">

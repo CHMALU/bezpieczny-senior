@@ -1,0 +1,104 @@
+// Service worker (zwykły skrypt, nie moduł): po jednej wizycie widok demo i aplikacja seniora działają bez internetu
+// (Wi-Fi w sali bywa zawodne). Instalacja zapisuje komplet plików strony (ASSETS: adresy względem tego pliku; test
+// tests/unit/sw-assets.test.mjs pilnuje, żeby lista była pełna). Zapytania GET z tej samej strony: najpierw sieć
+// (prototyp jeszcze się zmienia, telefony mają dostać nową wersję), a jej odpowiedź od razu odświeża kopię w pamięci;
+// bez sieci kopia z pamięci. Przy każdym wdrożeniu zmiany plików podbić numer w CACHE (README): instalacja pobiera
+// wtedy cały komplet na nowo, a aktywacja kasuje poprzednią wersję.
+const CACHE = "bs-v1";
+const ASSETS = [
+  "./",
+  "./index.html",
+  "./sw.js",
+  "./demo/demo.css",
+  "./demo/demo.js",
+  "./demo/layout.js",
+  "./senior/",
+  "./senior/index.html",
+  "./senior/manifest.webmanifest",
+  "./senior/app.js",
+  "./senior/senior.css",
+  "./senior/motion.css",
+  "./senior/motion.js",
+  "./senior/assets/pulpit.jpg",
+  "./senior/parts/banner.js",
+  "./senior/parts/button.js",
+  "./senior/parts/icons.js",
+  "./senior/parts/scan.js",
+  "./senior/parts/statusbar.js",
+  "./senior/screens/blocked.js",
+  "./senior/screens/call.js",
+  "./senior/screens/helper.js",
+  "./senior/screens/home.js",
+  "./senior/screens/inbox.js",
+  "./senior/screens/launcher.js",
+  "./senior/screens/start.js",
+  "./senior/screens/thread.js",
+  "./shared/bus.js",
+  "./shared/data.js",
+  "./shared/keys.js",
+  "./shared/scenario.js",
+  "./shared/voice.js",
+  "./shared/tokens.css",
+  "./shared/fonts.css",
+  "./shared/fonts/atkinson-hyperlegible-next-latin.woff2",
+  "./shared/fonts/atkinson-hyperlegible-next-latin-ext.woff2",
+  "./shared/fonts/OFL.txt",
+  "./icons/icon.svg",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png",
+  "./icons/maskable-512.png"
+];
+
+// Pod adresem chmalu.github.io są też inne strony z własnymi pamięciami: kasujemy tylko swoje starsze wersje.
+const OUR_CACHE = /^bs-v\d+$/;
+
+// cache: "reload": komplet prosto z serwera, a nie starsze kopie z pamięci HTTP przeglądarki. Brak któregoś pliku
+// przerywa instalację (zostaje poprzedni service worker). Nowa wersja przejmuje strony od razu (i tak najpierw pyta
+// sieć).
+self.addEventListener("install", (event) => {
+  const requests = ASSETS.map((url) => new Request(new URL(url, self.location.href), { cache: "reload" }));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(requests)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", (event) => {
+  const stale = (key) => OUR_CACHE.test(key) && key !== CACHE;
+  event.waitUntil(caches.keys()
+    .then((keys) => Promise.all(keys.filter(stale).map((key) => caches.delete(key))))
+    .then(() => self.clients.claim()));
+});
+
+// Inne metody i inne źródła przechodzą bez service workera.
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
+  event.respondWith(networkFirst(event));
+});
+
+// Odpowiedź z sieci idzie do strony, a jej kopia do pamięci (waitUntil: zapis może skończyć się już po odpowiedzi).
+// Zapisujemy tylko pełne odpowiedzi 200 bez przekierowania (przekierowanej odpowiedzi z pamięci nawigacja nie
+// przyjmie); 404 i inne przechodzą bez zapisu.
+async function networkFirst(event) {
+  const { request } = event;
+  let response;
+  try {
+    response = await fetch(request);
+  } catch {
+    return fromCache(request);
+  }
+  if (response.status === 200 && !response.redirected) {
+    const copy = response.clone();
+    event.waitUntil(caches.open(CACHE).then((cache) => cache.put(request, copy)));
+  }
+  return response;
+}
+
+// Bez sieci: kopia spod tego samego adresu, a strona z innym ?parametrem (np. senior/?demo albo z kodu QR) dostaje
+// zapisaną stronę z tej samej ścieżki. Bez kopii błąd sieci, jak bez service workera: plik nie dostaje cudzej treści,
+// a nieznana strona nie dostaje strony spod innej ścieżki (względne adresy CSS i skryptów by się rozjechały).
+async function fromCache(request) {
+  const cache = await caches.open(CACHE);
+  const exact = await cache.match(request);
+  if (exact) return exact;
+  const page = request.mode === "navigate" ? await cache.match(request, { ignoreSearch: true }) : undefined;
+  return page ?? Response.error();
+}

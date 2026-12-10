@@ -7,7 +7,8 @@
   "scripts": {
     "test:unit": "node --test \"tests/unit/*.test.mjs\"",
     "test:e2e": "playwright test",
-    "serve": "node tests/serve.mjs"
+    "serve": "node tests/serve.mjs",
+    "icons": "node scripts/icons.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

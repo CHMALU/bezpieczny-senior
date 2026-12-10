@@ -417,3 +417,14 @@ setInterval(() => {
   updateClock(clock, now);
   screenFor(state.route).tick?.(view.firstElementChild, now);
 }, CLOCK_REFRESH_MS);
+
+// Praca bez internetu: service worker z katalogu głównego strony (../sw.js, zasięg na obie strony). Rejestracja po
+// wczytaniu, żeby nie zabierać łącza plikom ekranu. Jej błąd (brak wsparcia, zablokowana pamięć, Playwright blokuje
+// service workery) niczego nie psuje: aplikacja od service workera nie zależy.
+if ('serviceWorker' in navigator) {
+  addEventListener('load', async () => {
+    try {
+      await navigator.serviceWorker.register(new URL('../sw.js', import.meta.url));
+    } catch { /* bez pracy offline */ }
+  });
+}

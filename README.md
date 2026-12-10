@@ -27,6 +27,26 @@ uruchomieniu z `--enable-speech-dispatcher`; bez polskiego głosu przełącznik 
 Strona to statyczne pliki (HTML, CSS, moduły ES) bez kroku budowania i bez zapytań na zewnątrz. Wszystkie ścieżki są
 względne, więc działa też pod podkatalogiem (GitHub Pages: `/bezpieczny-senior/`).
 
+## Instalacja i praca bez internetu
+
+Aplikację seniora można dodać do ekranu początkowego telefonu (manifest `senior/manifest.webmanifest`, ikony w
+`icons/`). Zainstalowana uruchamia się bez paska przeglądarki (`display: standalone`) i od razu na pulpicie, bez ekranu
+startowego.
+
+Po jednej wizycie z internetem obie strony (`/` i `/senior/`) działają też bez sieci: service worker `sw.js` przy
+instalacji zapisuje wszystkie pliki z listy `ASSETS`. Pliki zawsze najpierw pobiera z sieci (i odświeża nimi swoją
+kopię), a kopię podaje dopiero, gdy sieci nie ma. Przy słabym Wi-Fi w sali lepiej je wyłączyć (tryb samolotowy):
+strona bierze wtedy pliki od razu z pamięci, zamiast czekać na sieć.
+
+Przy każdym wdrożeniu zmiany plików:
+
+- podbić numer w `CACHE` w `sw.js` (`bs-v1` → `bs-v2` …): telefony pobiorą wtedy cały komplet na nowo, a stara kopia
+  zniknie;
+- nowy plik strony dopisać do `ASSETS` w `sw.js` (test `tests/unit/sw-assets.test.mjs` pilnuje pełnej listy).
+
+Ikony PNG powstają z `icons/icon.svg` (jak ikona aplikacji na pulpicie: tarcza w kolorze `--primary` z białym ✓)
+poleceniem `npm run icons` (Chromium z Playwrighta).
+
 ## Uruchomienie i testy
 
 Wymagany Node 24 lub nowszy.

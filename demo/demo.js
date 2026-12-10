@@ -125,3 +125,12 @@ function applyScale() {
 }
 addEventListener('resize', applyScale);
 applyScale();
+
+// Praca bez internetu: ten sam service worker co w aplikacji seniora (../sw.js, zob. senior/app.js).
+if ('serviceWorker' in navigator) {
+  addEventListener('load', async () => {
+    try {
+      await navigator.serviceWorker.register(new URL('../sw.js', import.meta.url));
+    } catch { /* bez pracy offline */ }
+  });
+}
