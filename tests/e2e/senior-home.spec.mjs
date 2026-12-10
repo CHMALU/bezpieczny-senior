@@ -46,8 +46,9 @@ test('ekran główny: Tarcza, „Pomóż mi”, kafelki, Anna z „Zadzwoń” w
   await expect(home).toContainText('Czwartek, 10 grudnia');
   await expect(home.getByRole('button', { name: COPY.btnHelp })).toHaveAccessibleDescription(HOME_COPY.helpSub);
   await expect(home.getByRole('button', { name: COPY.btnCallAnna })).toHaveCount(0);
-  for (const copy of [COPY.protected, COPY.shieldSummary, ...Object.values(HOME_COPY.familyFeatures),
-    ...HOME_COPY.recentEarlier.map(({ text }) => text)]) await expect(home).toContainText(copy);
+  for (const copy of [COPY.protected, COPY.shieldSummary, ...HOME_COPY.recentEarlier.map(({ text }) => text)]) {
+    await expect(home).toContainText(copy);
+  }
   for (const name of [HOME_COPY.protectionTitle, HOME_COPY.familyTitle, HOME_COPY.recentTitle]) {
     await expect(home.getByRole('heading', { level: 2, name })).toBeVisible();
   }
@@ -76,7 +77,9 @@ test('kafelki ekranu głównego: Wiadomości → lista (z licznikiem nowych), Tr
   }
   await messages.click();
   await expect(page.locator('[data-screen=inbox]')).toBeVisible();
-  await page.getByRole('button', { name: COPY.btnBack }).click();
+  // Lista Wiadomości to ekran główny aplikacji SMS: bez „Wróć”, wychodzi się systemowym Wstecz.
+  await expect(page.locator('[data-screen=inbox]').getByRole('button', { name: COPY.btnBack })).toHaveCount(0);
+  await page.getByRole('button', { name: COPY.navBack }).click();
   await expect(home).toBeVisible();
   await ai.click();
   await expect(page.locator('[data-screen=antyai]')).toContainText(AI_COPY.settingsLead);
@@ -168,7 +171,7 @@ test('podwójne dotknięcie w jednym miejscu z detail = 1 (jak w Safari) nie kli
   await gotoStep(page, 'inbox'); // lista: wpis 1
   await page.locator('[data-thread=anna]').click(); // rozmowa: wpis 2
   await expect(page.locator('[data-screen=thread]')).toBeVisible();
-  const box = await page.getByRole('button', { name: COPY.btnBack }).boundingBox();
+  const box = await page.getByRole('button', { name: COPY.navBack }).boundingBox();
   const point = [box.x + box.width / 2, box.y + box.height / 2];
   // Dotknięcie w punkcie: pointerdown z typem touch i click z detail = 1; zwraca akcję trafionego elementu.
   const tapAt = ([x, y]) => page.evaluate(([px, py]) => {
@@ -178,9 +181,9 @@ test('podwójne dotknięcie w jednym miejscu z detail = 1 (jak w Safari) nie kli
     el.dispatchEvent(new MouseEvent('click', { ...init, detail: 1 }));
     return el.closest('[data-action]')?.dataset.action ?? null;
   }, [x, y]);
-  expect(await tapAt(point)).toBe('back');
-  // Drugie dotknięcie trafia w „Wróć” listy, które leży w tym samym miejscu: bez osłony wyszłoby z listy.
-  expect(await tapAt(point)).toBe('back');
+  expect(await tapAt(point)).toBe('nav-back');
+  // Drugie dotknięcie trafia w Wstecz paska nawigacji, który leży w tym samym miejscu: bez osłony wyszłoby z listy.
+  expect(await tapAt(point)).toBe('nav-back');
   await expect(page.locator('[data-screen=inbox]')).toBeVisible();
   await page.waitForTimeout(450); // po przerwie to już nowe dotknięcie
   await expect(page.locator('[data-screen=inbox]')).toBeVisible();

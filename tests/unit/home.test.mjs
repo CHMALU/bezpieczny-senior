@@ -25,7 +25,7 @@ test('teksty ekranu głównego i wspólnych Wiadomości (dokładnie jak w ustale
   assert.equal(COPY.btnCallShort, 'Zadzwoń');
   assert.equal(COPY.inboxTitle, 'Wiadomości');
   assert.equal(COPY.inboxSources, 'SMS i WhatsApp w jednym miejscu');
-  assert.equal(HOME_COPY.familyFeatures.alerts, 'Dostaje powiadomienia o oszustwach');
+  assert.equal(HOME_COPY.relation, 'córka');
 });
 
 test('data słownie: dzień tygodnia wielką literą i miesiąc w dopełniaczu', () => {
@@ -41,7 +41,7 @@ test('licznik nowych wiadomości po polsku', () => {
 // Przycisk z data-action (cały element, do sprawdzania treści).
 const buttonOf = (html, action) => new RegExp(`<button[^>]*data-action="${action}"[^>]*>(?:(?!</button>)[^])*</button>`).exec(html)[0];
 
-test('ekran główny: powitanie z datą, Tarcza, „Pomóż mi”, kafelki Wiadomości i Trybu Anty-AI, Anna z „Zadzwoń”, Ostatnio', () => {
+test('ekran główny: powitanie z datą, Tarcza, „Pomóż mi”, wiersze Wiadomości i Trybu Anty-AI, Anna z „Zadzwoń”, Ostatnio', () => {
   const html = render(stateForStep('launcher'), env);
   assert.match(html, /^\s*<section data-screen="home"/);
   assert.ok(text(html).includes(`${COPY.greetingEvening}, ${SENIOR.name}`));
@@ -66,7 +66,9 @@ test('ekran główny: powitanie z datą, Tarcza, „Pomóż mi”, kafelki Wiado
   assert.equal(text(call).trim(), COPY.btnCallShort);
   assert.match(call, /aria-describedby="family-anna"/);
   assert.match(html, /id="family-anna"[^>]*>(?:(?!<\/p>)[^])*Anna(?:(?!<\/p>)[^])*córka/);
-  for (const feature of Object.values(HOME_COPY.familyFeatures)) assert.ok(text(html).includes(feature), feature);
+  // Mało pojemników: „Ochrona” to jedna lista wierszy, bez kafelków i bez listy funkcji rodziny (brzmiała jak oferta).
+  assert.match(html, /<ul class="home-list" aria-labelledby="home-protection">/);
+  assert.doesNotMatch(html, /home-tile|home-family__features/);
   for (const title of [HOME_COPY.protectionTitle, HOME_COPY.familyTitle, HOME_COPY.recentTitle]) {
     assert.match(html, new RegExp(`<h2[^>]*>${title}</h2>`), title);
   }

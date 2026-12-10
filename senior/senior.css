@@ -42,11 +42,13 @@ button { font: inherit; color: inherit; }
   background: var(--bg);
 }
 
-/* Pulpit: zrzut telefonu od góry, wyśrodkowany, tło poza nim. Zrzut jest tłem korzenia, nie ekranu: zostaje pod
-   ekranem, który rośnie z ikony (motion.js), aż do końca wzrostu. Rozmiar liczony od okna, nie od wysokości korzenia
-   (rosnący ekran może być wyższy), tak samo jak .pulpit niżej. */
+/* Pulpit: zrzut telefonu od góry, wyśrodkowany. Zrzut jest tłem korzenia, nie ekranu: zostaje pod ekranem, który
+   rośnie z ikony (motion.js), aż do końca wzrostu. Rozmiar liczony od okna, nie od wysokości korzenia (rosnący ekran
+   może być wyższy), tak samo jak .pulpit niżej. Poza zrzutem (niski albo szeroki ekran, np. 360×640, iPhone w Safari)
+   ten sam zrzut rozciągnięty na cały korzeń, rozmyty i przyciemniony (pulpit-tlo.jpg), zamiast czarnych pasów. */
 #app[data-surface="wallpaper"] {
-  background: var(--wallpaper) url("assets/pulpit.jpg") center top / var(--pulpit-w) auto no-repeat;
+  background: url("assets/pulpit.jpg") center top / var(--pulpit-w) auto no-repeat,
+    var(--wallpaper) url("assets/pulpit-tlo.jpg") center top / cover no-repeat;
   color: var(--on-wallpaper);
 }
 
@@ -151,16 +153,15 @@ button { font: inherit; color: inherit; }
   gap: 16px;
   margin: 0;
   color: var(--primary-dark);
-  font-size: 36px;
+  font-size: var(--fs-title);
   line-height: 1.15;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .start__mark { width: 112px; height: 112px; color: var(--primary); }
-.start__lead { margin: 16px 0 0; font-size: 24px; line-height: 1.35; }
-.start .start__hint { margin-top: 32px; font-size: 22px; line-height: 1.4; } /* .card niżej zeruje margines */
-.start .btn { justify-content: center; }
-.start__footer { margin: 20px 0 0; color: var(--text-muted); }
+.start__lead { margin: 16px 0 0; font-size: var(--fs-head); line-height: 1.35; }
+.start__hint { margin: 32px 0 0; line-height: 1.4; }
+.start__footer { margin: 20px 0 0; color: var(--text-muted); font-size: var(--fs-meta); }
 
 /* Pulpit: przezroczysta warstwa na całym korzeniu (pod paskiem stanu i banerem), w niej kontener o wymiarach zrzutu
    (1080×2340). --px to jeden piksel zrzutu, więc pozycje i rozmiary niżej są wprost z pikseli zrzutu. */
@@ -176,7 +177,7 @@ button { font: inherit; color: inherit; }
 }
 
 /* Podpisy i zegar jak systemowe na zrzucie: czcionka systemu, białe, z miękkim cieniem. */
-.pulpit__clock, .app-icon__label {
+.pulpit__clock, .app-icon__label, .pulpit__texts {
   color: var(--on-wallpaper);
   font-family: var(--font-clock);
   text-shadow: 0 0 calc(5 * var(--px)) var(--os-text-shadow), 0 calc(2 * var(--px)) calc(3 * var(--px)) var(--os-text-shadow);
@@ -234,6 +235,30 @@ button { font: inherit; color: inherit; }
   text-align: center;
 }
 
+/* Polskie podpisy ikon ze zrzutu (angielskie zamazane na zrzucie) w siatce pulpitu: wiersz co 295 px zrzutu, kolumna
+   co 250 px, tak jak podpis naszej ikony w pierwszym rzędzie. Opis pogody w widżecie pod „Wrocław”. */
+.pulpit__texts { position: absolute; inset: 0; pointer-events: none; }
+
+.pulpit__label {
+  position: absolute;
+  top: calc((943.5 + (var(--row) - 1) * 295) * var(--px));
+  left: calc((164.5 + var(--col) * 250) * var(--px));
+  translate: -50% 0;
+  font-size: calc(32 * var(--px));
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.pulpit__weather {
+  position: absolute;
+  top: calc(546 * var(--px));
+  left: calc(121 * var(--px));
+  display: grid;
+  font-size: calc(44 * var(--px));
+  line-height: calc(52 * var(--px));
+  white-space: nowrap;
+}
+
 /* Licznik nieprzeczytanych jak przy Messengerze na zrzucie: kółko na prawym górnym rogu ikony. */
 .os-badge {
   position: absolute;
@@ -264,26 +289,27 @@ button { font: inherit; color: inherit; }
 /* Tytuł ekranu (powitanie ekranu aplikacji ma własny wygląd w home.css) */
 .greeting, .screen__title {
   margin: clamp(12px, 3dvh, 28px) 0 16px;
-  font-size: 32px;
+  font-size: var(--fs-title);
   line-height: 1.2;
   font-weight: 700;
 }
 
-/* Duże przyciski: ikona w kółku i podpis */
-.actions { display: grid; gap: 16px; margin-top: auto; padding-top: 24px; }
+/* Duże przyciski: ikona i podpis na środku, stała wysokość (jak przycisk aplikacji, nie płyta kiosku) */
+.actions { display: grid; gap: 14px; margin-top: auto; padding-top: 24px; }
 
 .btn {
   display: flex;
   align-items: center;
-  gap: 16px;
+  justify-content: center;
+  gap: 12px;
   width: 100%;
-  min-height: clamp(var(--tap-min), 12.5dvh, 108px);
-  padding: 10px 20px 10px 12px;
+  min-height: var(--btn-h);
+  padding: 8px 20px;
   border: 0;
-  border-radius: 24px;
+  border-radius: var(--radius-btn);
   background: var(--primary);
   color: var(--on-primary);
-  font-size: 24px;
+  font-size: var(--fs-head);
   font-weight: 700;
   line-height: 1.2;
   text-align: left;
@@ -291,18 +317,10 @@ button { font: inherit; color: inherit; }
 }
 
 .btn:active { background: var(--primary-dark); }
-
-.btn .icon {
-  width: 52px;
-  height: 52px;
-  padding: 12px;
-  border-radius: 50%;
-  background: var(--primary-dark);
-}
+.btn .icon { width: 30px; height: 30px; }
 
 .btn--secondary { background: var(--surface); color: var(--primary-dark); box-shadow: inset 0 0 0 2px var(--primary); }
 .btn--secondary:active { background: var(--bubble); }
-.btn--secondary .icon { background: var(--bubble); }
 
 /* Pomocnik: nazwa ze znaczkiem „AI”, zdanie o AI, mikrofon i podpowiedź; „Słucham…”; rozmowa i „Zaczynamy” */
 .ai-badge {
@@ -373,13 +391,8 @@ button { font: inherit; color: inherit; }
 /* Warianty dużych przycisków. Jasny i obrysowany są tylko na czerwonej blokadzie (czerwień nie wycieka gdzie indziej). */
 .blocked .btn--light { background: var(--surface); color: var(--danger-text); }
 .blocked .btn--light:active { background: var(--danger-bg); }
-.blocked .btn--light .icon { background: var(--danger-bg); }
 .blocked .btn--outline { background: transparent; color: var(--on-primary); box-shadow: inset 0 0 0 2px var(--on-primary); }
 .blocked .btn--outline:active { background: var(--danger-text); }
-.blocked .btn--outline .icon { background: var(--danger-text); }
-.btn--hangup { justify-content: center; background: var(--danger); color: var(--on-primary); }
-.btn--hangup:active { background: var(--danger-text); }
-.btn--hangup .icon { background: var(--danger-text); }
 
 /* Pasek na górze ekranu: „Wróć”, w rozmowie oszustwa też 🔊 „Przeczytaj” na prawo (oba w jednym wierszu od 360 px,
    na węższym ekranie „Przeczytaj” w drugim wierszu) */
@@ -396,7 +409,7 @@ button { font: inherit; color: inherit; }
   background: var(--surface);
   color: var(--primary-dark);
   box-shadow: inset 0 0 0 2px var(--primary);
-  font-size: 22px;
+  font-size: var(--fs-body);
   font-weight: 700;
   cursor: pointer;
 }
@@ -414,7 +427,7 @@ button { font: inherit; color: inherit; }
   min-height: 0;
   overflow: hidden;
   margin: 4px 12px 6px;
-  border-radius: 24px;
+  border-radius: var(--radius-card);
   background: var(--surface);
   color: var(--text);
   box-shadow: 0 6px 18px color-mix(in srgb, var(--text) 22%, transparent),
@@ -437,19 +450,19 @@ button { font: inherit; color: inherit; }
 .banner__btn:active { background: var(--bubble); }
 
 /* Wiersz aplikacji jak w One UI: mała ikona naszych Wiadomości (ta sama grafika co w doku), nazwa, „•”, czas. To
-   ozdoba (aria-hidden), więc może być mniejsza niż 20 px. */
+   ozdoba (aria-hidden), tekst pomocniczy: 18 px. */
 .banner__app {
   display: flex;
   align-items: center;
   gap: 6px;
   margin-bottom: 4px;
   color: var(--text-muted);
-  font-size: 16px;
-  line-height: 1.25;
+  font-size: var(--fs-meta);
+  line-height: 1.2;
 }
 
 .banner__app-icon { flex: none; width: 22px; height: 22px; }
-.banner__from { font-size: 22px; font-weight: 700; line-height: 1.2; }
+.banner__from { font-size: var(--fs-body); font-weight: 700; line-height: 1.2; }
 
 /* Treść SMS-a zwykłym tekstem, najwyżej 2 linie z wielokropkiem (całą pokazuje rozmowa). */
 .banner__text {
@@ -508,9 +521,9 @@ button { font: inherit; color: inherit; }
 [data-banner-phase="scanning"] .banner__result { visibility: hidden; }
 [data-banner-phase="done"] .banner__scanning { visibility: hidden; }
 
-/* Niższe ekrany. Powiadomienie: do 839 px treść w 1 linii, do 759 px mniejsze odstępy, a dopiero na naprawdę niskim
-   (do 719 px, np. 360×640) bez wiersza aplikacji, żeby na pulpicie nie zasłaniało pierwszego rzędu ikon (od ok. 32 %
-   wysokości zrzutu). W Pomocniku pod banerem duży przycisk ma wysokość minimalną, a niżej mniejsze są też odstępy,
+/* Niższe ekrany. Powiadomienie: do 839 px treść w 1 linii, do 759 px mniejsze odstępy, a na naprawdę niskim (do 719 px,
+   np. 360×640) jeszcze ciaśniej, ale z wierszem aplikacji „Wiadomości • teraz” (bez niego to zwykła karta, nie
+   powiadomienie), żeby na pulpicie nie zasłaniało pierwszego rzędu ikon (od ok. 32 % wysokości zrzutu). W Pomocniku pod banerem duży przycisk ma wysokość minimalną, a niżej mniejsze są też odstępy,
    żeby wszystkie przyciski („Wróć”) zmieściły się pod banerem nad paskiem nawigacji. Ekran aplikacji: home.css. */
 @media (max-height: 899px) {
   #app:has([data-banner]) .helper .btn { min-height: var(--tap-min); }
@@ -529,12 +542,20 @@ button { font: inherit; color: inherit; }
 
 @media (max-height: 759px) {
   .banner__btn { padding-block: 8px 10px; }
-  .banner__from { font-size: 20px; }
   .banner__shield { margin-top: 6px; padding-top: 6px; }
 }
 
 @media (max-height: 719px) {
-  .banner__app { display: none; }
+  .banner__card { margin-top: 2px; }
+  .banner__btn { padding-block: 6px 7px; }
+  .banner__app { margin-bottom: 1px; line-height: 1.1; }
+  .banner__app-icon { width: 18px; height: 18px; }
+  .banner__from { line-height: 1.1; }
+  .banner__text { margin-top: 0; line-height: 1.25; }
+  .banner__shield { margin-top: 4px; padding-top: 4px; }
+  .banner__shield > * { line-height: 1.15; }
+  .banner__scan, .banner__alert { width: 30px; height: 30px; }
+  .banner__progress { margin-top: 4px; }
 }
 
 /* Wąski telefon (np. 360 px): mniejszy znak i odstępy, żeby „Tarcza sprawdza wiadomość…” zmieściło się całe w jednej
@@ -586,7 +607,8 @@ button { font: inherit; color: inherit; }
   line-height: 1.35;
 }
 
-/* Kółko z inicjałem (wiersz Rodziny; kolory kontaktów i podejrzanego nadawcy w sms.css) */
+/* Kółko z inicjałem kontaktu: Anna wszędzie --primary z białą literą (ekran aplikacji, Wiadomości, połączenie);
+   kolory innych kontaktów i podejrzanego nadawcy w sms.css */
 .avatar {
   flex: none;
   display: grid;
@@ -594,41 +616,33 @@ button { font: inherit; color: inherit; }
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  background: var(--bubble);
-  color: var(--primary-dark);
-  font-size: 24px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: var(--fs-head);
   font-weight: 700;
 }
 
 .avatar .icon { width: 28px; height: 28px; }
 
-/* Komunikat po zgłoszeniu */
+/* Komunikat po zgłoszeniu: jedno spokojne pole, zwykłe pismo (pogrubione 5 linii krzyczało) */
 .toast {
   display: flex;
   align-items: flex-start;
-  gap: 14px;
+  gap: 12px;
   margin: 0 0 16px;
-  padding: 16px;
-  border-radius: 20px;
+  padding: 12px 16px;
+  border-radius: var(--radius-btn);
   background: var(--ok-bg);
   color: var(--ok);
-  font-weight: 700;
+  line-height: 1.35;
 }
 
-.toast .icon {
-  width: 40px;
-  height: 40px;
-  padding: 8px;
-  border-radius: 50%;
-  background: var(--ok);
-  color: var(--ok-bg);
-  stroke-width: 3;
-}
+.toast .icon { width: 28px; height: 28px; margin-top: 1px; stroke-width: 2.6; }
 
 /* Karta ostrzeżenia w rozmowie oszustwa (układ rozmowy w sms.css) */
 .warning {
   padding: 14px 16px 16px;
-  border-radius: 20px;
+  border-radius: var(--radius-btn);
   background: var(--danger-bg);
   box-shadow: inset 0 0 0 2px var(--danger);
   color: var(--danger-text);
@@ -639,7 +653,7 @@ button { font: inherit; color: inherit; }
   align-items: flex-start;
   gap: 12px;
   margin: 0 0 10px;
-  font-size: 22px;
+  font-size: var(--fs-body);
   line-height: 1.3;
   font-weight: 700;
 }
@@ -703,33 +717,80 @@ button { font: inherit; color: inherit; }
 }
 
 .blocked__mark .mark { width: 66%; height: 66%; }
-.blocked__title { margin: 24px 0 12px; font-size: clamp(30px, 9.2vw, 36px); line-height: 1.15; font-weight: 800; }
-.blocked__text { margin: 0; font-size: 22px; line-height: 1.45; }
+.blocked__title { margin: 24px 0 12px; font-size: var(--fs-title); line-height: 1.15; font-weight: 700; }
+.blocked__text { margin: 0; line-height: 1.45; }
 .blocked .actions { width: 100%; }
 
-/* Połączenie */
+/* Połączenie jak ekran rozmowy w telefonie: u góry kto i czas, niżej rząd przycisków rozmowy (ozdoba, bez akcji),
+   na dole okrągły czerwony „Rozłącz” z podpisem pod spodem */
 .call__who {
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-top: clamp(24px, 10dvh, 96px);
+  margin-top: clamp(8px, 5dvh, 72px);
   text-align: center;
 }
 
+/* Kółko Anny jak w Wiadomościach i na ekranie aplikacji (--primary), z jasną obwódką na ciemnym tle połączenia */
 .call__avatar {
   display: grid;
   place-items: center;
-  width: 136px;
-  height: 136px;
+  width: clamp(88px, 16dvh, 120px);
+  height: clamp(88px, 16dvh, 120px);
   border-radius: 50%;
-  background: var(--bubble);
-  color: var(--primary-dark);
-  font-size: 64px;
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--on-primary) 35%, transparent);
+  font-size: clamp(44px, 7.5dvh, 56px);
   font-weight: 700;
 }
 
-.call__name { margin: 24px 0 8px; font-size: 34px; line-height: 1.2; }
-.call__status { margin: 0; font-size: 26px; font-variant-numeric: tabular-nums; }
+.call__name { margin: 20px 0 6px; font-size: var(--fs-title); line-height: 1.2; }
+.call__status { margin: 0; font-size: var(--fs-head); font-variant-numeric: tabular-nums; }
+
+.call__controls {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 24px;
+}
+
+.call__control, .call__hangup {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  font-size: var(--fs-meta);
+  line-height: 1.2;
+}
+
+.call__circle {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--on-primary) 16%, transparent);
+}
+
+.call__circle .icon { width: 30px; height: 30px; }
+
+.call__end { display: grid; justify-items: center; padding-top: clamp(20px, 5dvh, 40px); }
+
+.call__hangup {
+  min-width: 120px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--on-primary);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.call__hangup .call__circle { width: 80px; height: 80px; background: var(--danger); }
+.call__hangup .icon { width: 34px; height: 34px; }
+.call__hangup:active .call__circle { background: var(--danger-text); }
 
 /* Podgląd zdjęcia: „Wyślij” zaraz pod zdjęciem (nie na dole ekranu, gdzie leży karta Pomocnika) */
 .actions--inline { margin-top: 0; }

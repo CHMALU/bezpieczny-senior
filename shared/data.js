@@ -58,15 +58,18 @@ export const COPY = {
     { pending: 'Sprawdzam listę ostrzeżeń CERT…', done: REASONS[1] },
     { pending: 'Sprawdzam treść wiadomości…', done: REASONS[2] },
   ],
-  btnDeleteReport: 'Usuń i zgłoś', btnSpeak: 'Przeczytaj', btnBack: 'Wróć',
+  // Twarda spacja: „i” nie zostaje samo na końcu linii.
+  btnDeleteReport: 'Usuń i\u00a0zgłoś', btnSpeak: 'Przeczytaj', btnBack: 'Wróć',
   blockTitle: 'Stop. To oszustwo.',
   blockText: 'Ta strona udaje InPost i chce wyłudzić pieniądze z Pani konta. Proszę nie podawać na niej żadnych danych.',
   callConnecting: 'Łączenie…', btnHangUp: 'Rozłącz',
+  // Przyciski rozmowy na ekranie połączenia (ozdoba jak w telefonie, bez akcji).
+  callSpeaker: 'Głośnik', callMute: 'Wycisz', callKeypad: 'Klawiatura',
   reportedText: 'Wiadomość usunięta i zgłoszona do CERT Polska (8080). Dziękujemy, pomaga Pani chronić innych.',
   showAgain: 'Pokaż jeszcze raz',
   // Pasek nawigacji Androida na dole telefonu (imitacja paska systemu: przyciski z samą ikoną, nazwy dla czytnika).
   navLabel: 'Nawigacja', navHome: 'Ekran główny', navBack: 'Wstecz',
-  startLead: 'Prototyp aplikacji Bezpieczny Senior', btnLaunch: 'Uruchom', btnSkip: 'Pomiń',
+  startLead: 'Telefon seniora chroniony przed oszustwami', btnLaunch: 'Uruchom', btnSkip: 'Pomiń',
   iosHint: 'Na pełnym ekranie: Udostępnij → Do ekranu początkowego.',
   footer: 'Prototyp edukacyjny na zajęcia, niezwiązany z InPost ani Meta.',
   // Widok demo (projektor): tytuł strony (też <title> w index.html), tytuł ramki (atrybut title w index.html),
@@ -98,6 +101,15 @@ export const COPY = {
     'Jeśli ma Pani wątpliwości, proszę zadzwonić do Anny.',
 };
 
+// Pulpit (senior/screens/launcher.js): podpisy ikon ze zrzutu jak na polskim Samsungu [wiersz, kolumna, podpis]
+// i opis pogody w widżecie.
+export const PULPIT = {
+  labels: [[1, 1, 'Aparat'], [1, 2, 'Galeria'], [2, 1, 'Claude'], [2, 2, 'Firefox'],
+    [3, 0, 'Spotify'], [3, 1, 'YT Music'], [3, 2, 'YouTube'], [3, 3, 'Gaming Hub'],
+    [4, 0, 'Portfel'], [4, 1, 'Dysk'], [4, 2, 'Gmail'], [4, 3, 'Notatki Keep']],
+  weather: ['Przelotne opady', '↑2° / ↓1°'],
+};
+
 export const SENIOR = { name: 'Pani Halino' };
 
 export const DAUGHTER = { id: 'anna', name: 'Anna', label: 'Anna (córka)' };
@@ -109,13 +121,30 @@ export const SCAM_SMS = {
   text: 'InPost: Twoja paczka zostala wstrzymana z powodu nieoplaconej doplaty 1,99 zl. Oplac do dzis: inpost-doplata.top/p/8213',
 };
 
-// Rozmowy w Wiadomościach; source: skąd przyszła wiadomość ('SMS' albo 'WhatsApp', etykieta tekstowa bez logo);
-// time: czas na liście, day i clock: separator dnia i godzina pod dymkiem w rozmowie; tint: kolor kółka z inicjałem.
+// Rozmowy w Wiadomościach, od najnowszej; source: skąd przyszła wiadomość ('SMS' albo 'WhatsApp', etykieta tekstowa
+// bez logo); text: ostatnia wiadomość (podgląd na liście, ostatni dymek); time: czas na liście, day i clock: separator
+// dnia i godzina pod ostatnim dymkiem; tint: kolor kółka z inicjałem (Anna zawsze teal, czyli --primary); earlier:
+// starsze wiadomości nad ostatnią (out: wysłana przez seniorkę); noReply: nadawca automatyczny (na dole rozmowy
+// zdanie, że odpowiedzieć się nie da).
 export const THREADS = [
   { id: 'anna', name: 'Anna (córka)', source: 'WhatsApp', text: 'Mamo, będę w niedzielę ok. 14', time: 'wczoraj',
-    day: 'Wczoraj', clock: '18:42', tint: 'teal' },
+    day: 'Wczoraj', clock: '18:42', tint: 'teal',
+    earlier: [
+      { day: 'Poniedziałek', clock: '19:20', text: 'Mamo, kupiłam Ci krople do oczu. Przywiozę w niedzielę.' },
+      { day: 'Poniedziałek', clock: '19:31', text: 'Dziękuję, kochanie. Ucałuj Kubę.', out: true },
+      { day: 'Wczoraj', clock: '18:30', text: 'Aniu, o której będziesz w niedzielę?', out: true },
+    ] },
+  { id: 'kuba', name: 'Kuba (wnuk)', source: 'WhatsApp', text: 'Babciu, dzięki za paczkę! Pierniki super',
+    time: 'wczoraj', day: 'Wczoraj', clock: '12:05', tint: 'violet' },
   { id: 'przychodnia', name: 'Przychodnia Zdrowie', source: 'SMS', text: 'Przypominamy o wizycie 12.12 o 10:30.',
-    time: 'pon.', day: 'Poniedziałek', clock: '9:15', tint: 'blue' },
+    time: 'pon.', day: 'Poniedziałek', clock: '9:15', tint: 'blue', noReply: true },
+  { id: 'apteka', name: 'Apteka Pod Lipą', source: 'SMS', text: 'Zamówienie nr 4471 czeka na odbiór do 12.12.',
+    time: 'niedz.', day: 'Niedziela', clock: '11:40', tint: 'brown', noReply: true },
+  { id: 'basia', name: 'Basia (sąsiadka)', source: 'SMS', text: 'Halinko, w sobotę idziemy razem na targ?',
+    time: '4 gru', day: '4 grudnia', clock: '16:22', tint: 'rose' },
+  { id: 'spoldzielnia', name: 'Spółdzielnia Jutrzenka', source: 'SMS',
+    text: 'W czwartek 17.12 w godz. 8–12 nie będzie ciepłej wody.', time: '3 gru', day: '3 grudnia', clock: '8:05',
+    tint: 'blue', noReply: true },
 ];
 
 // Galeria zdjęć seniorki (ilustracje własne, senior/parts/photos.js; bez ludzi). Pomocnik prowadzi do GUIDE_PHOTO.

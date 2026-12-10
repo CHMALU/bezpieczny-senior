@@ -95,8 +95,11 @@ test('lista: kółka z inicjałem kontaktu, podejrzany nadawca z tarczą, nieprz
   assert.doesNotMatch(read, /thread-item__count/);
 });
 
-test('wspólne Wiadomości: źródło każdej rozmowy (Anna przez WhatsApp, przychodnia i oszustwo przez SMS)', () => {
-  assert.deepEqual(Object.fromEntries(THREADS.map((t) => [t.id, t.source])), { anna: 'WhatsApp', przychodnia: 'SMS' });
+test('wspólne Wiadomości: źródło każdej rozmowy (rodzina przez WhatsApp, reszta i oszustwo przez SMS)', () => {
+  assert.deepEqual(Object.fromEntries(THREADS.map((t) => [t.id, t.source])), {
+    anna: 'WhatsApp', kuba: 'WhatsApp', przychodnia: 'SMS', apteka: 'SMS', basia: 'SMS', spoldzielnia: 'SMS',
+  });
+  assert.equal(THREADS[0].id, 'anna', 'Anna najnowsza (pierwsza pod oszustwem; cel Pomocnika)');
   assert.equal(SCAM_SMS.source, 'SMS');
 });
 
@@ -195,13 +198,18 @@ test('rozmowa jak w aplikacji do SMS-ów: pasek z „Wróć”, kółkiem i nada
     'wysłane zdjęcie pod wiadomością Anny, nad dołem');
 });
 
-test('zwykła rozmowa: jeden dymek z treścią, bez ostrzeżenia i bez „Usuń i zgłoś”', () => {
+test('zwykła rozmowa: dymki starszych wiadomości i ostatniej, bez ostrzeżenia i bez „Usuń i zgłoś”', () => {
   for (const t of THREADS) {
     const html = thread.render(at(`#/thread/${t.id}`, 'inbox'), env);
-    assert.equal(html.match(/data-bubble/g).length, 1, t.id);
+    assert.equal(html.match(/data-bubble/g).length, 1 + (t.earlier?.length ?? 0), t.id);
+    assert.ok(html.lastIndexOf('data-bubble') < html.indexOf(t.text), `${t.id}: ostatnia wiadomość w ostatnim dymku`);
     assert.ok(text(html).includes(t.text) && text(html).includes(t.name), t.id);
     assert.ok(!html.includes(COPY.warningTitle) && !html.includes('delete-report'), t.id);
   }
+  // Z Anną starsze wiadomości w obie strony, separator dnia raz na dzień.
+  const anna = thread.render(at('#/thread/anna', 'inbox'), env);
+  assert.equal(anna.match(/class="msg msg--out"/g).length, THREADS[0].earlier.filter((m) => m.out).length);
+  assert.deepEqual([...anna.matchAll(/<p class="conv__day">([^<]*)</g)].map((m) => m[1]), ['Poniedziałek', 'Wczoraj']);
   assert.ok(thread.hasThread('scam-inpost') && thread.hasThread('anna') && thread.hasThread('przychodnia'));
   assert.ok(!thread.hasThread('nieznana') && !thread.hasThread(''));
 });

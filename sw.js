@@ -40,6 +40,7 @@ const ASSETS = [
   "./shared/data-home.js",
   "./shared/scenario-antyai.js",
   "./senior/assets/pulpit.jpg",
+  "./senior/assets/pulpit-tlo.jpg",
   "./senior/parts/appbar.js",
   "./senior/parts/banner.js",
   "./senior/parts/button.js",

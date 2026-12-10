@@ -45,6 +45,11 @@ const PATHS = {
     + '<path d="M6.5 7l.9 11.6a2 2 0 0 0 2 1.85h5.2a2 2 0 0 0 2-1.85L17.5 7"/>',
   hangUp: `<path transform="rotate(135 12 12)" d="${HANDSET}"/>`,
   speaker: '<path d="M4 9.5h3.5l5-4v13l-5-4H4z"/><path d="M16 9a4.25 4.25 0 0 1 0 6M18.75 6.25a8 8 0 0 1 0 11.5"/>',
+  // Ekran połączenia (ozdoba): wyciszony mikrofon, klawiatura numeryczna
+  micOff: '<rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"/>'
+    + '<path d="M4 3.5l16 16"/>',
+  dialpad: [6, 12, 18].flatMap((y) => [6, 12, 18].map((x) => `<circle cx="${x}" cy="${y - 1.5}" r="1.6" ${FILL}/>`))
+    .join('') + `<circle cx="12" cy="21.5" r="1.6" ${FILL}/>`,
   // Pasek nawigacji (jak w One UI): ostatnie aplikacje (trzy kreski), ekran główny (zaokrąglony kwadrat), Wstecz (<)
   navRecent: '<path d="M7 6.5v11M12 6.5v11M17 6.5v11"/>',
   navHome: '<rect x="5.5" y="5.5" width="13" height="13" rx="4"/>',

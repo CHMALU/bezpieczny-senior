@@ -95,8 +95,9 @@
   to { outline: 4px solid transparent; outline-offset: 12px; }
 }
 
-/* „Telefon chroniony”: tarcza co kilka sekund lekko pulsuje, a od niej rozchodzi się fala */
-.status-ok__mark .mark { animation: shield-beat 3.2s ease-in-out infinite; }
+/* „Telefon jest chroniony”: przy wejściu na ekran tarcza raz lekko pulsuje, a od niej raz rozchodzi się fala (stan się
+   nie zmienia, więc bez ruchu w kółko) */
+.status-ok__mark .mark { animation: shield-beat 900ms 250ms ease-in-out backwards; }
 
 .status-ok__mark::after {
   content: "";
@@ -105,18 +106,17 @@
   border: 2px solid var(--ok);
   border-radius: 50%;
   opacity: 0;
-  animation: shield-wave 3.2s ease-out infinite;
+  animation: shield-wave 1.4s 250ms ease-out backwards;
 }
 
 @keyframes shield-beat {
-  0%, 30%, 100% { transform: scale(1); }
-  12% { transform: scale(1.08); }
+  0%, 100% { transform: scale(1); }
+  35% { transform: scale(1.1); }
 }
 
 @keyframes shield-wave {
-  0%, 8% { opacity: 0; transform: scale(0.8); }
-  12% { opacity: 0.55; transform: scale(0.85); }
-  55%, 100% { opacity: 0; transform: scale(1.55); }
+  0% { opacity: 0.55; transform: scale(0.85); }
+  100% { opacity: 0; transform: scale(1.7); }
 }
 
 /* Komunikat po zgłoszeniu wjeżdża chwilę po wejściu listy */
@@ -154,8 +154,9 @@
 }
 
 /* Reakcja na dotyk */
-.btn, .btn-pill, .appbar__back, .thread-item__btn, .app-icon__tile, .link-struck, .photo-tile { transition: transform 100ms ease-out; }
+.btn, .btn-pill, .appbar__back, .thread-item__btn, .app-icon__tile, .link-struck, .photo-tile, .call__circle { transition: transform 100ms ease-out; }
 .btn:active, .btn-pill:active, .appbar__back:active, .thread-item__btn:active, .photo-tile:active { transform: scale(0.97); }
+.call__hangup:active .call__circle { transform: scale(0.94); }
 .link-struck:active { transform: scale(0.97); }
 button.app-icon:active .app-icon__tile { transform: scale(0.9); }
 

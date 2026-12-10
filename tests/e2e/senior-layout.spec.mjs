@@ -47,7 +47,7 @@ test('mały telefon: pod banerem ikony na pulpicie, przyciski ekranu głównego 
   await expect(page.getByRole('button', { name: COPY.appName, exact: true })).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('button', { name: COPY.inboxTitle })).toBeInViewport({ ratio: 1 });
   expect(await coveredByBanner(page, PULPIT_BUTTONS)).toEqual([]);
-  await expect(page.locator('[data-banner] .banner__app')).toBeHidden(); // bez wiersza aplikacji
+  await expect(page.locator('[data-banner] .banner__app')).toBeVisible(); // z wierszem aplikacji, jak powiadomienie
   await expect(page.getByText(COPY.bannerHint)).toBeVisible();
   await expectNoA11yViolations(page);
   await page.getByRole('button', { name: COPY.appName, exact: true }).click();
@@ -100,19 +100,28 @@ test('mały telefon: zrzut pulpitu cały widoczny (wysokość okna nad paskiem n
   expect(Math.abs(tile.cy - 845)).toBeLessThanOrEqual(4);
 });
 
-test('mały telefon: rozmowa oszustwa jak w komunikatorze: „Wróć”, 🔊 „Przeczytaj” i przyciski na dole widoczne, bez przewijania w poziomie', async ({ page }) => {
+test('mały telefon: rozmowa oszustwa jak w komunikatorze: po wejściu widać dymek SMS-a, „Wróć” i przyciski na dole, 🔊 „Przeczytaj” po przewinięciu w górę', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }); // układ bez wejścia ekranu w trakcie pomiaru
   await stubVoice(page);
   await page.goto('senior/?demo=1#/home');
   await gotoStep(page, 'thread');
   const back = page.getByRole('button', { name: COPY.btnBack });
   const speak = page.getByRole('button', { name: COPY.btnSpeak });
-  for (const button of [back, speak]) await expect(button).toBeInViewport({ ratio: 1 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  // Dół rozmowy (w miejscu pola do pisania) zostaje nad paskiem nawigacji także po przewinięciu do dymka.
   const top = await navTop(page);
+  // Rozmowa przewinięta do najnowszej wiadomości: cały dymek SMS-a nad dołem rozmowy.
+  await expect(back).toBeInViewport({ ratio: 1 });
+  const bubble = await page.locator('[data-bubble]').boundingBox();
+  const bottom = await page.locator('.conv__bottom').boundingBox();
+  const bar = await page.locator('.appbar').boundingBox();
+  expect(bubble.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+  expect(bubble.y + bubble.height).toBeLessThanOrEqual(bottom.y);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  // Dół rozmowy (w miejscu pola do pisania) zostaje nad paskiem nawigacji także po przewinięciu na górę karty.
   for (const scrolled of [false, true]) {
-    if (scrolled) await page.locator('[data-bubble]').scrollIntoViewIfNeeded();
+    if (scrolled) {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect(speak).toBeInViewport({ ratio: 1 });
+    }
     for (const name of [COPY.btnCallAnna, COPY.btnDeleteReport]) {
       const box = await page.getByRole('button', { name }).boundingBox();
       expect(box.y + box.height, `${name} ${scrolled}`).toBeLessThanOrEqual(top);

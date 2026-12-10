@@ -18,9 +18,12 @@
   --danger-bg: #FDECEA;
   --bubble: #E8EFEE;
   --link-struck: #5E6B67;
-  /* Kółka z inicjałem kontaktu w Wiadomościach (biała litera: 6,8:1 i 8,3:1); Anna ma --primary. */
+  /* Kółka z inicjałem kontaktu w Wiadomościach (biała litera: 6,8:1, 8,3:1, 7,0:1 i 6,9:1); Anna ma --primary
+     wszędzie (lista, rozmowa, ekran aplikacji, połączenie). */
   --avatar-blue: #2D5B9A;
   --avatar-violet: #5B3F8C;
+  --avatar-rose: #9A2F5C;
+  --avatar-brown: #8A4A14;
 
   /* Pulpit: zrzut ekranu telefonu (One UI, ciemne niebo); tło poza zrzutem, białe podpisy i zegar z cieniem. */
   --wallpaper: #000000;
@@ -74,4 +77,16 @@
   --font-clock: system-ui, sans-serif;
   --text-base: 20px;
   --tap-min: 64px;
+
+  /* Skala pisma aplikacji seniora: tytuł ekranu, nagłówek (sekcja, nazwa, duży przycisk), tekst, tekst pomocniczy
+     (godzina, etykieta; mniej niż 18 px nigdy). Dwie grubości: 400 i 700. */
+  --fs-title: 32px;
+  --fs-head: 24px;
+  --fs-body: 20px;
+  --fs-meta: 18px;
+  /* Promienie według ról: karta i powiadomienie, przycisk i dymek, pigułka i kółko (999px). */
+  --radius-card: 28px;
+  --radius-btn: 20px;
+  /* Duży przycisk: stała wysokość (zmieści dwie linie podpisu), nie rośnie z wysokością ekranu. */
+  --btn-h: 72px;
 }

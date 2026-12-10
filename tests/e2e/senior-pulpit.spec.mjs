@@ -21,8 +21,9 @@ test('pulpit: zrzut dopasowany w całości nad paskiem nawigacji (od góry, tło
   const response = await image;
   expect(response.status()).toBe(200);
   expect(response.headers()['content-type']).toBe('image/jpeg');
+  // Zrzut, a pod nim (poza zrzutem, zamiast czarnych pasów) ten sam zrzut rozmyty.
   expect(await page.locator('#app').evaluate((el) => getComputedStyle(el).backgroundImage))
-    .toMatch(/\/senior\/assets\/pulpit\.jpg"\)$/);
+    .toMatch(/\/senior\/assets\/pulpit\.jpg"\), url\("[^"]*\/senior\/assets\/pulpit-tlo\.jpg"\)$/);
 
   // Kontener o proporcjach zrzutu: cały w oknie nad paskiem nawigacji, przylega do góry i do jednego z boków albo do
   // paska (contain).
@@ -125,7 +126,7 @@ test('„Wiadomości” na pulpicie → wspólna lista SMS i WhatsApp z etykieta
   await expect(page.locator('[data-screen=thread] [data-source]')).toHaveText('SMS');
 });
 
-test('żywy zegar pulpitu: HH:MM i data po angielsku w miejscu zegara ze zrzutu, razem z paskiem stanu', async ({ page }) => {
+test('żywy zegar pulpitu: HH:MM i data po polsku w miejscu zegara ze zrzutu, razem z paskiem stanu', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.install({ time: new Date(2026, 11, 9, 7, 5, 50) });
   await page.goto('senior/?demo=1');
@@ -133,7 +134,7 @@ test('żywy zegar pulpitu: HH:MM i data po angielsku w miejscu zegara ze zrzutu,
   const date = page.locator('[data-widget-date]');
   await expect(time).toHaveText(/^\d{2}:\d{2}$/);
   await expect(time).toHaveText('07:05');
-  await expect(date).toHaveText('Wed, December 9');
+  await expect(date).toHaveText('śr., 9 grudnia');
   await page.clock.runFor(15_000);
   await expect(time).toHaveText('07:06');
   await expect(time).toHaveAttribute('datetime', '07:06');

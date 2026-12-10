@@ -1,6 +1,7 @@
 // Ekran startowy telefonu z sali (QR, przeglądarka, nie PWA): zwykła strona przed udawanym telefonem, bez paska stanu.
 // Android i reszta: „Uruchom” (app.js: pełny ekran i pion, gdzie się da, potem pulpit). iPhone: Safari nie daje
-// pełnego ekranu stronie, więc krótka instrukcja dodania do ekranu początkowego i „Pomiń”. Oba przyciski to akcja launch.
+// pełnego ekranu stronie, więc krótka instrukcja dodania do ekranu początkowego i „Pomiń” (drugorzędny: głównym
+// krokiem jest instrukcja). Oba przyciski to akcja launch.
 import { COPY } from '../../shared/data.js';
 import { shieldMark } from '../parts/icons.js';
 import { button } from '../parts/button.js';
@@ -26,8 +27,9 @@ export function render(state, env) {
     <h1 class="start__name">${shieldMark('start__mark')}<span>${COPY.appName}</span></h1>
     <p class="start__lead">${COPY.startLead}</p>
   </div>
-  ${ios ? `<p class="card start__hint">${COPY.iosHint}</p>` : ''}
-  <div class="actions">${ios ? button('launch', 'forward', COPY.btnSkip) : button('launch', 'play', COPY.btnLaunch)}</div>
+  ${ios ? `<p class="start__hint">${COPY.iosHint}</p>` : ''}
+  <div class="actions">${ios ? button('launch', 'forward', COPY.btnSkip, { variant: 'secondary' })
+    : button('launch', 'play', COPY.btnLaunch)}</div>
   <p class="start__footer">${COPY.footer}</p>
 </section>`;
 }

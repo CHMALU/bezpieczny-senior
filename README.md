@@ -161,3 +161,10 @@ z adresów `file://`, więc sam plik otwarty z dysku nie wystarczy.
 Atkinson Hyperlegible Next (projektowana z myślą o osobach słabowidzących), pliki w `shared/fonts/`, licencja
 SIL Open Font License 1.1 w `shared/fonts/OFL.txt`. Plik latin jest zmieniony: zero bez kreski (krój przekreśla zero,
 przez co „7700” wyglądało jak „77Ø0”); jak, opisuje `scripts/zero-bez-kreski.py`.
+
+## Pulpit
+
+`senior/assets/pulpit.jpg` to zrzut prawdziwego telefonu (One UI) z zamazanymi angielskimi podpisami ikon i opisem
+pogody; polskie podpisy (jak na polskim Samsungu) nakłada strona. Zamazanie i rozmyte tło pod zrzutem
+(`senior/assets/pulpit-tlo.jpg`, zamiast czarnych pasów na niskim albo szerokim ekranie) robi
+`scripts/pulpit-bez-podpisow.py` z oryginalnego zrzutu (w historii repo przed tą zmianą).

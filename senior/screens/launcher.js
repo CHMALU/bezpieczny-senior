@@ -7,9 +7,11 @@
 // - „Facebook” (Tryb Anty-AI) w wolnym miejscu drugiego rzędu: otwiera tablicę z filmem-reklamą (screens/feed.js).
 // - „Wiadomości” w doku, w miejscu systemowych Wiadomości: nasza aplikacja łączy SMS i WhatsAppa. Licznik
 //   nieprzeczytanych jak systemowy przy Messengerze na zrzucie.
-// - Żywy zegar z datą (po angielsku, jak reszta zrzutu) w miejscu zamalowanego zegara widżetu.
+// - Żywy zegar z datą (po polsku, jak na polskim Samsungu) w miejscu zamalowanego zegara widżetu.
+// - Podpisy ikon ze zrzutu i opis pogody po polsku: angielskie są zamazane na zrzucie (scripts/pulpit-bez-podpisow.py),
+//   polskie leżą w tym samym miejscu tą samą czcionką co podpisy naszych ikon (ozdoba, aria-hidden).
 // - „Pokaż jeszcze raz” (env.showAgain, telefon z sali po zakończeniu) nad dokiem, żeby nie zasłaniał „Wiadomości”.
-import { COPY } from '../../shared/data.js';
+import { COPY, PULPIT } from '../../shared/data.js';
 import { pulpitAppIcon, pulpitMessagesIcon } from '../parts/icons.js';
 import { pillButton } from '../parts/button.js';
 import { formatClock, updateClock } from '../parts/statusbar.js';
@@ -19,10 +21,15 @@ import { FEED } from '../../shared/data-antyai.js';
 // Tło korzenia aplikacji: zrzut pulpitu, pasek stanu na nim biały.
 export const surface = 'wallpaper';
 
-// „Wed, December 9”
+// „śr., 9 grudnia”
 export function formatDate(date) {
-  return date.toLocaleDateString('en-US', { weekday: 'short', month: 'long', day: 'numeric' });
+  return date.toLocaleDateString('pl-PL', { weekday: 'short', day: 'numeric', month: 'long' });
 }
+
+// Podpisy ikon ze zrzutu (wiersz 1–4, kolumna 0–3 siatki pulpitu) i opis pogody w widżecie.
+const pulpitTexts = () => PULPIT.labels.map(([row, col, label]) =>
+  `<span class="pulpit__label" style="--row: ${row}; --col: ${col}">${label}</span>`).join('')
+  + `<span class="pulpit__weather">${PULPIT.weather.map((line) => `<span>${line}</span>`).join('')}</span>`;
 
 // Czytnik ekranu słyszy „Wiadomości 1 nieprzeczytana”.
 const unreadBadge = (state) => (state.sms === 'unread'
@@ -36,6 +43,7 @@ export function render(state, env) {
     : '';
   return `<section data-screen="launcher" class="screen launcher">
   <div class="pulpit" data-pulpit>
+    <div class="pulpit__texts" aria-hidden="true">${pulpitTexts()}</div>
     <div class="pulpit__clock" data-clock-widget>
       <p class="pulpit__date" data-widget-date>${formatDate(env.now)}</p>
       <time class="pulpit__time" data-widget-time datetime="${time}">${time}</time>

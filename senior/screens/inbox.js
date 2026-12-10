@@ -1,8 +1,9 @@
-// Nasze Wiadomości: SMS i WhatsApp w jednej liście, jak w zwykłej aplikacji do SMS-ów (wygląd w sms.css). U góry pasek
-// z „Wróć” i tytułem, pod nim informacja, że Tarcza chroni wiadomości. Każdy wiersz: kółko z inicjałem, nazwa i czas,
-// jedna linia podglądu, etykieta źródła (tekst, bez logo); nieprzeczytany pogrubiony z licznikiem. Świeży podejrzany
-// SMS na górze: zamiast inicjału tarcza z wykrzyknikiem i etykieta „Podejrzana” (ikona ⚠ i tekst, nie tylko kolor).
-// Po „Usuń i zgłoś” podejrzanej już nie ma, a nad listą na chwilę komunikat o zgłoszeniu.
+// Nasze Wiadomości: SMS i WhatsApp w jednej liście, jak w zwykłej aplikacji do SMS-ów (wygląd w sms.css). U góry duży
+// tytuł (bez „Wróć”: to ekran główny aplikacji, wychodzi się systemowym Wstecz), pod nim jedna linia z tarczą, że
+// Tarcza chroni wiadomości. Każdy wiersz: kółko z inicjałem, nazwa i czas, jedna linia podglądu, etykieta źródła
+// (tekst, bez logo); nieprzeczytany pogrubiony z licznikiem. Świeży podejrzany SMS na górze: zamiast inicjału tarcza
+// z wykrzyknikiem i etykieta „Podejrzana” (ikona ⚠ i tekst, nie tylko kolor). Pod listą zdanie, że SMS i WhatsApp są
+// w jednym miejscu. Po „Usuń i zgłoś” podejrzanej już nie ma, a nad listą na chwilę komunikat o zgłoszeniu.
 import { COPY, DAUGHTER, SCAM_SMS, THREADS } from '../../shared/data.js';
 import { icon, shieldMark } from '../parts/icons.js';
 import { appBar, avatar } from '../parts/appbar.js';
@@ -46,10 +47,17 @@ export function render(state) {
     ? `<p class="toast" role="status">${icon('check')}<span>${COPY.reportedText}</span></p>`
     : '';
   return `<section data-screen="inbox" class="screen msgs inbox">
-  ${appBar({ title: COPY.inboxTitle })}
-  <p class="msgs__shield">${shieldMark()}<span><strong>${COPY.inboxShield}</strong>`
-    + `<span class="msgs__sources">${COPY.inboxSources}</span></span></p>
+  ${appBar({ title: COPY.inboxTitle, back: false,
+    sub: `<span class="msgs__shield">${shieldMark()}<span>${COPY.inboxShield}</span></span>` })}
   ${toast}
   <ul class="thread-list">${[...scam, ...others].join('')}</ul>
+  <p class="msgs__sources">${COPY.inboxSources}</p>
 </section>`;
+}
+
+// Wejście na listę zawsze od góry (z przewiniętej do dołu rozmowy strona zostałaby przewinięta, a komunikat o zgłoszeniu
+// i najnowsze rozmowy leżą u góry).
+export function mount(section, env) {
+  if (env.entered) window.scrollTo(0, 0);
+  return null;
 }

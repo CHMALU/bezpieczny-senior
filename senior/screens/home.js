@@ -1,8 +1,9 @@
 // Ekran aplikacji (nie zamknięty „pulpit dla seniora”, tylko zwykła aplikacja ochrony): nazwa aplikacji, data
-// i powitanie z pory dnia, karta Tarczy z podsumowaniem dnia (tarcza z lekkim ruchem), duży „Pomóż mi” (Pomocnik),
-// dwa kafelki ochrony (Wiadomości → lista, Tryb Anty-AI → ustawienia), karta rodziny (Anna z „Zadzwoń” w wierszu
-// i to, co rodzina robi w aplikacji) i „Ostatnio” (wpisy z dzisiaj ze stanu scenariuszy). Ekran może się przewijać;
-// karta Tarczy i „Pomóż mi” są zawsze widoczne bez przewijania (wygląd w home.css).
+// i powitanie z pory dnia, stan Tarczy z podsumowaniem dnia (tarcza z ruchem raz, przy wejściu), duży „Pomóż mi”
+// (Pomocnik), „Ochrona” jako dwa wiersze listy (Wiadomości → lista, Tryb Anty-AI → ustawienia), „Moja rodzina” (Anna
+// z „Zadzwoń” w wierszu) i „Ostatnio” jako płaska lista (wpisy z dzisiaj ze stanu scenariuszy). Mało pojemników:
+// zielone pole stanu, przycisk i jedna biała lista. Ekran może się przewijać; stan Tarczy i „Pomóż mi” są zawsze
+// widoczne bez przewijania (wygląd w home.css).
 import { COPY, DAUGHTER, PHOTOS, SENIOR } from '../../shared/data.js';
 import { HOME_COPY } from '../../shared/data-home.js';
 import { AI_COPY } from '../../shared/data-antyai.js';
@@ -26,46 +27,41 @@ export function dateLine(date) {
 // sprawdzonych wiadomości.
 const shieldSummary = (state) => (state.sms === 'none' || state.sms === 'unread' ? COPY.shieldSummary : COPY.shieldStopped);
 
-// Kafelek: nazwa przycisku to tytuł, stan pod nim jest opisem (aria-describedby), żeby nazwa się nie zmieniała.
-// tone: 'ok' (✓, zielony) albo 'note' (bursztynowy: wyłączona ochrona albo nowe wiadomości).
-function tile(action, id, glyph, title, status, tone) {
-  const mark = tone === 'ok' ? icon('check') : '<span class="home-tile__dot"></span>';
-  return `<li><button type="button" class="home-tile" data-action="${action}" aria-describedby="${id}">`
-    + `<span class="home-tile__top"><span class="home-tile__icon">${glyph}</span>${icon('chevron', 'home-tile__go')}</span>`
-    + `<span class="home-tile__title">${title}</span>`
-    + `<span class="home-tile__status home-tile__status--${tone}" id="${id}" aria-hidden="true">${mark}${status}</span>`
-    + '</button></li>';
+// Wiersz listy „Ochrona”: ikona, nazwa i stan pod nią, strzałka. Nazwa przycisku to tytuł, stan jest opisem
+// (aria-describedby), żeby nazwa się nie zmieniała. tone: 'ok' (✓, zielony) albo 'note' (bursztynowy: wyłączona
+// ochrona albo nowe wiadomości).
+function row(action, id, glyph, title, status, tone) {
+  const mark = tone === 'ok' ? icon('check') : '<span class="home-row__dot"></span>';
+  return `<li><button type="button" class="home-row" data-action="${action}" aria-describedby="${id}">`
+    + `<span class="home-row__icon">${glyph}</span>`
+    + `<span class="home-row__text"><span class="home-row__title">${title}</span>`
+    + `<span class="home-row__status home-row__status--${tone}" id="${id}" aria-hidden="true">${mark}${status}</span></span>`
+    + `${icon('chevron', 'home-row__go')}</button></li>`;
 }
 
 // Nowe wiadomości w naszych Wiadomościach (jak licznik na ikonie pulpitu): podejrzany SMS przed otwarciem.
 const unreadCount = (state) => (state.sms === 'unread' ? 1 : 0);
 
-function tiles(state) {
+function protection(state) {
   const unread = unreadCount(state);
   const level = levelInfo(state);
-  return `<ul class="home-tiles" aria-labelledby="home-protection">
-    ${tile('open-inbox', 'home-inbox-status', icon('message'), COPY.inboxTitle,
+  return `<ul class="home-list" aria-labelledby="home-protection">
+    ${row('open-inbox', 'home-inbox-status', icon('message'), COPY.inboxTitle,
     unread ? HOME_COPY.messagesNew(unread) : HOME_COPY.messagesChecked, unread ? 'note' : 'ok')}
-    ${tile('ai-open-settings', 'home-ai-status', aiIcon('robot'), AI_COPY.homeCard,
+    ${row('ai-open-settings', 'home-ai-status', aiIcon('robot'), AI_COPY.homeCard,
     level.short, level.id === 'off' ? 'note' : 'ok')}
   </ul>`;
 }
 
+// Anna w jednym wierszu, jak kontakt: kółko (to samo co w Wiadomościach i przy połączeniu), imię, „córka”, „Zadzwoń”.
 function family() {
-  const { alerts, remote, password } = HOME_COPY.familyFeatures;
-  const feature = (glyph, text) => `<li>${glyph}<span>${text}</span></li>`;
   return `<div class="home-family">
-    <div class="home-family__who">
-      <span class="home-family__avatar" aria-hidden="true">${DAUGHTER.name[0]}</span>
+      <span class="avatar home-family__avatar" aria-hidden="true">${DAUGHTER.name[0]}</span>
       <p class="home-family__name" id="family-anna"><span>${DAUGHTER.name}</span> `
       + `<span class="home-family__relation">${HOME_COPY.relation}</span></p>
       <button type="button" class="home-call" data-action="call-anna" aria-describedby="family-anna">`
       + `<span class="home-call__circle">${icon('phone')}</span><span class="home-call__label">${COPY.btnCallShort}</span>`
       + `</button>
-    </div>
-    <ul class="home-family__features">
-      ${feature(icon('bell'), alerts)}${feature(icon('remote'), remote)}${feature(aiIcon('key'), password)}
-    </ul>
   </div>`;
 }
 
@@ -108,10 +104,16 @@ export function render(state, env) {
     + `${icon('help')}<span class="btn__label">${COPY.btnHelp}`
     + `<span class="home-help__sub" id="home-help-sub" aria-hidden="true">${HOME_COPY.helpSub}</span></span></button>
   <h2 class="home__section" id="home-protection">${HOME_COPY.protectionTitle}</h2>
-  ${tiles(state)}
+  ${protection(state)}
   <h2 class="home__section">${HOME_COPY.familyTitle}</h2>
   ${family()}
   <h2 class="home__section" id="home-recent">${HOME_COPY.recentTitle}</h2>
   ${recent(state)}
 </section>`;
+}
+
+// Wejście na ekran aplikacji zawsze od góry (np. Wstecz z przewiniętej do dołu rozmowy).
+export function mount(section, env) {
+  if (env.entered) window.scrollTo(0, 0);
+  return null;
 }

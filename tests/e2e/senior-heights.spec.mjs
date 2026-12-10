@@ -8,8 +8,6 @@ import { PULPIT_BUTTONS, coveredByBanner, expectHomeTopAboveNav, gotoStep, navTo
 // paska Tarczy są w jednej linii i całe (obie fazy tej samej wysokości). Projekt phone, rozmiar okna ustawia każdy test.
 const WIDTHS = [360, 390, 412];
 const HEIGHTS = [640, 700, 710, 720, 730, 760, 770, 780, 800, 820, 844, 870, 915];
-// Od tej wysokości powiadomienie ma wiersz aplikacji „Wiadomości • teraz” (najmocniejszy znak zwykłego powiadomienia).
-const APP_ROW_MIN = 720;
 
 // Dolna krawędź najniższego przycisku ekranu (strona nieprzewinięta).
 const lowestButton = (page) => page.evaluate(() =>
@@ -53,7 +51,8 @@ for (const width of WIDTHS) {
       }
       expect(await coveredByBanner(page, PULPIT_BUTTONS)).toEqual([]);
 
-      await expect(page.locator('[data-banner] .banner__app')).toBeVisible({ visible: height >= APP_ROW_MIN });
+      // Na każdej wysokości powiadomienie ma wiersz aplikacji „Wiadomości • teraz” (najmocniejszy znak powiadomienia).
+      await expect(page.locator('[data-banner] .banner__app')).toBeVisible();
 
       // Pasek Tarczy: każdy tekst w jednej linii i cały, w obu fazach ta sama wysokość.
       const done = await shieldHeight(page);

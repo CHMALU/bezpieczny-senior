@@ -12,19 +12,13 @@ const nowe = (n) => {
 export const HOME_COPY = {
   // „Pomóż mi” (Pomocnik): podpis pod nazwą przycisku.
   helpSub: 'Pokażę, gdzie dotknąć.',
-  // Kafelki ochrony: Wiadomości (lista) i Tryb Anty-AI (ustawienia; stan to AI_LEVELS[].short z data-antyai.js).
+  // Wiersze „Ochrona”: Wiadomości (lista) i Tryb Anty-AI (ustawienia; stan to AI_LEVELS[].short z data-antyai.js).
   protectionTitle: 'Ochrona',
   messagesChecked: 'Sprawdzone',
   messagesNew: nowe,
-  // Rodzina: Anna z „Zadzwoń” w wierszu i to, co rodzina robi w aplikacji (moduł Rodzina, zdalna pomoc za zgodą,
-  // hasło rodzinne z ustawień Trybu Anty-AI).
+  // Rodzina: Anna z „Zadzwoń” w wierszu.
   familyTitle: 'Moja rodzina',
   relation: 'córka',
-  familyFeatures: {
-    alerts: 'Dostaje powiadomienia o oszustwach',
-    remote: 'Pomaga zdalnie tylko za Pani zgodą',
-    password: 'Hasło rodzinne: ustawione',
-  },
   // Ostatnio: najnowsze na górze, najwyżej trzy wpisy (dzisiejsze ze stanu, reszta stała).
   recentTitle: 'Ostatnio',
   now: 'Teraz', today: 'Dziś',

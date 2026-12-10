@@ -10,10 +10,22 @@ const env = (extra = {}) => ({ demo: true, standalone: false, voiceAvailable: fa
 const buttonOf = (html, action) =>
   new RegExp(`<button[^>]*data-action="${action}"[^>]*>(?:(?!</button>)[^])*</button>`).exec(html)?.[0] ?? '';
 
-test('formatDate: data po angielsku jak reszta zrzutu („Wed, December 9”)', () => {
-  assert.equal(formatDate(new Date(2026, 11, 9)), 'Wed, December 9');
-  assert.equal(formatDate(new Date(2026, 10, 1)), 'Sun, November 1');
-  assert.equal(formatDate(new Date(2027, 0, 25)), 'Mon, January 25');
+test('formatDate: data po polsku jak na polskim Samsungu („śr., 9 grudnia”)', () => {
+  assert.equal(formatDate(new Date(2026, 11, 9)), 'śr., 9 grudnia');
+  assert.equal(formatDate(new Date(2026, 10, 1)), 'niedz., 1 listopada');
+  assert.equal(formatDate(new Date(2027, 0, 25)), 'pon., 25 stycznia');
+});
+
+test('pulpit: polskie podpisy ikon ze zrzutu i opis pogody (ozdoba, aria-hidden, bez angielskich nazw)', () => {
+  const html = render(stateForStep('launcher'), env());
+  const texts = /<div class="pulpit__texts" aria-hidden="true">[^]*?<\/div>/.exec(html)?.[0] ?? '';
+  for (const label of ['Aparat', 'Galeria', 'Portfel', 'Dysk', 'Notatki Keep', 'Przelotne opady']) {
+    assert.ok(text(texts).includes(label), label);
+  }
+  for (const english of ['Camera', 'Gallery', 'Wallet', 'Drive', 'Keep Notes', 'Showers']) {
+    assert.ok(!text(html).includes(english), english);
+  }
+  assert.doesNotMatch(texts, /<button/);
 });
 
 test('pulpit: kontener zrzutu, zegar z godziną i datą z env.now w miejscu zegara ze zrzutu', () => {
@@ -21,7 +33,7 @@ test('pulpit: kontener zrzutu, zegar z godziną i datą z env.now w miejscu zega
   assert.match(html, /^<section data-screen="launcher"/);
   assert.match(html, /<div[^>]*data-pulpit/);
   const widget = /<div[^>]*data-clock-widget[^>]*>[^]*?<\/div>/.exec(html)?.[0] ?? '';
-  assert.ok(text(widget).includes('07:05') && text(widget).includes('Wed, December 9'));
+  assert.ok(text(widget).includes('07:05') && text(widget).includes('śr., 9 grudnia'));
   assert.match(widget, /<time[^>]*data-widget-time[^>]*datetime="07:05"/);
   assert.doesNotMatch(html, /data-clock[ >=]/, 'data-clock zostaje tylko na pasku stanu');
 });

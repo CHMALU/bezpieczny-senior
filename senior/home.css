@@ -1,12 +1,9 @@
-/* Ekran aplikacji (senior/screens/home.js): nazwa aplikacji, data, powitanie, karta Tarczy, „Pomóż mi”, kafelki
-   ochrony, karta rodziny i „Ostatnio”. Kolory tylko z ../shared/tokens.css; czerwień tylko przy wpisie o oszustwie.
-   Ekran może się przewijać, ale karta Tarczy i „Pomóż mi” mieszczą się bez przewijania od 360×640, także pod
-   powiadomieniem (niżej, @media). */
-.home {
-  --card-shadow: 0 1px 2px color-mix(in srgb, var(--text) 8%, transparent),
-    0 6px 18px color-mix(in srgb, var(--text) 6%, transparent);
-  padding-top: 4px;
-}
+/* Ekran aplikacji (senior/screens/home.js): nazwa aplikacji, data, powitanie, stan Tarczy, „Pomóż mi”, lista „Ochrona”,
+   Anna z „Zadzwoń” i „Ostatnio”. Kolory, skala pisma i promienie tylko z ../shared/tokens.css; czerwień tylko przy
+   wpisie o oszustwie. Mało pojemników: zielone pole stanu, przycisk i jedna biała lista; rodzina i „Ostatnio” leżą
+   wprost na tle. Ekran może się przewijać, ale stan Tarczy i „Pomóż mi” mieszczą się bez przewijania od 360×640, także
+   pod powiadomieniem (niżej, @media). */
+.home { padding-top: 4px; }
 
 /* Nagłówek: znak i nazwa aplikacji, data słownie, powitanie */
 .home .brand {
@@ -19,124 +16,89 @@
 }
 
 .home .brand .mark { width: 28px; height: 28px; }
-.home__date { margin: 16px 0 0; color: var(--text-muted); }
-.home .greeting { margin: 0 0 16px; font-size: 32px; line-height: 1.15; }
+.home__date { margin: 18px 0 2px; color: var(--text-muted); font-size: var(--fs-meta); }
+.home .greeting { margin: 0 0 18px; font-size: var(--fs-title); line-height: 1.15; }
 .greeting__name { white-space: nowrap; } /* łamanie po przecinku, nie w środku „Pani Halino” */
 
-/* Karta Tarczy: tarcza w białym kółku (ruch w motion.css), stan i podsumowanie dnia */
+/* Stan Tarczy: duża tarcza bez kółka (ruch raz przy wejściu, motion.css), stan i podsumowanie dnia */
 .status-ok {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 16px 18px 16px 16px;
-  border-radius: 24px;
+  gap: 12px;
+  padding: 18px 16px;
+  border-radius: var(--radius-card);
   background: var(--ok-bg);
   color: var(--ok);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ok) 22%, transparent);
 }
 
-.status-ok__mark {
-  position: relative;
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  background: var(--surface);
-}
-
-.status-ok__mark .mark { width: 38px; height: 38px; color: var(--ok); }
+.status-ok__mark { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; }
+.status-ok__mark .mark { width: 44px; height: 44px; color: var(--ok); }
 .status-ok__text { display: grid; gap: 2px; margin: 0; }
-.status-ok__title { font-size: 23px; font-weight: 700; line-height: 1.2; }
+.status-ok__title { font-size: var(--fs-head); font-weight: 700; line-height: 1.2; }
 .status-ok__summary { color: var(--text); line-height: 1.3; text-wrap: balance; }
 
-/* „Pomóż mi”: duży przycisk z podpisem pod nazwą */
+/* „Pomóż mi”: duży przycisk z podpisem pod nazwą, treść do lewej */
 .home-help {
-  margin-top: 14px;
-  min-height: 92px;
-  padding: 14px 18px 14px 14px;
-  border-radius: 26px;
-  box-shadow: 0 6px 16px color-mix(in srgb, var(--primary-dark) 30%, transparent);
+  justify-content: flex-start;
+  gap: 16px;
+  margin-top: 12px;
+  padding: 12px 20px;
 }
 
-.home-help .icon { width: 60px; height: 60px; padding: 14px; }
-.home-help .btn__label { display: grid; gap: 2px; font-size: 26px; }
-.home-help__sub { font-size: 19px; font-weight: 400; line-height: 1.3; }
+.home-help .icon { width: 36px; height: 36px; }
+.home-help .btn__label { display: grid; gap: 2px; }
+.home-help__sub { font-size: var(--fs-meta); font-weight: 400; line-height: 1.3; }
 
 /* Nagłówki sekcji */
-.home__section { margin: 26px 0 10px; font-size: 22px; line-height: 1.2; }
+.home__section { margin: 28px 0 10px; font-size: var(--fs-head); line-height: 1.2; }
 
-/* Kafelki ochrony: ikona, strzałka, nazwa i stan (✓ zielony albo bursztynowa kropka) */
-.home-tiles {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+/* „Ochrona”: jedna biała lista, dwa wiersze (ikona, nazwa ze stanem pod nią, strzałka), kreska między nimi od tekstu */
+.home-list {
   margin: 0;
   padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--surface);
   list-style: none;
 }
 
-.home-tile {
+.home-list li { position: relative; }
+.home-list li + li::before { content: ""; position: absolute; top: 0; left: 66px; right: 0; height: 2px; background: var(--bubble); }
+
+.home-row {
   display: grid;
-  align-content: start;
-  gap: 2px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
   width: 100%;
-  height: 100%;
-  min-height: var(--tap-min);
-  padding: 14px;
+  min-height: var(--btn-h);
+  padding: 12px 14px 12px 20px;
   border: 0;
-  border-radius: 22px;
-  background: var(--surface);
+  background: none;
   color: var(--text);
-  box-shadow: var(--card-shadow);
   text-align: left;
   cursor: pointer;
 }
 
-.home-tile:active { background: var(--bubble); }
-.home-tile__top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.home-row:active { background: var(--bubble); }
+.home-row__icon { display: grid; color: var(--primary); }
+.home-row__icon .icon { width: 30px; height: 30px; }
+[data-action="ai-open-settings"] .home-row__icon { color: var(--warn); }
+.home-row__text { display: grid; gap: 2px; }
+.home-row__title { font-weight: 700; line-height: 1.2; }
+.home-row__go { width: 26px; height: 26px; color: var(--text-muted); }
 
-.home-tile__icon {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: var(--bubble);
-  color: var(--primary-dark);
-}
+.home-row__status { display: flex; align-items: center; gap: 6px; font-size: var(--fs-meta); line-height: 1.3; }
+.home-row__status--ok { color: var(--ok); }
+.home-row__status--note { color: var(--warn); font-weight: 700; }
+.home-row__status .icon { width: 20px; height: 20px; stroke-width: 2.8; }
+.home-row__dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
 
-.home-tile__icon .icon { width: 28px; height: 28px; }
-[data-action="ai-open-settings"] .home-tile__icon { background: var(--warn-bg); color: var(--warn); }
-.home-tile__go { color: var(--text-muted); }
-.home-tile__title { font-size: 21px; font-weight: 700; line-height: 1.2; }
-
-.home-tile__status { display: flex; align-items: center; gap: 6px; font-size: 18px; font-weight: 700; line-height: 1.3; }
-.home-tile__status--ok { color: var(--ok); }
-.home-tile__status--note { color: var(--warn); }
-.home-tile__status .icon { width: 20px; height: 20px; stroke-width: 2.8; }
-.home-tile__dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
-
-/* Karta rodziny: Anna z okrągłym „Zadzwoń” w wierszu, pod spodem to, co rodzina robi w aplikacji */
-.home-family { padding: 14px 14px 16px 16px; border-radius: 22px; background: var(--surface); box-shadow: var(--card-shadow); }
-.home-family__who { display: flex; align-items: center; gap: 14px; }
-
-.home-family__avatar {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--warn-bg);
-  color: var(--warn);
-  font-size: 26px;
-  font-weight: 700;
-}
-
-.home-family__name { flex: 1; display: grid; margin: 0; font-size: 24px; font-weight: 700; line-height: 1.2; }
-.home-family__relation { color: var(--text-muted); font-size: 20px; font-weight: 400; }
+/* Rodzina: Anna jak kontakt, w wierszu kółko (to samo co w Wiadomościach), imię i „córka”, okrągłe „Zadzwoń” */
+.home-family { display: flex; align-items: center; gap: 16px; }
+.home-family__avatar { width: 56px; height: 56px; }
+.home-family__name { flex: 1; display: grid; margin: 0; font-weight: 700; line-height: 1.25; }
+.home-family__relation { color: var(--text-muted); font-size: var(--fs-meta); font-weight: 400; }
 
 .home-call {
   flex: none;
@@ -147,10 +109,10 @@
   min-height: var(--tap-min);
   padding: 4px;
   border: 0;
-  border-radius: 18px;
+  border-radius: var(--radius-btn);
   background: none;
-  color: var(--ok);
-  font-size: 18px;
+  color: var(--primary-dark);
+  font-size: var(--fs-meta);
   font-weight: 700;
   line-height: 1.2;
   cursor: pointer;
@@ -159,82 +121,45 @@
 .home-call__circle {
   display: grid;
   place-items: center;
-  width: 58px;
-  height: 58px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
-  background: var(--ok);
+  background: var(--primary);
   color: var(--on-primary);
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--ok) 35%, transparent);
 }
 
 .home-call__circle .icon { width: 28px; height: 28px; }
 .home-call:active .home-call__circle { background: var(--primary-dark); }
 
-.home-family__features {
-  display: grid;
-  gap: 8px;
-  margin: 14px 0 0;
-  padding: 14px 0 0;
-  border-top: 1.5px solid var(--bubble);
-  list-style: none;
-}
-
-.home-family__features li { display: flex; align-items: flex-start; gap: 12px; line-height: 1.3; text-wrap: balance; }
-.home-family__features .icon { width: 26px; height: 26px; color: var(--primary); }
-
-/* Ostatnio: wpisy z ikoną w kółku (oszustwo czerwone, Tryb Anty-AI bursztynowy, zdjęcie morskie, reszta zielona) */
-.home-recent {
-  margin: 0;
-  padding: 2px 16px;
-  border-radius: 22px;
-  background: var(--surface);
-  box-shadow: var(--card-shadow);
-  list-style: none;
-}
-
-.home-recent__item { display: flex; align-items: flex-start; gap: 14px; padding: 12px 0; }
-.home-recent__item + .home-recent__item { border-top: 1.5px solid var(--bubble); }
-
-.home-recent__icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: var(--ok-bg);
-  color: var(--ok);
-}
-
-.home-recent__icon :is(.icon, .mark) { width: 24px; height: 24px; }
-.home-recent__item--fraud .home-recent__icon { background: var(--danger-bg); color: var(--danger); }
-.home-recent__item--ai .home-recent__icon { background: var(--warn-bg); color: var(--warn); }
-.home-recent__item--photo .home-recent__icon { background: var(--bubble); color: var(--primary); }
+/* Ostatnio: płaska lista na tle, przy wpisie mała ikona w kolorze rodzaju (oszustwo czerwona tarcza, Tryb Anty-AI
+   bursztynowy, zdjęcie morskie, reszta zielony ✓), nad treścią kiedy */
+.home-recent { display: grid; gap: 16px; margin: 0; padding: 2px 0 0; list-style: none; }
+.home-recent__item { display: flex; align-items: flex-start; gap: 14px; }
+.home-recent__icon { flex: none; display: grid; margin-top: 2px; color: var(--ok); }
+.home-recent__icon :is(.icon, .mark) { width: 26px; height: 26px; }
+.home-recent__item--fraud .home-recent__icon { color: var(--danger); }
+.home-recent__item--ai .home-recent__icon { color: var(--warn); }
+.home-recent__item--photo .home-recent__icon { color: var(--primary); }
 .home-recent__body { display: grid; margin: 0; }
-.home-recent__when { color: var(--text-muted); font-size: 18px; line-height: 1.3; }
+.home-recent__when { color: var(--text-muted); font-size: var(--fs-meta); line-height: 1.3; }
 .home-recent__text { line-height: 1.3; text-wrap: pretty; }
 
 /* Pod powiadomieniem o SMS-ie (leży w układzie nad ekranem) nagłówek się zwija: bez nazwy aplikacji i daty, powitanie
-   w jednej linii, mniejsze odstępy; karta Tarczy i „Pomóż mi” zostają nad paskiem nawigacji od 640 px wysokości. */
+   w jednej linii, mniejsze odstępy; stan Tarczy i „Pomóż mi” zostają nad paskiem nawigacji od 640 px wysokości. */
 @media (max-height: 899px) {
   #app:has([data-banner]) .home :is(.brand, .home__date) { display: none; }
-  #app:has([data-banner]) .home .greeting { margin: 10px 0 12px; font-size: 24px; }
+  #app:has([data-banner]) .home .greeting { margin: 10px 0 12px; font-size: var(--fs-head); }
 }
 
 @media (max-height: 759px) {
   #app:has([data-banner]) .home { padding-top: 0; }
   #app:has([data-banner]) .home .greeting { margin-top: 6px; }
   #app:has([data-banner]) .home .status-ok { padding-block: 10px; }
-  #app:has([data-banner]) .home-help { min-height: var(--tap-min); margin-top: 10px; padding-block: 8px; }
+  #app:has([data-banner]) .home-help { min-height: var(--tap-min); margin-top: 10px; padding-block: 6px; }
 }
 
-/* Wąski telefon (360 px): mniejsze powitanie, „Telefon jest chroniony” w jednej linii, kafelki bez ścisku. */
+/* Wąski telefon (360 px): stan Tarczy bez ścisku („Telefon jest chroniony” w jednej linii). */
 @media (max-width: 379px) {
-  .home .greeting { font-size: 30px; }
-  .status-ok { gap: 12px; padding-inline: 14px; }
-  .status-ok__mark { width: 52px; height: 52px; }
-  .status-ok__mark .mark { width: 34px; height: 34px; }
-  .status-ok__title { font-size: 21px; }
-  .home-tile { padding: 12px; }
-  .home-tile__title { font-size: 20px; }
+  .status-ok { gap: 10px; padding-inline: 12px; }
+  .status-ok__mark, .status-ok__mark .mark { width: 32px; height: 32px; }
 }
