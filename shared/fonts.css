@@ -1,5 +1,6 @@
 /* Atkinson Hyperlegible Next (SIL OFL 1.1, licencja w fonts/OFL.txt), pliki z Google Fonts v7.
-   Czcionka zmienna (oś wght 200-800); latin-ext ma ą ć ę ł ń ś ź ż, latin ma ó. */
+   Czcionka zmienna (oś wght 200-800); latin-ext ma ą ć ę ł ń ś ź ż, latin ma ó.
+   Plik latin zmieniony: zero bez kreski (scripts/zero-bez-kreski.py), bo przekreślone wyglądało jak Ø. */
 
 /* latin-ext */
 @font-face {

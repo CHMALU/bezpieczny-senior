@@ -75,4 +75,5 @@ z adresów `file://`, więc sam plik otwarty z dysku nie wystarczy.
 ## Czcionka
 
 Atkinson Hyperlegible Next (projektowana z myślą o osobach słabowidzących), pliki w `shared/fonts/`, licencja
-SIL Open Font License 1.1 w `shared/fonts/OFL.txt`.
+SIL Open Font License 1.1 w `shared/fonts/OFL.txt`. Plik latin jest zmieniony: zero bez kreski (krój przekreśla zero,
+przez co „7700” wyglądało jak „77Ø0”); jak, opisuje `scripts/zero-bez-kreski.py`.
