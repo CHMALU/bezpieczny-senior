@@ -1,0 +1,467 @@
+/* Tablica w aplikacji społecznościowej (screens/feed.js) i warstwa Bezpiecznego Seniora na niej. Kolory tylko
+   z ../shared/tokens.css: tablica szara z białymi postami (--feed-*), nasza warstwa w kolorach aplikacji (--primary,
+   --warn), żeby było widać, że to nie część tablicy. */
+
+/* Tablica przewija się we własnym pojemniku: pasek stanu i nawigacji zostają na miejscu jak w telefonie. */
+#app:has(.feed) { height: 100dvh; }
+#app[data-surface="app"]:has(.feed) { background: var(--surface); }
+#app:has(.feed) .view { min-height: 0; }
+
+.feed { min-height: 0; padding: 0; background: var(--feed-bg); color: var(--text); } /* .screen: wzrost z ikony (motion.css) */
+
+.feed__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px 4px 16px;
+  background: var(--surface);
+}
+
+.feed__title { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.3px; }
+.feed__tools { display: flex; gap: 8px; }
+
+.feed__tools .ficon {
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  border-radius: 50%;
+  background: var(--feed-chip);
+}
+
+.feed__tabs {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  border-bottom: 1px solid var(--feed-line);
+  background: var(--surface);
+  color: var(--feed-muted);
+}
+
+.feed__tab { display: flex; justify-content: center; padding: 8px 0 6px; border-bottom: 3px solid transparent; }
+.feed__tab.is-active { border-bottom-color: var(--feed-blue); color: var(--feed-blue); }
+.feed__tab .ficon { width: 28px; height: 28px; }
+
+.feed__scroll {
+  position: relative; /* offsetTop postów liczony od pojemnika (przewijanie do posta w feed.js) */
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ficon { flex: none; width: 22px; height: 22px; }
+.ficon--tiny { width: 14px; height: 14px; vertical-align: -2px; }
+
+/* Kółka z inicjałami zamiast zdjęć profilowych */
+.favatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--on-primary);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.favatar.is-square { border-radius: 12px; }
+.favatar--me { background: var(--primary-dark); }
+.favatar--p0 { background: var(--photo-bark); }
+.favatar--p1 { background: var(--ok); }
+.favatar--p2 { background: var(--feed-blue-dark); }
+.favatar--ad { background: var(--warn); }
+.favatar--s0 { background: var(--primary); }
+.favatar--s1 { background: var(--photo-dog-dark); }
+.favatar--s2 { background: var(--feed-blue-dark); }
+.favatar--s3 { background: var(--photo-bark); }
+
+.composer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--surface);
+}
+
+.composer__field {
+  flex: 1;
+  padding: 9px 16px;
+  border: 1px solid var(--feed-line);
+  border-radius: 999px;
+  color: var(--feed-muted);
+  font-size: 18px;
+}
+
+.composer__photo { width: 30px; height: 30px; color: var(--photo-leaf); }
+
+/* Relacje: przewijany w bok rząd kart */
+.stories {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  list-style: none;
+  background: var(--surface);
+  scrollbar-width: none;
+}
+
+.story {
+  position: relative;
+  flex: none;
+  width: 104px;
+  height: 172px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--feed-chip);
+}
+
+.story__art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.story .favatar { position: absolute; top: 8px; left: 8px; width: 38px; height: 38px; font-size: 14px; box-shadow: 0 0 0 3px var(--feed-blue); }
+
+.story__name {
+  position: absolute;
+  inset: auto 8px 8px;
+  color: var(--on-primary);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-shadow: 0 1px 3px var(--os-text-shadow);
+}
+
+.story--own .favatar { position: static; width: 100%; height: 112px; border-radius: 0; font-size: 34px; box-shadow: none; }
+.story--own .story__name { color: var(--text); text-shadow: none; text-align: center; }
+
+.story__plus {
+  position: absolute;
+  top: 96px;
+  left: 50%;
+  translate: -50% 0;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+  background: var(--feed-blue);
+  color: var(--on-primary);
+}
+
+.story__plus .ficon { width: 22px; height: 22px; }
+
+/* Posty */
+.post { margin-top: 8px; padding-top: 10px; background: var(--surface); }
+.post__head { display: flex; align-items: center; gap: 10px; padding: 0 12px; }
+.post__who { flex: 1; min-width: 0; }
+.post__author { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.25; }
+.post__meta { margin: 0; color: var(--feed-muted); font-size: 15px; line-height: 1.3; }
+.post__by { font-weight: 600; }
+.post__tools { display: flex; gap: 6px; align-self: flex-start; color: var(--feed-muted); }
+.post__text { margin: 8px 0 10px; padding: 0 12px; font-size: 19px; line-height: 1.35; }
+.post__text--big { font-size: 20px; }
+
+.post__media { position: relative; }
+.post__art { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; }
+
+.post__counts {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  color: var(--feed-muted);
+  font-size: 15px;
+}
+
+.post__reacts { display: inline-flex; align-items: center; gap: 4px; }
+
+.react {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  color: var(--on-primary);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.react .ficon { width: 12px; height: 12px; stroke-width: 2.6; }
+.react--like { background: var(--feed-blue); }
+.react--love { margin-left: -8px; background: var(--photo-pink); }
+
+.post__actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0 12px;
+  border-top: 1px solid var(--feed-line);
+  color: var(--feed-muted);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.post__actions span { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 0; }
+
+/* Miękka etykieta Anty-AI na obrazku: mała, szara, spokojna; po dotknięciu wyjaśnienie pod obrazkiem. */
+.ai-soft {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: 8px 12px 0;
+  padding: 6px 14px 6px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--feed-chip);
+  color: var(--feed-muted);
+  font-size: 16px;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ai-soft__mark { flex: none; width: 24px; height: 24px; color: var(--primary); }
+.ai-soft[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--primary); }
+
+.ai-soft__text {
+  display: flex;
+  gap: 10px;
+  margin: 8px 12px 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--feed-chip);
+  font-size: 18px;
+  line-height: 1.35;
+}
+
+.ai-soft__text .icon { flex: none; width: 26px; height: 26px; color: var(--primary); }
+
+/* Film-reklama: kadr z prezenterem i nakładka w jednej komórce siatki (wyższa wyznacza wysokość). */
+.ad-media { display: grid; }
+.ad-media > * { grid-area: 1 / 1; }
+
+.ad-video {
+  position: relative;
+  min-height: 100%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: var(--primary-dark);
+}
+
+.ad-video__art { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.ad-video__name {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--os-badge);
+  color: var(--on-primary);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.ad-video__captions { position: absolute; inset: auto 16px 34px; display: grid; }
+
+.ad-video__caption {
+  grid-area: 1 / 1;
+  align-self: end;
+  justify-self: center;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--photo-dark);
+  color: var(--on-primary);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  opacity: 0;
+  animation: ad-caption 9s infinite;
+}
+
+.ad-video__caption:nth-child(1) { opacity: 1; }
+.ad-video__caption:nth-child(2) { animation-delay: 3s; }
+.ad-video__caption:nth-child(3) { animation-delay: 6s; }
+
+@keyframes ad-caption {
+  0%, 31% { opacity: 1; }
+  33%, 100% { opacity: 0; }
+}
+
+.ad-video__mouth { transform-box: fill-box; transform-origin: center; animation: ad-talk 0.32s ease-in-out infinite alternate; }
+
+@keyframes ad-talk {
+  from { transform: scaleY(0.35); }
+  to { transform: scaleY(1.25); }
+}
+
+.ad-video__bar { position: absolute; inset: auto 0 0; height: 5px; background: var(--os-text-shadow); }
+.ad-video__progress { display: block; width: 30%; height: 100%; background: var(--feed-blue); animation: ad-progress 45s linear infinite; }
+
+@keyframes ad-progress {
+  from { width: 4%; }
+  to { width: 100%; }
+}
+
+.ad-video__sound {
+  position: absolute;
+  right: 12px;
+  bottom: 16px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--os-text-shadow);
+  color: var(--on-primary);
+}
+
+/* Film zatrzymany pod nakładką Bezpiecznego Seniora: stoi i jest rozmyty. */
+.ad-video.is-paused .ad-video__art, .ad-video.is-paused .ad-video__name, .ad-video.is-paused .ad-video__captions {
+  filter: blur(7px) brightness(0.8);
+}
+
+.ad-video.is-paused * { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ad-video__caption, .ad-video__mouth, .ad-video__progress { animation: none; }
+}
+
+.ad-cta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--feed-chip);
+}
+
+.ad-cta__text { flex: 1; min-width: 0; }
+.ad-cta__domain { margin: 0; color: var(--feed-muted); font-size: 14px; }
+.ad-cta__headline { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.25; }
+
+.ad-cta__btn {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--feed-line);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* Warstwa Bezpiecznego Seniora: biała karta z ramką w kolorze aplikacji i zielonym paskiem z tarczą. */
+.bs-layer {
+  align-self: start;
+  z-index: 1;
+  margin: 12px;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--primary), 0 8px 24px var(--os-text-shadow);
+  font-size: var(--text-base);
+}
+
+.bs-layer__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 8px 6px 12px;
+  background: var(--primary-dark);
+  color: var(--on-primary);
+}
+
+.bs-layer__mark { flex: none; width: 26px; height: 26px; color: var(--on-primary); }
+.bs-layer__mark .mark__check { stroke: var(--primary-dark); }
+.bs-layer__name { flex: 1; font-size: 18px; font-weight: 700; white-space: nowrap; }
+.bs-layer__brand .btn-pill { gap: 6px; min-height: 44px; padding: 0 12px 0 8px; font-size: 16px; }
+.bs-layer__brand .btn-pill .icon { width: 22px; height: 22px; }
+
+.bs-layer__body { display: grid; gap: 8px; padding: 12px 14px 14px; }
+.bs-layer__title { display: flex; gap: 10px; margin: 0; color: var(--warn); font-size: 22px; font-weight: 800; line-height: 1.25; }
+
+.bs-layer__title .icon {
+  width: 36px;
+  height: 36px;
+  padding: 6px;
+  border-radius: 50%;
+  background: var(--warn-bg);
+}
+
+.bs-layer__text { margin: 0; line-height: 1.35; }
+.bs-layer__actions { display: grid; gap: 8px; margin-top: 4px; }
+
+.bs-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--tap-min);
+  padding: 0 16px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--primary-dark);
+  font-weight: 700;
+  text-align: left;
+  box-shadow: inset 0 0 0 2px var(--primary);
+  cursor: pointer;
+}
+
+.bs-btn .icon { width: 28px; height: 28px; }
+.bs-btn:active { background: var(--bubble); }
+.bs-btn--primary { background: var(--primary); color: var(--on-primary); box-shadow: none; }
+.bs-btn--primary:active { background: var(--primary-dark); }
+.bs-btn[aria-expanded="true"] { background: var(--bubble); }
+
+.bs-why { padding: 10px 12px; border-radius: 16px; background: var(--warn-bg); }
+.bs-why__title { margin: 0 0 6px; color: var(--warn); font-weight: 700; }
+.bs-why__list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 19px; line-height: 1.3; }
+.bs-why__list li { display: flex; gap: 8px; }
+
+.bs-why__list .icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--warn);
+  color: var(--on-primary);
+  stroke-width: 3.5;
+}
+
+.bs-asked {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 20px;
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.bs-asked .icon { flex: none; width: 28px; height: 28px; }
+
+/* Post zasłonięty (Blokuj) albo ukryty (Ukryj reklamę) */
+.post--note { padding: 0; background: none; }
+.post--note .bs-layer { margin: 4px 12px; }
+.bs-layer--blocked .bs-layer__title { color: var(--danger-text); }
+.bs-layer--blocked .bs-layer__title .icon { background: var(--danger-bg); }
+
+.bs-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 16px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 18px;
+}
+
+.bs-note__mark { flex: none; width: 28px; height: 28px; color: var(--primary); }
+.feed__scroll:focus-visible, .stories:focus-visible { outline-offset: -3px; }

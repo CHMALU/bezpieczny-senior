@@ -57,6 +57,15 @@
   --photo-dog-dark: #8A5A3C;
   --photo-dark: #2B2522;
 
+  /* Tablica w aplikacji społecznościowej (ikona „Facebook” na pulpicie, senior/feed.css): jasna jak w takich
+     aplikacjach, niebieski tylko na ikonie, aktywnej karcie i „Lubię to”. Szary tekst ma 5,7:1 na bieli. */
+  --feed-bg: #E9EBEE;
+  --feed-line: #DADDE1;
+  --feed-muted: #5B5F65;
+  --feed-blue: #0866FF;
+  --feed-blue-dark: #0353D4;
+  --feed-chip: #F0F2F5;
+
   --font: "Atkinson Hyperlegible Next", system-ui, sans-serif;
   /* Zegary i podpisy udawanego telefonu jak w systemie (Atkinson ma przekreślone zero, „1∅:24” wygląda obco). */
   --font-clock: system-ui, sans-serif;

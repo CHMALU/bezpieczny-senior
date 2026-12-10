@@ -1,9 +1,10 @@
-// Pulpit telefonu: zrzut ekranu prawdziwego telefonu (One UI) z naszymi dwiema ikonami wkomponowanymi w zrzut, jak
+// Pulpit telefonu: zrzut ekranu prawdziwego telefonu (One UI) z naszymi ikonami wkomponowanymi w zrzut, jak
 // po zainstalowaniu aplikacji. Zrzut jest tłem korzenia aplikacji (senior.css, surface 'wallpaper'), więc zostaje też
 // pod ekranem, który rośnie z ikony. Ten ekran to przezroczysta warstwa o wymiarach zrzutu (kontener [data-pulpit]);
 // elementy leżą w pikselach zrzutu 1080×2340 (senior.css). Reszta ikon ze zrzutu to obraz: dotknięcie nic nie robi.
 // - „Bezpieczny Senior” w wolnym miejscu pierwszego rzędu, bez pulsu: SMS przychodzi sam jako powiadomienie na
 //   pulpicie (parts/banner.js), zanim senior wejdzie do aplikacji.
+// - „Facebook” (Tryb Anty-AI) w wolnym miejscu drugiego rzędu: otwiera tablicę z filmem-reklamą (screens/feed.js).
 // - „Wiadomości” w doku, w miejscu systemowych Wiadomości: nasza aplikacja łączy SMS i WhatsAppa. Licznik
 //   nieprzeczytanych jak systemowy przy Messengerze na zrzucie.
 // - Żywy zegar z datą (po angielsku, jak reszta zrzutu) w miejscu zamalowanego zegara widżetu.
@@ -12,7 +13,8 @@ import { COPY } from '../../shared/data.js';
 import { pulpitAppIcon, pulpitMessagesIcon } from '../parts/icons.js';
 import { pillButton } from '../parts/button.js';
 import { formatClock, updateClock } from '../parts/statusbar.js';
-import { unreadCount } from '../parts/antyai.js';
+import { feedAppIcon } from '../parts/feed-art.js';
+import { FEED } from '../../shared/data-antyai.js';
 
 // Tło korzenia aplikacji: zrzut pulpitu, pasek stanu na nim biały.
 export const surface = 'wallpaper';
@@ -22,9 +24,9 @@ export function formatDate(date) {
   return date.toLocaleDateString('en-US', { weekday: 'short', month: 'long', day: 'numeric' });
 }
 
-// Czytnik ekranu słyszy „Wiadomości 1 nieprzeczytana” (podejrzany SMS i wiadomość z reklamą Anty-AI).
-const unreadBadge = (state) => (unreadCount(state)
-  ? `<span class="os-badge" data-badge>${unreadCount(state)}<span class="visually-hidden"> ${COPY.unread}</span></span>`
+// Czytnik ekranu słyszy „Wiadomości 1 nieprzeczytana”.
+const unreadBadge = (state) => (state.sms === 'unread'
+  ? `<span class="os-badge" data-badge>1<span class="visually-hidden"> ${COPY.unread}</span></span>`
   : '');
 
 export function render(state, env) {
@@ -41,6 +43,9 @@ export function render(state, env) {
     <button type="button" class="app-icon pulpit__app" data-action="open-app">`
     + `<span class="app-icon__tile">${pulpitAppIcon()}</span>`
     + `<span class="app-icon__label">${COPY.appName}</span></button>
+    <button type="button" class="app-icon pulpit__app pulpit__feed" data-action="open-feed">`
+    + `<span class="app-icon__tile">${feedAppIcon()}</span>`
+    + `<span class="app-icon__label">${FEED.appName}</span></button>
     <button type="button" class="app-icon pulpit__dock" data-action="open-inbox" data-guide-target="messages">`
     + `<span class="visually-hidden">${COPY.inboxTitle}</span> `
     + `<span class="app-icon__tile">${pulpitMessagesIcon()}${unreadBadge(state)}</span></button>

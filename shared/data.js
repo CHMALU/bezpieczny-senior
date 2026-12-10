@@ -64,7 +64,7 @@ export const COPY = {
   navLabel: 'Nawigacja', navHome: 'Ekran główny', navBack: 'Wstecz',
   startLead: 'Prototyp aplikacji Bezpieczny Senior', btnLaunch: 'Uruchom', btnSkip: 'Pomiń',
   iosHint: 'Na pełnym ekranie: Udostępnij → Do ekranu początkowego.',
-  footer: 'Prototyp edukacyjny na zajęcia, niezwiązany z InPost.',
+  footer: 'Prototyp edukacyjny na zajęcia, niezwiązany z InPost ani Meta.',
   // Widok demo (projektor): tytuł strony (też <title> w index.html), tytuł ramki (atrybut title w index.html),
   // panel prezentera i podpowiedź klawiszy.
   demoTitle: 'Bezpieczny Senior: prototyp',

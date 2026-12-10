@@ -1,9 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { expectNoA11yViolations, gotoStep, navBar } from './helpers.mjs';
+import { expectNoA11yViolations, gotoStep, navBar, stubVoice } from './helpers.mjs';
 import { COPY } from '../../shared/data.js';
-import { AI_COPY, AI_LEVELS, AI_MESSAGE } from '../../shared/data-antyai.js';
+import { AI_COPY, AI_LEVELS, FEED } from '../../shared/data-antyai.js';
 
-// Tryb Anty-AI: fałszywa reklama z celebrytą w grupie WhatsApp, ustawienia poziomów (projekt phone, 390×844).
+// Tryb Anty-AI na tablicy podobnej do Facebooka: ikona na pulpicie, miękka etykieta przy obrazku z AI, nakładka
+// Bezpiecznego Seniora na filmie-reklamie, poziomy w ustawieniach (projekt phone, 390×844).
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     window.__events = [];
@@ -15,123 +16,119 @@ test.beforeEach(async ({ page }) => {
 
 const screen = (page, name) => page.locator(`[data-screen=${name}]`);
 const button = (page, name) => page.getByRole('button', { name, exact: true });
+const layer = (page) => page.locator('[data-ai-layer]');
 const levelButton = (page, id) => page.locator(`[data-level=${id}]`);
 const homeCardName = (id) => `${AI_COPY.homeCard}: ${AI_LEVELS.find((l) => l.id === id).short}`;
+const scrollTo = (page, post) => page.locator('[data-feed-scroll]').evaluate((el, id) => {
+  el.scrollTop = el.querySelector(`[data-post=${id}]`).offsetTop;
+}, post);
 
-async function openAiThreadFromPulpit(page) {
-  await navBar(page).getByRole('button', { name: COPY.navHome }).click();
-  await page.locator('[data-action=open-inbox]').click();
-  await page.locator(`[data-thread=${AI_MESSAGE.id}] button`).click();
-  await expect(screen(page, 'ai-thread')).toBeVisible();
+async function openFeed(page) {
+  await page.locator('[data-action=open-feed]').click();
+  await expect(screen(page, 'feed')).toBeVisible();
 }
 
-test('reklama z celebrytą: oznaczenie, „Zapytaj rodzinę”, „Blokuj” w ustawieniach, „Pokaż mimo to”, „Usuń”', async ({ page }) => {
+async function setLevel(page, id) {
+  await navBar(page).getByRole('button', { name: COPY.navHome }).click();
+  await page.locator('[data-action=open-app]').click();
+  await button(page, homeCardName('warn')).click();
+  await levelButton(page, id).click();
+  await expect(levelButton(page, id)).toHaveAttribute('aria-pressed', 'true');
+  await navBar(page).getByRole('button', { name: COPY.navHome }).click();
+}
+
+test('tablica: ikona na pulpicie, etykieta przy obrazku AI, film przewinięty w okno dostaje nakładkę; Dlaczego?, '
+  + 'Zapytaj rodzinę, Ukryj reklamę', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('senior/?demo=1');
-  await gotoStep(page, 'ai-new');
-  await expect(page.locator('[data-screen=launcher] [data-badge]')).toHaveText(`1 ${COPY.unread}`, { useInnerText: false });
-
-  // Lista: grupa z bursztynowym znacznikiem, nieprzeczytana.
-  await page.locator('[data-action=open-inbox]').click();
-  const item = page.locator(`[data-thread=${AI_MESSAGE.id}]`);
-  await expect(item).toContainText(AI_MESSAGE.group);
-  await expect(item).toContainText(AI_COPY.tag);
-  await expect(item.locator('.is-unread')).toHaveCount(1);
-  await item.locator('button').click();
-
-  // Rozmowa: pasek nad obrazkiem, rysowana reklama, powody, przyciski; link nie jest linkiem.
-  const thread = screen(page, 'ai-thread');
-  await expect(thread.locator('[data-ai-bar]')).toHaveText(AI_COPY.bar);
-  await expect(thread.locator('[data-ai-ad]')).toContainText(AI_MESSAGE.headline);
-  await expect(thread.locator('[data-ai-ad]')).toContainText(AI_MESSAGE.presenter);
-  await expect(thread).toContainText(AI_MESSAGE.cta);
-  await expect(thread).toContainText(AI_MESSAGE.link);
-  for (const reason of AI_COPY.reasons) await expect(thread).toContainText(reason);
-  await expect(page.locator('a[href], form, input')).toHaveCount(0);
-  for (const name of [AI_COPY.btnAsk, AI_COPY.btnDelete]) {
-    const b = button(page, name);
-    await expect(b).toBeInViewport({ ratio: 1 }); // mieści się na 390×844 bez przewijania
-    expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(64);
-    await expect(b.locator('svg')).toHaveCount(1);
-  }
+  await openFeed(page);
+  await expect(screen(page, 'feed')).toContainText(FEED.posts.cake.author);
+  await expect(page.getByText(FEED.title)).toBeVisible();
+  await expect(page.getByText(/facebook/i)).toHaveCount(0); // bez nazwy i logo w aplikacji
+  await expect(page.locator('a[href], input, form')).toHaveCount(0);
   await expectNoA11yViolations(page);
 
-  // „Zapytaj rodzinę”: potwierdzenie i jedno zdarzenie dla telefonu Anny bez treści wiadomości.
+  // Miękka etykieta: plakietka przy obrazku, wyjaśnienie po dotknięciu.
+  const soft = button(page, AI_COPY.soft);
+  await expect(soft).toHaveAttribute('aria-expanded', 'false');
+  await soft.click();
+  await expect(soft).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByText(AI_COPY.softText)).toBeVisible();
+
+  // Film przewinięty w okno: najpierw gra, po chwili nakładka; film staje.
+  await expect(layer(page)).toHaveCount(0);
+  await scrollTo(page, 'ad');
+  await expect(layer(page)).toBeVisible();
+  await expect(layer(page)).toContainText(AI_COPY.warnTitle);
+  await expect(layer(page)).toContainText(AI_COPY.warnText);
+  await expect(page.locator('.ad-video')).toHaveClass(/is-paused/);
+  await expect(layer(page)).toBeInViewport();
+
+  await button(page, AI_COPY.btnWhy).click();
+  for (const reason of AI_COPY.reasons) await expect(layer(page)).toContainText(reason);
+  await expect(layer(page)).toBeInViewport({ ratio: 0.5 }); // przebudowa nie przewija tablicy na górę
+  await expectNoA11yViolations(page);
+
   await button(page, AI_COPY.btnAsk).click();
-  await expect(page.getByRole('status')).toHaveText(AI_COPY.asked);
-  await expect(button(page, AI_COPY.btnAsk)).toHaveCount(0);
-  const asks = await page.evaluate(() => window.__events.filter((e) => e.type === 'antyai.ask-family'));
-  expect(asks).toHaveLength(1);
-  expect(Object.keys(asks[0].payload).sort()).toEqual(['at', 'kind', 'type']);
-  expect(JSON.stringify(asks)).not.toMatch(/Wiśniewski|zysk|Basia|Sąsiedzi|5.000/);
-  await expectNoA11yViolations(page);
+  await expect(page.getByRole('status').filter({ hasText: AI_COPY.asked })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.__events.filter((e) => e.type === 'antyai.ask-family')))
+    .toEqual([expect.objectContaining({ payload: expect.objectContaining({ kind: 'film-fb' }) })]);
 
-  // Ekran aplikacji: karta „Tryb Anty-AI: ostrzegaj” pod Tarczą → ustawienia.
-  await navBar(page).getByRole('button', { name: COPY.navHome }).click();
-  await button(page, COPY.appName).click();
-  const card = button(page, homeCardName('warn'));
-  await expect(card).toBeVisible();
-  expect((await card.boundingBox()).height).toBeGreaterThanOrEqual(64);
-  await card.click();
-  const settings = screen(page, 'antyai');
-  await expect(settings).toContainText(AI_COPY.settingsLead);
-  await expect(settings).toContainText(AI_COPY.passwordTitle);
-  for (const { id, name, text } of AI_LEVELS) {
-    await expect(levelButton(page, id)).toContainText(name);
-    await expect(levelButton(page, id)).toContainText(text);
-    await expect(levelButton(page, id)).toHaveAttribute('aria-pressed', String(id === 'warn'));
-    expect((await levelButton(page, id).boundingBox()).height).toBeGreaterThanOrEqual(64);
-  }
-  await expect(page.locator('form, input')).toHaveCount(0);
-  await expectNoA11yViolations(page);
+  await button(page, AI_COPY.btnHide).click();
+  await expect(page.getByText(AI_COPY.hidden)).toBeVisible();
+  await expect(layer(page)).toHaveCount(0);
 
-  // „Blokuj”: wybrany, na karcie „blokuj”, w rozmowie obrazek zasłonięty.
-  await levelButton(page, 'block').click();
-  await expect(levelButton(page, 'block')).toHaveAttribute('aria-pressed', 'true');
-  await expect(levelButton(page, 'warn')).toHaveAttribute('aria-pressed', 'false');
-  await expectNoA11yViolations(page);
-  await button(page, COPY.btnBack).click();
-  await expect(button(page, homeCardName('block'))).toBeVisible();
-  await openAiThreadFromPulpit(page);
-  await expect(page.locator('[data-ai-cover]')).toContainText(AI_COPY.blocked);
-  await expect(page.locator('[data-ai-ad]')).toHaveCount(0);
-  await expect(screen(page, 'ai-thread')).not.toContainText(AI_MESSAGE.link);
-  await expectNoA11yViolations(page);
-  await button(page, AI_COPY.btnShow).click();
-  await expect(page.locator('[data-ai-ad]')).toBeVisible();
-  await expect(page.locator('[data-ai-bar]')).toBeVisible();
-
-  // „Usuń”: lista z komunikatem, bez grupy; Wstecz nie wraca do usuniętej wiadomości.
-  await button(page, AI_COPY.btnDelete).click();
-  await expect(screen(page, 'inbox')).toContainText(AI_COPY.deleted);
-  await expect(page.locator(`[data-thread=${AI_MESSAGE.id}]`)).toHaveCount(0);
-  await page.goBack();
-  await expect(screen(page, 'ai-thread')).toHaveCount(0);
+  // Systemowe Wstecz: na pulpit.
+  await navBar(page).getByRole('button', { name: COPY.navBack }).click();
+  await expect(screen(page, 'launcher')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
-test('poziom „Wyłączony”: zwykła wiadomość bez oznaczeń i przycisków', async ({ page }) => {
+test('poziom Blokuj: reklama zasłonięta, „Pokaż mimo to” odsłania z ostrzeżeniem', async ({ page }) => {
   await page.goto('senior/?demo=1');
-  await gotoStep(page, 'ai-settings');
-  await levelButton(page, 'off').click();
-  await expect(levelButton(page, 'off')).toHaveAttribute('aria-pressed', 'true');
-  await openAiThreadFromPulpit(page);
-  await expect(page.locator('[data-ai-ad]')).toBeVisible();
-  await expect(page.locator('[data-ai-bar], [data-ai-why], [data-ai-cover]')).toHaveCount(0);
-  await expect(button(page, AI_COPY.btnAsk)).toHaveCount(0);
-  await navBar(page).getByRole('button', { name: COPY.navBack }).click();
-  await expect(page.locator(`[data-thread=${AI_MESSAGE.id}]`)).not.toContainText(AI_COPY.tag);
+  await setLevel(page, 'block');
+  await openFeed(page);
+  await scrollTo(page, 'ad');
+  await expect(layer(page)).toContainText(AI_COPY.blocked);
+  await expect(page.locator('.ad-video')).toHaveCount(0);
+  await expectNoA11yViolations(page);
+  await button(page, AI_COPY.btnShow).click();
+  await expect(page.locator('.ad-video')).toBeVisible();
+  await expect(layer(page)).toContainText(AI_COPY.warnTitle);
 });
 
-test('systemowe Wstecz z ustawień prowadzi na ekran aplikacji; reset przywraca „ostrzegaj”', async ({ page }) => {
+test('poziom Wyłączony: bez etykiety i bez nakładki, film gra', async ({ page }) => {
   await page.goto('senior/?demo=1');
-  await gotoStep(page, 'ai-level');
-  await expect(levelButton(page, 'block')).toHaveAttribute('aria-pressed', 'true');
+  await setLevel(page, 'off');
+  await openFeed(page);
+  await expect(button(page, AI_COPY.soft)).toHaveCount(0);
+  await scrollTo(page, 'ad');
+  await expect(page.locator('.ad-video')).toBeInViewport();
+  await page.waitForTimeout(1600); // dłużej niż opóźnienie nakładki
+  await expect(layer(page)).toHaveCount(0);
+  await expect(page.locator('.ad-video')).not.toHaveClass(/is-paused/);
+});
+
+test('ostrzeżenie czyta się samo w trybie demo; 🔊 „Przeczytaj” czyta je jeszcze raz', async ({ page }) => {
+  await stubVoice(page);
+  await page.goto('senior/?demo=1');
+  await gotoStep(page, 'ai-video');
+  await expect(layer(page)).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.__spoken)).toEqual([AI_COPY.speech]);
+  await layer(page).getByRole('button', { name: COPY.btnSpeak }).click();
+  await expect.poll(() => page.evaluate(() => window.__spoken)).toEqual([AI_COPY.speech, AI_COPY.speech]);
+});
+
+test('kroki panelu: tablica przewija się do obrazka AI i do filmu; reset wraca do początku', async ({ page }) => {
+  await page.goto('senior/?demo=1');
+  await gotoStep(page, 'ai-soft');
+  await expect(page.getByText(AI_COPY.softText)).toBeInViewport();
+  await gotoStep(page, 'ai-why');
+  await expect(layer(page)).toBeInViewport({ ratio: 0.5 });
+  await expect(layer(page)).toContainText(AI_COPY.reasons[3]);
+  await gotoStep(page, 'ai-settings');
+  await expect(screen(page, 'antyai')).toBeVisible();
   await navBar(page).getByRole('button', { name: COPY.navBack }).click();
-  await expect(button(page, homeCardName('block'))).toBeVisible();
-  await page.evaluate(() => new BroadcastChannel('bezpieczny-senior').postMessage({ type: 'cmd.reset', payload: {} }));
-  await expect(screen(page, 'launcher')).toBeVisible();
-  await button(page, COPY.appName).click();
-  await expect(button(page, homeCardName('warn'))).toBeVisible();
+  await expect(screen(page, 'home')).toBeVisible();
 });

@@ -211,6 +211,8 @@ button { font: inherit; color: inherit; }
 }
 
 .pulpit__app { top: calc((844 - 88.5) * var(--px)); left: calc((164.5 - 125) * var(--px)); width: calc(250 * var(--px)); }
+/* Tryb Anty-AI: aplikacja społecznościowa w pustym miejscu drugiego rzędu (pod naszą aplikacją, środek y ≈ 1141). */
+.pulpit__app.pulpit__feed { top: calc((1141 - 88.5) * var(--px)); }
 
 .pulpit__dock {
   top: calc((2151.5 - 100) * var(--px));
