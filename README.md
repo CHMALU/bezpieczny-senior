@@ -16,6 +16,7 @@ Wersja na żywo (GitHub Pages z gałęzi `main`): <https://chmalu.github.io/bezp
 |---|---|
 | `/` | widok demo na projektor: telefon seniora w ramce i panel sterowania scenariuszem |
 | `/senior/` | aplikacja seniora, samodzielnie na telefonie |
+| `/oferta/` | strona sprzedażowa dla płacącego dziecka (pakiety, cennik, pytania); „Wypróbuj…” otwiera okno „To prototyp” |
 
 Przebieg scenariusza (kroki w panelu widoku demo): Pulpit telefonu → SMS przychodzi → Lista wiadomości → Ostrzeżenie
 w rozmowie → Blokada linku → Telefon do Anny → Usunięta i zgłoszona → Ekran aplikacji („Dziś zatrzymano 1 oszustwo.”).
