@@ -7,8 +7,11 @@ import { expectNoA11yViolations, guardExternalRequests, stubVoice } from './help
 const FRAME = `iframe[title="${COPY.demoPhoneSenior}"]`;
 const phone = (page) => page.frameLocator(FRAME);
 const screen = (page, name) => phone(page).locator(`[data-screen=${name}]`);
-// Ramka jako obiekt Frame (do evaluate w dokumencie aplikacji).
-const appFrame = (page) => page.frames().find((frame) => frame !== page.mainFrame());
+// Ramka seniora jako obiekt Frame (do evaluate w dokumencie aplikacji); obok jest też ramka telefonu Anny.
+const appFrame = (page) => page.frames().find((frame) => new URL(frame.url()).pathname.endsWith('/senior/'));
+const ANNA_FRAME = 'iframe[title="Telefon Anny"]';
+const SENIOR_DEVICE = '[data-slot=senior] .device';
+const ANNA_DEVICE = '[data-slot=rodzina] .device';
 const spoken = (page) => appFrame(page).evaluate(() => window.__spoken);
 
 const panel = (page) => page.getByRole('region', { name: COPY.demoTitle });
@@ -41,7 +44,8 @@ test('układ: ramka i panel w oknie, stopka, tytuł z COPY, bez zapytań na zewn
   await openDemo(page);
   await expectCurrent(page, 'launcher');
   const { width, height } = page.viewportSize();
-  for (const box of [await page.locator(FRAME).boundingBox(), await page.locator('.device').boundingBox(),
+  for (const box of [await page.locator(FRAME).boundingBox(), await page.locator(SENIOR_DEVICE).boundingBox(),
+    await page.locator(ANNA_FRAME).boundingBox(), await page.locator(ANNA_DEVICE).boundingBox(),
     await panel(page).boundingBox()]) {
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.y).toBeGreaterThanOrEqual(0);
@@ -58,8 +62,13 @@ test('układ: ramka i panel w oknie, stopka, tytuł z COPY, bez zapytań na zewn
   await expect(iframe).toHaveAttribute('src', 'senior/?demo=1');
   await expect(iframe).toHaveAttribute('width', '390');
   await expect(iframe).toHaveAttribute('height', '844');
-  await expect(page.locator('[data-slot=rodzina]')).toHaveCount(1);
-  await expect(page.locator('[data-slot=rodzina]')).toBeHidden();
+  // Telefon Anny obok telefonu seniora, ten sam rozmiar ramki.
+  const anna = page.locator(ANNA_FRAME);
+  await expect(anna).toBeVisible();
+  await expect(anna).toHaveAttribute('src', 'rodzina/?demo=1');
+  await expect(anna).toHaveAttribute('width', '390');
+  await expect(anna).toHaveAttribute('height', '844');
+  expect((await anna.boundingBox()).x).toBeGreaterThan((await iframe.boundingBox()).x);
 
   // Panel: przyciski, lista kroków z STEPS w tej kolejności, przełącznik głosu, podpowiedź klawiszy.
   for (const name of [COPY.demoStart, COPY.demoPrev, COPY.demoNext, COPY.demoReset]) {
@@ -78,6 +87,7 @@ test('układ: ramka i panel w oknie, stopka, tytuł z COPY, bez zapytań na zewn
   }
   await expect(page.locator('input, form, a[href]')).toHaveCount(0);
   await expect(phone(page).locator('input, form, a[href]')).toHaveCount(0);
+  await expect(page.frameLocator(ANNA_FRAME).locator('input, form, a[href]')).toHaveCount(0);
   // Bez service workera (testy go blokują, zob. senior-pwa.spec.mjs) notki o pracy bez internetu nie ma.
   await expect(page.locator('[data-offline]')).toBeHidden();
 
@@ -360,8 +370,9 @@ test('skala liczona przy zmianie rozmiaru okna; 1280×600 (projektor bez pełneg
   await openDemo(page);
   // Okno 720p z paskami przeglądarki: ramka, panel i stopka nadal w oknie, bez przewijania.
   await page.setViewportSize({ width: 1280, height: 600 });
-  await expect.poll(async () => (await page.locator('.device').boundingBox()).height).toBeCloseTo(600 - 2 * 32, 0);
-  for (const box of [await page.locator('.device').boundingBox(), await panel(page).boundingBox()]) {
+  await expect.poll(async () => (await page.locator(SENIOR_DEVICE).boundingBox()).height).toBeCloseTo(600 - 2 * 32, 0);
+  for (const box of [await page.locator(SENIOR_DEVICE).boundingBox(), await page.locator(ANNA_DEVICE).boundingBox(),
+    await panel(page).boundingBox()]) {
     expect(box.y).toBeGreaterThanOrEqual(0);
     expect(box.y + box.height).toBeLessThanOrEqual(600);
     expect(box.x + box.width).toBeLessThanOrEqual(1280);
@@ -370,5 +381,5 @@ test('skala liczona przy zmianie rozmiaru okna; 1280×600 (projektor bez pełneg
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(600);
   // Większe okno: ramka rośnie do wysokości okna bez marginesów.
   await page.setViewportSize({ width: 1366, height: 768 });
-  await expect.poll(async () => (await page.locator('.device').boundingBox()).height).toBeCloseTo(768 - 2 * 32, 0);
+  await expect.poll(async () => (await page.locator(SENIOR_DEVICE).boundingBox()).height).toBeCloseTo(768 - 2 * 32, 0);
 });
