@@ -76,6 +76,11 @@ export function shieldMark(className = '') {
   return shield(className, 'M8.6 12.1l2.3 2.3 4.6-4.8');
 }
 
+// Tarcza z wykrzyknikiem: znak podejrzanej rozmowy (kółko nadawcy na liście i w rozmowie).
+export function shieldAlert(className = '') {
+  return shield(className, 'M12 7.4v5.4M12 16.4h.01');
+}
+
 // Tarcza, która zatrzymała stronę oszustów: zamiast ✓ jasny ✗.
 export function shieldStop(className = '') {
   return shield(className, 'M9.4 9.3l5.2 5.2M14.6 9.3l-5.2 5.2');

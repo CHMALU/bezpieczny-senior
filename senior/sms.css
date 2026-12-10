@@ -1,0 +1,281 @@
+/* Wiadomości (screens/inbox.js, screens/thread.js) jak zwykła aplikacja do SMS-ów, tylko z większym tekstem: pasek
+   u góry z „Wróć”, kółkiem nadawcy i nazwą; płaska lista rozmów; w rozmowie dymki, separator dnia i dół w miejscu pola
+   do pisania. Pasek u góry i dół rozmowy zostają na miejscu przy przewijaniu (sticky). Kolory z ../shared/tokens.css. */
+
+/* Pasek u góry */
+.appbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 16px 4px 8px;
+  background: var(--bg);
+  box-shadow: 0 2px 0 var(--bubble);
+}
+
+/* „Wróć”: strzałka z podpisem pod nią, jak przycisk paska aplikacji, ale 64 × 64 px i z tekstem */
+.appbar__back {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 4px 0 6px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--bubble);
+  color: var(--primary-dark);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.1;
+  cursor: pointer;
+}
+
+.appbar__back .icon { width: 28px; height: 28px; stroke-width: 2.4; }
+.appbar__back:active { background: var(--surface); box-shadow: inset 0 0 0 2px var(--primary); }
+
+.appbar .avatar { width: 48px; height: 48px; font-size: 22px; }
+.appbar__text { min-width: 0; display: grid; gap: 2px; }
+.appbar__title { margin: 0; font-size: 24px; line-height: 1.2; font-weight: 700; overflow-wrap: anywhere; }
+
+.appbar__sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+/* Kółka nadawców: kontakty z inicjałem na swoim kolorze, podejrzany nadawca z czerwoną tarczą i wykrzyknikiem */
+.avatar--teal { background: var(--primary); color: var(--on-primary); }
+.avatar--blue { background: var(--avatar-blue); color: var(--on-primary); }
+.avatar--violet { background: var(--avatar-violet); color: var(--on-primary); }
+.avatar--scam { background: var(--danger-bg); color: var(--danger); box-shadow: inset 0 0 0 2px var(--danger); }
+.avatar--scam .mark { width: 64%; height: 64%; }
+
+/* Lista rozmów */
+.msgs { padding: 0 0 16px; }
+.msgs .appbar__title { font-size: 28px; }
+
+/* Tarcza chroni wiadomości: zielona informacja pod paskiem */
+.msgs__shield {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 12px 4px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--ok-bg);
+  color: var(--ok);
+  line-height: 1.25;
+}
+
+.msgs__shield .mark { width: 36px; height: 36px; }
+.msgs__shield > span { display: grid; }
+.msgs__sources { color: var(--text-muted); font-size: 18px; }
+.msgs .toast { margin: 8px 12px 0; }
+
+.thread-list { margin: 4px 0 0; padding: 0; list-style: none; }
+.thread-item { position: relative; }
+
+/* Kreska między wierszami od tekstu (pod kółkiem jej nie ma) */
+.thread-item + .thread-item::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 86px;
+  right: 16px;
+  height: 2px;
+  background: var(--bubble);
+}
+
+.thread-item__btn {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 14px 16px;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.thread-item__btn:active { background: var(--bubble); }
+.thread-item .avatar { width: 56px; height: 56px; }
+
+.thread-item__body { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.thread-item__top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+
+.thread-item__name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 22px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.thread-item__time { flex: none; color: var(--text-muted); font-size: 18px; }
+.thread-item__mid { display: flex; align-items: center; gap: 10px; }
+
+.thread-item__text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Nieprzeczytana: pogrubiona, czas w kolorze aplikacji, licznik w kółku */
+.is-unread .thread-item__name { font-weight: 800; }
+.is-unread .thread-item__text { color: var(--text); font-weight: 700; }
+.is-unread .thread-item__time { color: var(--primary-dark); font-weight: 700; }
+
+.thread-item__count {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.thread-item__tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 4px; }
+
+.tag-scam {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 10px 1px 7px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: var(--on-primary);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.tag-scam .icon { width: 20px; height: 20px; }
+
+/* Rozmowa: zawsze na całą wysokość okna nad paskiem nawigacji (także z zapasem pod ekranem w prowadzeniu Pomocnika),
+   więc dół leży na dole ekranu, a wiadomości od dołu, jak w komunikatorze. 40 px: pasek stanu. */
+.conv {
+  min-height: calc(100dvh - 40px - var(--nav-h) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  padding: 0;
+}
+
+.conv__msgs {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 4px 12px 8px;
+}
+
+.conv__day {
+  align-self: center;
+  margin: 2px 0 4px;
+  color: var(--text-muted);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* Dymki: przychodzący po lewej (szary, ostry róg u dołu po lewej), wysłany po prawej (w kolorze aplikacji) */
+.msg { max-width: 86%; border-radius: 22px; }
+.msg--in { align-self: flex-start; padding: 10px 16px 12px; border-bottom-left-radius: 6px; background: var(--bubble); }
+.msg--out { align-self: flex-end; padding: 6px; border-bottom-right-radius: 6px; background: var(--primary); }
+.msg__text { margin: 0; line-height: 1.35; overflow-wrap: anywhere; }
+.msg__time { margin: 4px 10px 0; color: var(--text-muted); font-size: 18px; }
+.msg__time--out { align-self: flex-end; }
+.msg__photo { display: block; width: min(200px, 52vw); aspect-ratio: 4 / 3; overflow: hidden; border-radius: 17px; }
+.msg__photo .photo { display: block; width: 100%; height: 100%; }
+
+/* Link w dymku: przekreślony, z ikoną blokady (przycisk, nigdy a[href]; wygląd bazowy w senior.css) */
+.msg .link-struck { padding: 0; }
+
+/* Karta Tarczy nad dymkiem: nasz znak i nazwa (to mówi aplikacja, nie nadawca), tytuł i powody na czerwono */
+.conv .warning { margin-bottom: 8px; padding: 10px 14px 14px; }
+.warning__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+
+.warning__from {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--primary-dark);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.warning__from .mark { width: 30px; height: 30px; color: var(--primary); }
+.conv .warning__title { display: block; margin: 4px 0 6px; }
+
+/* Dół rozmowy w miejscu pola do pisania */
+.conv__bottom {
+  position: sticky;
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+  z-index: 1;
+  display: grid;
+  gap: 6px;
+  padding: 8px 12px 10px;
+  background: var(--bg);
+  box-shadow: 0 -2px 0 var(--bubble);
+}
+
+/* Telefon z sali po scenariuszu: nad paskiem nawigacji leży jeszcze „Pokaż jeszcze raz” */
+#app:has(.again-slot .again) .conv__bottom {
+  bottom: calc(var(--tap-min) + 32px + var(--nav-h) + env(safe-area-inset-bottom));
+}
+
+.conv__noreply {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 18px;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.conv__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.conv__bottom .btn {
+  min-height: var(--tap-min);
+  gap: 10px;
+  padding: 8px 12px 8px 8px;
+  border-radius: 20px;
+  font-size: 21px;
+  line-height: 1.15;
+}
+
+.conv__bottom .btn .icon { width: 42px; height: 42px; padding: 10px; }
+
+/* Z Anną: „Dodaj zdjęcie” jak pole do pisania (zaokrąglone, przez całą szerokość) */
+.conv__bottom--compose .btn { border-radius: 999px; }
+
+/* Wąski telefon (360 px): numer nadawcy w jednej linii, zdanie o odpowiedzi w jednej linii */
+@media (max-width: 379px) {
+  .appbar { gap: 8px; padding-right: 10px; }
+  .appbar .avatar { width: 42px; height: 42px; font-size: 20px; }
+  .appbar__title { font-size: 22px; }
+  .msgs .appbar__title { font-size: 26px; }
+  .appbar__sub { gap: 2px 6px; font-size: 17px; }
+  .conv__noreply { font-size: 17px; }
+  .conv__bottom .btn { gap: 8px; padding-right: 8px; font-size: 20px; }
+  .conv__bottom .btn .icon { width: 38px; height: 38px; padding: 8px; }
+}

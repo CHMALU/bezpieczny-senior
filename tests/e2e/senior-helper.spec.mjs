@@ -131,10 +131,8 @@ test('podpowiedź pomija „Słucham…”; dotknięcie obok celu: łagodna podp
 
 for (const [width, height] of [[390, 844], [360, 640]]) {
   test(`${width}×${height}: cel i karta Pomocnika w oknie, nad paskiem nawigacji, bez nakładania, na każdym kroku`, async ({ page }) => {
-    // Do poprawy w Pomocniku: na 360×640 z 🔊 w karcie (każdy telefon z głosem, a z nagraniami każda przeglądarka)
-    // karta „Gotowe!” zasłania wysłane zdjęcie (strona się nie przewija), a 🔊 wystaje z karty. Ten rozmiar
-    // sprawdzamy na razie bez głosu, jak przed nagraniami.
-    if (height < 700) await stubVoice(page, { polish: false, clips: false });
+    // Z 🔊 w karcie (każdy telefon z głosem, a z nagraniami każda przeglądarka): karta najwyższa, 🔊 w niej mieści się.
+    await stubVoice(page);
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('senior/?demo=1#/home');
@@ -159,6 +157,15 @@ for (const [width, height] of [[390, 844], [360, 640]]) {
       return s.y + s.height <= c.y || c.y + c.height <= s.y;
     }).toBe(true);
     expect((await card(page).boundingBox()).y + (await card(page).boundingBox()).height).toBeLessThanOrEqual(await navTop(page));
+    // Nic w karcie nie wystaje poza nią (🔊, „Zakończ”).
+    const outside = await card(page).evaluate((c) => {
+      const box = c.getBoundingClientRect();
+      return [...c.querySelectorAll('button')].filter((b) => {
+        const r = b.getBoundingClientRect();
+        return r.left < box.left || r.right > box.right || r.top < box.top || r.bottom > box.bottom;
+      }).map((b) => b.textContent.trim());
+    });
+    expect(outside).toEqual([]);
   });
 }
 

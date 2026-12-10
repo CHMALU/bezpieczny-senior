@@ -23,6 +23,9 @@ w rozmowie → Blokada linku → Telefon do Anny → Usunięta i zgłoszona → 
 SMS przychodzi na pulpicie, zanim senior wejdzie do aplikacji, jako zwykłe powiadomienie Androida: „Wiadomości • teraz”,
 nadawca i początek treści, a pod nimi pasek Tarczy („Tarcza sprawdza wiadomość…”, potem „Podejrzana wiadomość” i „Proszę
 nie otwierać linku.”). To samo powiadomienie pokazuje się na każdym ekranie aplikacji; dotknięcie otwiera rozmowę.
+Wiadomości (lista i rozmowa, `senior/sms.css`) wyglądają jak zwykła aplikacja do SMS-ów, tylko z większym tekstem: pasek
+u góry z „Wróć”, kółkiem i nadawcą (numer oszusta tylko tam), dymki z godziną, a na dole w miejscu pola do pisania
+„Zadzwoń do Anny” i „Usuń i zgłoś” (u Anny „Dodaj zdjęcie”). Karta Tarczy z powodami i 🔊 „Przeczytaj” leży nad dymkiem.
 
 Ekran aplikacji (ikona „Bezpieczny Senior” na pulpicie, `senior/screens/home.js`, `senior/home.css`,
 `shared/data-home.js`): data i powitanie, karta Tarczy z podsumowaniem dnia, duży „Pomóż mi”, kafelki „Wiadomości”

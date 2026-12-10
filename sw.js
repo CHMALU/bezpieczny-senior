@@ -4,7 +4,7 @@
 // (prototyp jeszcze się zmienia, telefony mają dostać nową wersję), a jej odpowiedź od razu odświeża kopię w pamięci;
 // bez sieci albo gdy sieć nie odpowie w NETWORK_WAIT_MS, kopia z pamięci. Przy każdym wdrożeniu zmiany plików podbić
 // numer w CACHE (README): instalacja pobiera wtedy cały komplet na nowo, a aktywacja kasuje poprzednią wersję.
-const CACHE = "bs-v14";
+const CACHE = "bs-v15";
 const ASSETS = [
   "./",
   "./index.html",
@@ -23,6 +23,7 @@ const ASSETS = [
   "./senior/app.js",
   "./senior/senior.css",
   "./senior/home.css",
+  "./senior/sms.css",
   "./senior/motion.css",
   "./senior/motion.js",
   "./senior/antyai.css",
@@ -39,6 +40,7 @@ const ASSETS = [
   "./shared/data-home.js",
   "./shared/scenario-antyai.js",
   "./senior/assets/pulpit.jpg",
+  "./senior/parts/appbar.js",
   "./senior/parts/banner.js",
   "./senior/parts/button.js",
   "./senior/parts/guide.js",

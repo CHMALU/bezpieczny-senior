@@ -574,10 +574,6 @@ button { font: inherit; color: inherit; }
   box-shadow: inset 0 0 0 2px var(--primary), 0 6px 18px color-mix(in srgb, var(--text) 30%, transparent);
 }
 
-/* Lista wiadomości: tytuł i podtytuł o wspólnej skrzynce */
-.inbox__title { margin-bottom: 4px; }
-.inbox__sources { margin: 0 0 16px; color: var(--text-muted); }
-
 /* Etykieta źródła wiadomości (SMS, WhatsApp): tekst w ramce, bez logo */
 .source {
   display: inline-block;
@@ -590,26 +586,7 @@ button { font: inherit; color: inherit; }
   line-height: 1.35;
 }
 
-/* Lista wiadomości */
-.thread-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
-
-.thread-item__btn {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  width: 100%;
-  min-height: var(--tap-min);
-  padding: 16px;
-  border: 0;
-  border-radius: 20px;
-  background: var(--surface);
-  text-align: left;
-  cursor: pointer;
-}
-
-.thread-item__btn:active { background: var(--bubble); }
-.thread-item__btn.is-scam { background: var(--danger-bg); box-shadow: inset 0 0 0 2px var(--danger); }
-
+/* Kółko z inicjałem (wiersz Rodziny; kolory kontaktów i podejrzanego nadawcy w sms.css) */
 .avatar {
   flex: none;
   display: grid;
@@ -623,39 +600,7 @@ button { font: inherit; color: inherit; }
   font-weight: 700;
 }
 
-.avatar--scam { background: var(--danger); color: var(--on-primary); }
 .avatar .icon { width: 28px; height: 28px; }
-
-.thread-item__body { flex: 1; min-width: 0; display: grid; gap: 4px; }
-.thread-item__tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
-.thread-item__top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.thread-item__name { font-size: 22px; font-weight: 700; }
-.thread-item__time { flex: none; color: var(--text-muted); font-size: 18px; }
-
-.thread-item__text {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  color: var(--text-muted);
-  overflow-wrap: anywhere;
-}
-
-.is-unread .thread-item__text { color: var(--text); font-weight: 700; }
-
-.tag-scam {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 12px 2px 8px;
-  border-radius: 999px;
-  background: var(--danger);
-  color: var(--on-primary);
-  font-size: 18px;
-  font-weight: 700;
-}
-
-.tag-scam .icon { width: 20px; height: 20px; }
 
 /* Komunikat po zgłoszeniu */
 .toast {
@@ -680,9 +625,7 @@ button { font: inherit; color: inherit; }
   stroke-width: 3;
 }
 
-/* Rozmowa */
-.thread__name { margin: 6px 0; font-size: 28px; line-height: 1.2; font-weight: 700; }
-
+/* Karta ostrzeżenia w rozmowie oszustwa (układ rozmowy w sms.css) */
 .warning {
   padding: 14px 16px 16px;
   border-radius: 20px;
@@ -730,36 +673,6 @@ button { font: inherit; color: inherit; }
 [data-check-state="waiting"] { visibility: hidden; }
 [data-check-state="pending"] :is(.check__done, .check__icon .icon) { visibility: hidden; }
 [data-check-state="done"] :is(.check__pending, .check__spinner) { visibility: hidden; }
-
-.bubble {
-  align-self: flex-start;
-  max-width: 90%;
-  margin-top: 12px;
-  padding: 12px 16px 8px;
-  border-radius: 22px 22px 22px 6px;
-  background: var(--bubble);
-}
-
-.bubble__text { margin: 0; overflow-wrap: anywhere; }
-.bubble__time {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 8px;
-  margin: 2px 0 0;
-  color: var(--text-muted);
-  font-size: 18px;
-}
-
-/* Rozmowa oszustwa ma się zmieścić na telefonie 390×844 razem z przyciskami nad paskiem nawigacji (pokaz na
-   projektorze): mniejsze odstępy, przyciski o wysokości minimalnej z ikoną w mniejszym kółku. */
-.thread { padding-top: 4px; padding-bottom: 12px; }
-.thread .topbar { padding-top: 0; }
-.thread .warning { padding-top: 12px; }
-.thread .bubble { margin-top: 10px; }
-.thread .actions { gap: 10px; padding-top: 12px; }
-.thread .btn { min-height: var(--tap-min); }
-.thread .btn .icon { width: 44px; height: 44px; padding: 10px; }
 
 /* Link w podejrzanym SMS-ie: przycisk wyglądający jak przekreślony adres, nigdy a[href] */
 .link-struck {
@@ -818,21 +731,8 @@ button { font: inherit; color: inherit; }
 .call__name { margin: 24px 0 8px; font-size: 34px; line-height: 1.2; }
 .call__status { margin: 0; font-size: 26px; font-variant-numeric: tabular-nums; }
 
-/* Rozmowa z Anną i podgląd zdjęcia: przycisk zaraz pod treścią (nie na dole ekranu, gdzie leży karta Pomocnika);
-   wysłane zdjęcie w dymku po prawej */
+/* Podgląd zdjęcia: „Wyślij” zaraz pod zdjęciem (nie na dole ekranu, gdzie leży karta Pomocnika) */
 .actions--inline { margin-top: 0; }
-.bubble--out {
-  align-self: flex-end;
-  max-width: 70%;
-  padding: 6px 6px 6px;
-  border-radius: 22px 22px 6px 22px;
-  background: var(--primary);
-  color: var(--on-primary);
-}
-
-.bubble__photo { display: block; width: min(200px, 52vw); aspect-ratio: 4 / 3; overflow: hidden; border-radius: 16px; }
-.bubble__photo .photo { display: block; width: 100%; height: 100%; }
-.bubble--out .bubble__time { padding: 2px 10px 0; color: var(--on-primary); }
 
 /* Galeria: trzy kolumny zdjęć z podpisami; podgląd: duże zdjęcie i „Wyślij” */
 .gallery__title, .preview__title { margin-bottom: 4px; }
@@ -936,9 +836,11 @@ button { font: inherit; color: inherit; }
 }
 
 .guide__card[data-place="top"] { top: calc(env(safe-area-inset-top) + 40px + 12px); bottom: auto; }
+/* Treść karty nigdy szersza niż karta: 🔊 w razie potrzeby schodzi pod „Krok N z 5”. */
+.guide__card { grid-template-columns: minmax(0, 1fr); }
 .guide :focus-visible { outline-color: var(--primary); }
 
-.guide__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.guide__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .guide__count { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--primary-dark); font-weight: 700; }
 .guide__count .ai-badge { font-size: 16px; vertical-align: 0; }
 .guide__text { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.3; }
@@ -962,6 +864,14 @@ button { font: inherit; color: inherit; }
 .guide--done .guide__text { color: var(--ok); }
 .guide--done .btn { min-height: var(--tap-min); }
 .guide--done .btn .icon { width: 44px; height: 44px; padding: 10px; }
+
+/* Wąski telefon (360 px): węższe odstępy i 🔊, żeby „Krok N z 5” i 🔊 zmieściły się w jednym wierszu. */
+@media (max-width: 379px) {
+  .guide__card { padding-inline: 12px; }
+  .guide__count { gap: 8px; }
+  .guide__top .btn-pill { gap: 6px; padding: 0 14px 0 10px; font-size: 20px; }
+  .guide__top .btn-pill .icon { width: 24px; height: 24px; }
+}
 
 /* Niski telefon: mniejsza karta, żeby razem z celem zmieściła się nad paskiem nawigacji. */
 @media (max-height: 699px) {
