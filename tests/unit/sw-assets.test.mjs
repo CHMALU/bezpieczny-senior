@@ -23,7 +23,7 @@ const siteFiles = execFileSync('git', ['ls-files', '-z', '-co', '--exclude-stand
 const SW = read('sw.js').toString();
 const ASSETS = JSON.parse(/const ASSETS = (\[[\s\S]*?\]);/.exec(SW)[1]);
 // Strony widoków pod adresem katalogu (tak je otwiera przeglądarka); same pliki index.html są na liście osobno.
-const VIEW_PAGES = ['./', './senior/'];
+const VIEW_PAGES = ['./', './senior/', './rodzina/'];
 
 test('ASSETS: każdy plik strony ma wpis (adres względem katalogu głównego)', () => {
   assert.ok(siteFiles.includes('index.html') && siteFiles.includes('sw.js'), 'lista plików z gita');
