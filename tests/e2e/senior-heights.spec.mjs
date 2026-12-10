@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
 import { COPY } from '../../shared/data.js';
-import { PULPIT_BUTTONS, coveredByBanner, gotoStep, navTop } from './helpers.mjs';
+import { PULPIT_BUTTONS, coveredByBanner, expectHomeTopAboveNav, gotoStep, navTop } from './helpers.mjs';
 
 // Powiadomienie (baner) na telefonach o różnej wysokości, także między rozmiarami projektów phone (390×844)
-// i phone-small (360×640): na pulpicie nie zasłania ikon, w aplikacji wszystkie przyciski ekranu głównego i Pomocnika
-// mieszczą się pod nim nad paskiem nawigacji, a teksty paska Tarczy są w jednej linii i całe (obie fazy tej samej
-// wysokości). Projekt phone, rozmiar okna ustawia każdy test.
+// i phone-small (360×640): na pulpicie nie zasłania ikon, w aplikacji karta Tarczy i „Pomóż mi” na ekranie głównym
+// (który może się przewijać) i wszystkie przyciski Pomocnika mieszczą się pod nim nad paskiem nawigacji, a teksty
+// paska Tarczy są w jednej linii i całe (obie fazy tej samej wysokości). Projekt phone, rozmiar okna ustawia każdy test.
 const WIDTHS = [360, 390, 412];
 const HEIGHTS = [640, 700, 710, 720, 730, 760, 770, 780, 800, 820, 844, 870, 915];
 // Od tej wysokości powiadomienie ma wiersz aplikacji „Wiadomości • teraz” (najmocniejszy znak zwykłego powiadomienia).
@@ -30,7 +30,8 @@ async function expectButtonsAboveNav(page, screen) {
   await expect(page.locator(`[data-screen=${screen}]`)).toBeVisible();
   await expect(page.locator('[data-banner]')).toBeVisible();
   expect(await page.evaluate(() => window.scrollY), screen).toBe(0);
-  expect(await lowestButton(page), screen).toBeLessThanOrEqual(await navTop(page));
+  if (screen === 'home') await expectHomeTopAboveNav(page, screen);
+  else expect(await lowestButton(page), screen).toBeLessThanOrEqual(await navTop(page));
   expect(await coveredByBanner(page), screen).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), screen).toBe(true);
 }

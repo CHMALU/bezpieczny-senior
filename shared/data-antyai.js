@@ -2,11 +2,11 @@
 // Wszystko fikcyjne: „prezenter z telewizji” jest wymyślony i rysowany (bez prawdziwej osoby), grupa i sąsiadka też;
 // link wymyślony i nigdy nie jest elementem a[href].
 
-// Poziomy Trybu Anty-AI (domyślnie „Ostrzegaj”). short: na karcie ekranu aplikacji („Tryb Anty-AI: ostrzegaj”).
+// Poziomy Trybu Anty-AI (domyślnie „Ostrzegaj”). short: stan na kafelku „Tryb Anty-AI” na ekranie aplikacji.
 export const AI_LEVELS = [
-  { id: 'off', name: 'Wyłączony', short: 'wyłączony', text: 'Nie sprawdzamy obrazków ani filmów.' },
-  { id: 'warn', name: 'Ostrzegaj', short: 'ostrzegaj', text: 'Obrazek widać, ale z ostrzeżeniem i powodami.' },
-  { id: 'block', name: 'Blokuj', short: 'blokuj', text: 'Podejrzany obrazek jest zasłonięty. Można go odsłonić.' },
+  { id: 'off', name: 'Wyłączony', short: 'Wyłączony', text: 'Nie sprawdzamy obrazków ani filmów.' },
+  { id: 'warn', name: 'Ostrzegaj', short: 'Ostrzega', text: 'Obrazek widać, ale z ostrzeżeniem i powodami.' },
+  { id: 'block', name: 'Blokuj', short: 'Blokuje', text: 'Podejrzany obrazek jest zasłonięty. Można go odsłonić.' },
 ];
 
 export const AI_DEFAULT_LEVEL = 'warn';

@@ -1,7 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { COPY, SCAM_SMS } from '../../shared/data.js';
 import { STEPS, stateForStep } from '../../shared/scenario.js';
-import { expectNoA11yViolations, gotoStep, navBar, navTop, openAppWithBanner } from './helpers.mjs';
+import {
+  expectHomeEndAboveNav, expectHomeTopAboveNav, expectNoA11yViolations, gotoStep, navBar, navTop, openAppWithBanner,
+} from './helpers.mjs';
 
 // Pasek nawigacji Androida (trzy przyciski jak w One UI): „Ekran główny” i „Wstecz” na każdym ekranie telefonu poza
 // ekranem startowym. Projekty phone (390×844) i phone-small (360×640); klik w ramce widoku demo w demo-view.spec.mjs.
@@ -201,19 +203,14 @@ test('pulpit: zrzut i ikony „Bezpieczny Senior” i „Wiadomości” kończą
   }
 });
 
-test('ekran główny bez przewijania: „Pomóż mi” i „Zadzwoń” nad paskiem, także pod banerem (Review Focus 2)', async ({ page }) => {
+test('ekran główny: Tarcza i „Pomóż mi” nad paskiem bez przewijania, także pod banerem; koniec ekranu nad paskiem (Review Focus 2)', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // pomiary bez przesunięcia z wejścia ekranu
   await page.goto('senior/?demo=1#/home');
   await expect(screen(page, 'home')).toBeVisible();
   for (const banner of [false, true]) {
     if (banner) await openAppWithBanner(page); // SMS na pulpicie, potem ikona aplikacji
-    expect(await page.evaluate(() => window.scrollY)).toBe(0);
-    const top = await navTop(page);
-    for (const name of [COPY.btnHelp, COPY.btnCallShort]) {
-      const button = page.getByRole('button', { name, exact: true });
-      await expect(button).toBeInViewport({ ratio: 1 });
-      const box = await button.boundingBox();
-      expect(box.y + box.height, `${name}, baner: ${banner}`).toBeLessThanOrEqual(top);
-    }
+    await expectHomeTopAboveNav(page, `baner: ${banner}`);
+    await expectHomeEndAboveNav(page, `baner: ${banner}`);
   }
 });
 

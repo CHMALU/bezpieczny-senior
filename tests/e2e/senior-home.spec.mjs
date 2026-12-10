@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
-import { expectNoA11yViolations, gotoStep } from './helpers.mjs';
+import { expectHomeEndAboveNav, expectHomeTopAboveNav, expectNoA11yViolations, gotoStep } from './helpers.mjs';
 import { COPY, DAUGHTER, SENIOR } from '../../shared/data.js';
+import { HOME_COPY } from '../../shared/data-home.js';
+import { AI_COPY, AI_LEVELS } from '../../shared/data-antyai.js';
 
 test('pulpit → ekran główny → Pomocnik → Wstecz', async ({ page }) => {
   await page.goto('senior/?demo=1');
@@ -20,7 +22,8 @@ test('pulpit → ekran główny → Pomocnik → Wstecz', async ({ page }) => {
 test('rozmiary dla seniora', async ({ page }) => {
   await page.goto('senior/?demo=1#/home');
   const h = await page.locator('[data-screen=home] button').evaluateAll(b => b.map(e => e.getBoundingClientRect().height));
-  expect(h).toHaveLength(3); // + karta Trybu Anty-AI; bez przycisków Math.min() = Infinity i test przechodzi na pusto
+  // „Pomóż mi”, dwa kafelki, „Zadzwoń”; bez przycisków Math.min() = Infinity i test przechodzi na pusto
+  expect(h).toHaveLength(4);
   expect(Math.min(...h)).toBeGreaterThanOrEqual(64);
   expect(parseFloat(await page.evaluate(() => getComputedStyle(document.body).fontSize))).toBeGreaterThanOrEqual(20);
 });
@@ -34,21 +37,54 @@ test('pulpit: dwa przyciski, nasza aplikacja i „Wiadomości” (reszta to zrzu
     .toHaveAttribute('data-action', 'open-inbox');
 });
 
-test('ekran główny: Pomocnik, Tarcza z podsumowaniem, Rodzina z „Zadzwoń”; bez „Wiadomości” i „Zadzwoń do Anny”', async ({ page }) => {
+test('ekran główny: Tarcza, „Pomóż mi”, kafelki, Anna z „Zadzwoń” w karcie rodziny, Ostatnio; bez „Zadzwoń do Anny”', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }); // axe bez czekania na wejście ekranu
+  await page.clock.install({ time: new Date(2026, 11, 10, 10, 24) });
   await page.goto('senior/?demo=1#/home');
   const home = page.locator('[data-screen=home]');
-  await expect(home.getByRole('button', { name: COPY.btnHelp })).toBeVisible();
-  await expect(home.getByRole('button', { name: COPY.inboxTitle })).toHaveCount(0);
+  await expect(home).toContainText('Czwartek, 10 grudnia');
+  await expect(home.getByRole('button', { name: COPY.btnHelp })).toHaveAccessibleDescription(HOME_COPY.helpSub);
   await expect(home.getByRole('button', { name: COPY.btnCallAnna })).toHaveCount(0);
-  for (const copy of [COPY.protected, COPY.shieldSummary, COPY.familyRow, COPY.familyHint]) await expect(home).toContainText(copy);
+  for (const copy of [COPY.protected, COPY.shieldSummary, ...Object.values(HOME_COPY.familyFeatures),
+    ...HOME_COPY.recentEarlier.map(({ text }) => text)]) await expect(home).toContainText(copy);
+  for (const name of [HOME_COPY.protectionTitle, HOME_COPY.familyTitle, HOME_COPY.recentTitle]) {
+    await expect(home.getByRole('heading', { level: 2, name })).toBeVisible();
+  }
+  await expectHomeTopAboveNav(page);
+  await expectHomeEndAboveNav(page);
   const call = home.getByRole('button', { name: COPY.btnCallShort, exact: true });
-  await expect(call).toBeInViewport({ ratio: 1 });
+  await expect(call).toHaveAccessibleDescription(`${DAUGHTER.name} ${HOME_COPY.relation}`);
   expect((await call.boundingBox()).height).toBeGreaterThanOrEqual(64);
   await expect(call.locator('svg')).toHaveCount(1);
   await expectNoA11yViolations(page);
   await call.click();
   await expect(page.locator('[data-screen=call]')).toContainText(DAUGHTER.label);
+});
+
+test('kafelki ekranu głównego: Wiadomości → lista (z licznikiem nowych), Tryb Anty-AI → ustawienia', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('senior/?demo=1#/home');
+  const home = page.locator('[data-screen=home]');
+  const messages = home.getByRole('button', { name: COPY.inboxTitle, exact: true });
+  const ai = home.getByRole('button', { name: AI_COPY.homeCard, exact: true });
+  await expect(messages).toHaveAccessibleDescription(HOME_COPY.messagesChecked);
+  await expect(ai).toHaveAccessibleDescription(AI_LEVELS.find(({ id }) => id === 'warn').short);
+  for (const tile of [messages, ai]) {
+    expect((await tile.boundingBox()).height).toBeGreaterThanOrEqual(64);
+    await expect(tile.locator('svg').first()).toBeVisible();
+  }
+  await messages.click();
+  await expect(page.locator('[data-screen=inbox]')).toBeVisible();
+  await page.getByRole('button', { name: COPY.btnBack }).click();
+  await expect(home).toBeVisible();
+  await ai.click();
+  await expect(page.locator('[data-screen=antyai]')).toContainText(AI_COPY.settingsLead);
+  // Nowy SMS: licznik na kafelku i wpis „Ostatnio” (powiadomienie leży nad ekranem).
+  await gotoStep(page, 'sms');
+  await page.evaluate(() => { location.hash = '#/home'; });
+  await expect(messages).toHaveAccessibleDescription(HOME_COPY.messagesNew(1));
+  await expect(home).toContainText(HOME_COPY.recent.smsNew);
+  await expectNoA11yViolations(page);
 });
 
 test('podsumowanie Tarczy zmienia się po zatrzymaniu oszustwa', async ({ page }) => {
@@ -60,6 +96,7 @@ test('podsumowanie Tarczy zmienia się po zatrzymaniu oszustwa', async ({ page }
   await page.getByRole('button', { name: COPY.btnBack }).click();
   await expect(home).toContainText(COPY.shieldStopped);
   await expect(home).not.toContainText(COPY.shieldSummary);
+  await expect(home.locator('.home-recent__item').first()).toContainText(HOME_COPY.recent.smsStopped);
 });
 
 test('Pomocnik: tytuł ze znaczkiem AI i „Wróć” do ekranu głównego, dostępność', async ({ page }) => {

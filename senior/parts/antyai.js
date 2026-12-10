@@ -1,5 +1,5 @@
-// Tryb Anty-AI: wspólne kawałki widoku (ikony, karta na ekranie aplikacji, wiersz na liście Wiadomości, rysowana
-// reklama z fikcyjnym prezenterem). Wygląd w senior/antyai.css. Kolory tylko ze zmiennych tokens.css.
+// Tryb Anty-AI: wspólne kawałki widoku (ikony, poziom dla kafelka na ekranie aplikacji, wiersz na liście Wiadomości,
+// rysowana reklama z fikcyjnym prezenterem). Wygląd w senior/antyai.css. Kolory tylko ze zmiennych tokens.css.
 import { AI_COPY, AI_DEFAULT_LEVEL, AI_LEVELS, AI_MESSAGE } from '../../shared/data-antyai.js';
 
 // Własne ikony 24×24 jak w parts/icons.js (obrys 2 px, currentColor, aria-hidden).
@@ -36,13 +36,6 @@ export function aiButton(action, iconName, label, { variant = '' } = {}) {
 
 export const levelOf = (state) => state.aiLevel ?? AI_DEFAULT_LEVEL;
 export const levelInfo = (state) => AI_LEVELS.find(({ id }) => id === levelOf(state));
-
-// Karta pod Tarczą na ekranie aplikacji: „Tryb Anty-AI: ostrzegaj” → ekran ustawień.
-export function aiHomeCard(state) {
-  return '<button type="button" class="ai-card" data-action="ai-open-settings">'
-    + `${aiIcon('robot', 'ai-card__icon')}<span class="ai-card__label">${AI_COPY.homeCard}: `
-    + `<span class="ai-card__level">${levelInfo(state).short}</span></span>${aiIcon('chevron', 'ai-card__go')}</button>`;
-}
 
 // Wiersz grupy na liście Wiadomości (dane dla item() w screens/inbox.js) albo null, gdy wiadomości nie ma.
 export function aiInboxItem(state) {

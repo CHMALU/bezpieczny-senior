@@ -16,7 +16,13 @@ test.beforeEach(async ({ page }) => {
 const screen = (page, name) => page.locator(`[data-screen=${name}]`);
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const levelButton = (page, id) => page.locator(`[data-level=${id}]`);
-const homeCardName = (id) => `${AI_COPY.homeCard}: ${AI_LEVELS.find((l) => l.id === id).short}`;
+// Kafelek Trybu Anty-AI na ekranie aplikacji: nazwa „Tryb Anty-AI”, poziom w opisie (short, np. „Ostrzega”).
+async function expectAiTile(page, level) {
+  const tile = button(page, AI_COPY.homeCard);
+  await expect(tile).toBeVisible();
+  await expect(tile).toHaveAccessibleDescription(AI_LEVELS.find(({ id }) => id === level).short);
+  return tile;
+}
 
 async function openAiThreadFromPulpit(page) {
   await navBar(page).getByRole('button', { name: COPY.navHome }).click();
@@ -67,11 +73,10 @@ test('reklama z celebrytą: oznaczenie, „Zapytaj rodzinę”, „Blokuj” w u
   expect(JSON.stringify(asks)).not.toMatch(/Wiśniewski|zysk|Basia|Sąsiedzi|5.000/);
   await expectNoA11yViolations(page);
 
-  // Ekran aplikacji: karta „Tryb Anty-AI: ostrzegaj” pod Tarczą → ustawienia.
+  // Ekran aplikacji: kafelek „Tryb Anty-AI” ze stanem „Ostrzega” → ustawienia.
   await navBar(page).getByRole('button', { name: COPY.navHome }).click();
   await button(page, COPY.appName).click();
-  const card = button(page, homeCardName('warn'));
-  await expect(card).toBeVisible();
+  const card = await expectAiTile(page, 'warn');
   expect((await card.boundingBox()).height).toBeGreaterThanOrEqual(64);
   await card.click();
   const settings = screen(page, 'antyai');
@@ -86,13 +91,13 @@ test('reklama z celebrytą: oznaczenie, „Zapytaj rodzinę”, „Blokuj” w u
   await expect(page.locator('form, input')).toHaveCount(0);
   await expectNoA11yViolations(page);
 
-  // „Blokuj”: wybrany, na karcie „blokuj”, w rozmowie obrazek zasłonięty.
+  // „Blokuj”: wybrany, na kafelku „Blokuje”, w rozmowie obrazek zasłonięty.
   await levelButton(page, 'block').click();
   await expect(levelButton(page, 'block')).toHaveAttribute('aria-pressed', 'true');
   await expect(levelButton(page, 'warn')).toHaveAttribute('aria-pressed', 'false');
   await expectNoA11yViolations(page);
   await button(page, COPY.btnBack).click();
-  await expect(button(page, homeCardName('block'))).toBeVisible();
+  await expectAiTile(page, 'block');
   await openAiThreadFromPulpit(page);
   await expect(page.locator('[data-ai-cover]')).toContainText(AI_COPY.blocked);
   await expect(page.locator('[data-ai-ad]')).toHaveCount(0);
@@ -129,9 +134,9 @@ test('systemowe Wstecz z ustawień prowadzi na ekran aplikacji; reset przywraca 
   await gotoStep(page, 'ai-level');
   await expect(levelButton(page, 'block')).toHaveAttribute('aria-pressed', 'true');
   await navBar(page).getByRole('button', { name: COPY.navBack }).click();
-  await expect(button(page, homeCardName('block'))).toBeVisible();
+  await expectAiTile(page, 'block');
   await page.evaluate(() => new BroadcastChannel('bezpieczny-senior').postMessage({ type: 'cmd.reset', payload: {} }));
   await expect(screen(page, 'launcher')).toBeVisible();
   await button(page, COPY.appName).click();
-  await expect(button(page, homeCardName('warn'))).toBeVisible();
+  await expectAiTile(page, 'warn');
 });

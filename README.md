@@ -24,6 +24,12 @@ SMS przychodzi na pulpicie, zanim senior wejdzie do aplikacji, jako zwykłe powi
 nadawca i początek treści, a pod nimi pasek Tarczy („Tarcza sprawdza wiadomość…”, potem „Podejrzana wiadomość” i „Proszę
 nie otwierać linku.”). To samo powiadomienie pokazuje się na każdym ekranie aplikacji; dotknięcie otwiera rozmowę.
 
+Ekran aplikacji (ikona „Bezpieczny Senior” na pulpicie, `senior/screens/home.js`, `senior/home.css`,
+`shared/data-home.js`): data i powitanie, karta Tarczy z podsumowaniem dnia, duży „Pomóż mi”, kafelki „Wiadomości”
+(lista, licznik nowych) i „Tryb Anty-AI” (ustawienia, poziom), karta „Moja rodzina” (Anna z „Zadzwoń”, powiadomienia,
+zdalna pomoc za zgodą, hasło rodzinne) i „Ostatnio” (wpisy z dzisiaj wynikają ze scenariuszy). Ekran się przewija; karta
+Tarczy i „Pomóż mi” są widoczne bez przewijania od 360×640, także pod powiadomieniem.
+
 Drugi scenariusz, Pomocnik („Pomóż mi” na ekranie aplikacji): asystent AI (znaczek „AI” i zdanie „Jestem asystentem
 AI…”) prowadzi krok po kroku przez wysłanie zdjęcia Annie, ale nic nie klika sam. Pytanie mikrofonem (udawane: tylko
 „Słucham…”, bez dostępu do mikrofonu) albo podpowiedzią „Jak wysłać zdjęcie Annie?”, po „Zaczynamy” prowadzenie po
@@ -37,7 +43,7 @@ Trzeci scenariusz w panelu, „Tryb Anty-AI: reklama z celebrytą” (klawisz `3
 przychodzi przekazany obrazek-reklama z rysowanym, fikcyjnym prezenterem; Tryb Anty-AI oznacza go („to może być
 nieprawdziwe, zrobione przez komputer”), podaje powody i proponuje „Zapytaj rodzinę” (zdarzenie `antyai.ask-family`
 bez treści dla telefonu Anny) albo „Usuń”. Poziom (wyłączony / ostrzegaj / blokuj) zmienia się na ekranie ustawień
-z karty „Tryb Anty-AI” na ekranie aplikacji; przy „Blokuj” obrazek jest zasłonięty z „Pokaż mimo to”. Kod:
+z kafelka „Tryb Anty-AI” na ekranie aplikacji; przy „Blokuj” obrazek jest zasłonięty z „Pokaż mimo to”. Kod:
 `shared/scenario-antyai.js` (nakładka na `shared/scenario.js`), `shared/data-antyai.js`, `senior/screens/antyai-*.js`.
 
 Zdalna pomoc (bez kroków w panelu, startuje z telefonu Anny): „Zdalna pomoc” u Anny → na telefonie seniorki karta zgody

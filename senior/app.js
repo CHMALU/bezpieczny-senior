@@ -65,8 +65,9 @@ const ENTRY_ROUTES = [LAUNCHER, HOME, '#/helper', INBOX];
 // Blokady i połączenia nie zostawiamy pod nowym wpisem historii: Wstecz nie może do nich wrócić.
 const TRANSIENT = new Set([BLOCKED, CALL]);
 
-// Prostokąt ikony aplikacji w klikniętym przycisku pulpitu (z niego rośnie nowy ekran).
-const iconRect = (el) => el.querySelector('.app-icon__tile').getBoundingClientRect();
+// Prostokąt ikony aplikacji w klikniętym przycisku pulpitu (z niego rośnie nowy ekran); kafelek Wiadomości na ekranie
+// aplikacji nie ma ikony pulpitu (null: zwykłe wejście ekranu).
+const iconRect = (el) => el.querySelector('.app-icon__tile')?.getBoundingClientRect() ?? null;
 
 // Przyciski [data-action] → akcje; handler dostaje kliknięty element (np. do odczytu data-id).
 const ACTIONS = {

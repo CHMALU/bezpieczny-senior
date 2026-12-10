@@ -259,60 +259,13 @@ button { font: inherit; color: inherit; }
   translate: 0 -100%;
 }
 
-/* Ekran główny: marka, powitanie, karta Tarczy; na dole „Pomóż mi” i wiersz Rodziny */
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 8px 0 0;
-  color: var(--primary);
-  font-weight: 700;
-}
-
+/* Tytuł ekranu (powitanie ekranu aplikacji ma własny wygląd w home.css) */
 .greeting, .screen__title {
   margin: clamp(12px, 3dvh, 28px) 0 16px;
   font-size: 32px;
   line-height: 1.2;
   font-weight: 700;
 }
-
-.greeting__name { white-space: nowrap; } /* łamanie po przecinku, nie w środku „Pani Halino” */
-
-.status-ok {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
-  border-radius: 20px;
-  background: var(--ok-bg);
-  color: var(--ok);
-}
-
-.status-ok__mark { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; }
-.status-ok__mark .mark { width: 44px; height: 44px; color: var(--ok); }
-.status-ok__text { display: grid; gap: 2px; margin: 0; }
-.status-ok__title { font-size: 22px; font-weight: 700; line-height: 1.25; }
-.status-ok__summary { color: var(--text); line-height: 1.3; }
-
-/* Treść płynie od góry: „Pomóż mi” zaraz pod Tarczą, pod nim wiersz Rodziny. */
-.home .actions { margin-top: 0; padding-top: 20px; }
-
-/* Rodzina: drugorzędny wiersz pod „Pomóż mi”; „Zadzwoń” mniejszy, ale co najmniej 64 px, pod tekstem. */
-.family {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 10px 14px;
-  margin-top: 16px;
-  padding: 12px 14px 14px 12px;
-  border-radius: 20px;
-  background: var(--surface);
-}
-
-.family .avatar { grid-row: span 2; }
-.family__text { display: grid; gap: 2px; margin: 0; }
-.family__name { font-weight: 700; line-height: 1.25; }
-.family__hint { color: var(--text-muted); font-size: 18px; line-height: 1.3; text-wrap: balance; }
-.family .btn-pill { justify-self: start; }
 
 /* Duże przyciski: ikona w kółku i podpis */
 .actions { display: grid; gap: 16px; margin-top: auto; padding-top: 24px; }
@@ -555,12 +508,10 @@ button { font: inherit; color: inherit; }
 
 /* Niższe ekrany. Powiadomienie: do 839 px treść w 1 linii, do 759 px mniejsze odstępy, a dopiero na naprawdę niskim
    (do 719 px, np. 360×640) bez wiersza aplikacji, żeby na pulpicie nie zasłaniało pierwszego rzędu ikon (od ok. 32 %
-   wysokości zrzutu). W aplikacji baner zajmuje miejsce nazwy aplikacji na ekranie głównym, a duży przycisk ma wysokość
-   minimalną; niżej mniejsze są też odstępy ekranu głównego i Pomocnika, żeby wszystkie przyciski (na ekranie głównym
-   „Pomóż mi” i „Zadzwoń”, w Pomocniku „Wróć”) zmieściły się pod banerem nad paskiem nawigacji. */
+   wysokości zrzutu). W Pomocniku pod banerem duży przycisk ma wysokość minimalną, a niżej mniejsze są też odstępy,
+   żeby wszystkie przyciski („Wróć”) zmieściły się pod banerem nad paskiem nawigacji. Ekran aplikacji: home.css. */
 @media (max-height: 899px) {
-  #app:has([data-banner]) .home .brand { display: none; }
-  #app:has([data-banner]) :is(.home, .helper) .btn { min-height: var(--tap-min); }
+  #app:has([data-banner]) .helper .btn { min-height: var(--tap-min); }
 }
 
 @media (max-height: 839px) {
@@ -568,11 +519,6 @@ button { font: inherit; color: inherit; }
 }
 
 @media (max-height: 799px) {
-  #app:has([data-banner]) .home { padding-block: 0 6px; } /* bez przewijania strony */
-  #app:has([data-banner]) .home .greeting { margin: 8px 0 10px; font-size: 24px; } /* w jednej linii */
-  #app:has([data-banner]) .home .status-ok { padding-block: 8px; }
-  #app:has([data-banner]) .home .actions { padding-top: 10px; }
-  #app:has([data-banner]) .home .family { margin-top: 10px; padding-top: 8px; row-gap: 6px; }
   #app:has([data-banner]) .helper { padding-block: 0 6px; }
   #app:has([data-banner]) .helper__title { margin-block: 6px; font-size: 28px; }
   #app:has([data-banner]) .helper__intro { padding-block: 8px; font-size: 18px; }

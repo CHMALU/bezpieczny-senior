@@ -7,13 +7,13 @@ const REASONS = ['Link nie prowadzi do strony InPostu.', 'Ta strona jest na liś
 
 export const COPY = {
   appName: 'Bezpieczny Senior',
-  // Ekran główny aplikacji: powitanie, karta Tarczy z podsumowaniem dnia (po zatrzymaniu oszustwa inne), „Pomóż mi”
-  // i drugorzędny wiersz Rodziny z małym „Zadzwoń”. Duże „Zadzwoń do Anny” tylko w ostrzeżeniu i na blokadzie.
+  // Ekran aplikacji: powitanie, karta Tarczy z podsumowaniem dnia (po zatrzymaniu oszustwa inne), „Pomóż mi”
+  // i „Zadzwoń” w wierszu Anny w karcie rodziny (reszta tekstów ekranu w data-home.js). Duże „Zadzwoń do Anny” tylko
+  // w ostrzeżeniu i na blokadzie.
   greetingDay: 'Dzień dobry', greetingEvening: 'Dobry wieczór',
-  protected: 'Telefon chroniony',
+  protected: 'Telefon jest chroniony',
   shieldSummary: 'Dziś sprawdzono 12 wiadomości i 4 strony.', shieldStopped: 'Dziś zatrzymano 1 oszustwo.',
-  btnHelp: 'Pomóż mi', btnCallAnna: 'Zadzwoń do Anny',
-  familyRow: 'Rodzina: Anna (córka)', familyHint: 'dostaje powiadomienia o oszustwach', btnCallShort: 'Zadzwoń',
+  btnHelp: 'Pomóż mi', btnCallAnna: 'Zadzwoń do Anny', btnCallShort: 'Zadzwoń',
   // Nasze Wiadomości (ikona w doku pulpitu): SMS i WhatsApp w jednej liście.
   inboxTitle: 'Wiadomości', inboxSources: 'SMS i WhatsApp w jednym miejscu',
   // Licznik na ikonie Wiadomości czyta się „1 nieprzeczytana”; czas świeżej wiadomości w powiadomieniu i na liście.

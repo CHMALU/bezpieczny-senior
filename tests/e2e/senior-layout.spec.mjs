@@ -1,19 +1,20 @@
 import { test, expect } from '@playwright/test';
 import { COPY } from '../../shared/data.js';
 import {
-  IMAGE, PULPIT_BUTTONS, coveredByBanner, expectNoA11yViolations, gotoStep, imageRect, navTop, openAppWithBanner, stubVoice,
+  IMAGE, PULPIT_BUTTONS, coveredByBanner, expectHomeEndAboveNav, expectHomeTopAboveNav, expectNoA11yViolations, gotoStep,
+  imageRect, navTop, openAppWithBanner, stubVoice,
 } from './helpers.mjs';
 
 // Projekt phone-small (360×640): Review Focus 2.
-test('mały telefon: bez przewijania w poziomie, oba przyciski ekranu głównego w całości widoczne', async ({ page }) => {
+test('mały telefon: bez przewijania w poziomie, Tarcza i „Pomóż mi” bez przewijania, reszta nad paskiem po przewinięciu', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // pomiary bez przesunięcia z wejścia ekranu
   await page.goto('senior/?demo=1#/home');
   await expect(page.locator('[data-screen=home]')).toBeVisible();
   const { scrollWidth, innerWidth } = await page.evaluate(() =>
     ({ scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth }));
   expect(scrollWidth).toBeLessThanOrEqual(innerWidth);
-  for (const n of [COPY.btnHelp, COPY.btnCallShort]) {
-    await expect(page.getByRole('button', { name: n, exact: true })).toBeInViewport({ ratio: 1 });
-  }
+  await expectHomeTopAboveNav(page);
+  await expectHomeEndAboveNav(page);
 });
 
 test('mały telefon: pulpit i Pomocnik bez przewijania w poziomie', async ({ page }) => {
@@ -51,9 +52,7 @@ test('mały telefon: pod banerem ikony na pulpicie, przyciski ekranu głównego 
   await expectNoA11yViolations(page);
   await page.getByRole('button', { name: COPY.appName, exact: true }).click();
   await expect(page.locator('[data-screen=home]')).toBeVisible();
-  for (const n of [COPY.btnHelp, COPY.btnCallShort]) {
-    await expect(page.getByRole('button', { name: n, exact: true })).toBeInViewport({ ratio: 1 });
-  }
+  await expectHomeTopAboveNav(page);
   expect(await coveredByBanner(page)).toEqual([]);
   await page.getByRole('button', { name: COPY.btnHelp }).click();
   await expect(page.getByRole('button', { name: COPY.btnBack })).toBeInViewport({ ratio: 1 });
@@ -70,13 +69,9 @@ test('mały telefon: ekran główny z banerem przyszłym z pulpitu, a11y', async
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('senior/?demo=1');
   await openAppWithBanner(page);
-  for (const n of [COPY.btnHelp, COPY.btnCallShort]) {
-    const button = page.getByRole('button', { name: n, exact: true });
-    await expect(button).toBeInViewport({ ratio: 1 });
-    const box = await button.boundingBox();
-    expect(box.y + box.height, n).toBeLessThanOrEqual(await navTop(page));
-  }
+  await expectHomeTopAboveNav(page);
   expect(await coveredByBanner(page)).toEqual([]);
+  await expectHomeEndAboveNav(page);
   await expectNoA11yViolations(page);
 });
 

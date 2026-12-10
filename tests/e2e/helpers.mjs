@@ -129,3 +129,31 @@ export async function pulpitAt(page, x, y) {
   const box = await page.locator('[data-pulpit]').boundingBox();
   return [box.x + (x * box.width) / IMAGE.w, box.y + (y * box.height) / IMAGE.h];
 }
+
+// Ekran aplikacji (może się przewijać): bez przewijania karta Tarczy i „Pomóż mi” są w całości w oknie nad paskiem
+// nawigacji (także pod powiadomieniem).
+export async function expectHomeTopAboveNav(page, label = '') {
+  expect(await page.evaluate(() => window.scrollY), label).toBe(0);
+  const top = await navTop(page);
+  for (const target of [page.locator('[data-screen=home] .status-ok'), page.getByRole('button', { name: COPY.btnHelp, exact: true })]) {
+    await expect(target).toBeInViewport({ ratio: 1 });
+    const box = await target.boundingBox();
+    expect(box.y + box.height, label).toBeLessThanOrEqual(top);
+  }
+}
+
+// Ekran aplikacji przewinięty: „Zadzwoń” (przewinięty na środek okna) i ostatni wpis „Ostatnio” (strona przewinięta do
+// końca) w całości nad paskiem nawigacji, nic się pod nim nie chowa; potem z powrotem na górę.
+export async function expectHomeEndAboveNav(page, label = '') {
+  const top = await navTop(page);
+  const call = page.getByRole('button', { name: COPY.btnCallShort, exact: true });
+  const last = page.locator('[data-screen=home] .home-recent__item').last();
+  for (const [target, scroll] of [[call, (el) => el.scrollIntoView({ block: 'center' })],
+    [last, () => window.scrollTo(0, document.documentElement.scrollHeight)]]) {
+    await target.evaluate(scroll);
+    await expect(target).toBeInViewport({ ratio: 1 });
+    const box = await target.boundingBox();
+    expect(box.y + box.height, label).toBeLessThanOrEqual(top);
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
+}

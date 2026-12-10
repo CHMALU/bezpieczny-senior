@@ -25,6 +25,14 @@ const PATHS = {
     + 'a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.75" r="3.75"/>',
   send: '<path d="M3.5 11.25L20.5 3.5l-6 17-3.25-7.25z"/><path d="M11.25 13.25L20.5 3.5"/>',
   arrowDown: '<path d="M12 4v15.5M5.5 13l6.5 6.5 6.5-6.5"/>',
+  // Ekran aplikacji: kafelek Wiadomości (dymek), Rodzina (dzwonek powiadomień, telefon ze wskaźnikiem: zdalna pomoc),
+  // strzałka kafelka
+  message: '<path d="M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9a1.5 1.5 0 0 1-1.5 1.5h-8.5L6 20.5v-4H5A1.5 1.5 0 0 1 3.5 15V6'
+    + 'A1.5 1.5 0 0 1 5 4.5z"/><path d="M8 9.25h8M8 12.75h5"/>',
+  bell: '<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2H5z"/><path d="M10 21h4"/>',
+  remote: '<rect x="6.5" y="2.75" width="11" height="18.5" rx="2.5"/><path d="M10.75 18h2.5"/>'
+    + '<path d="M10 7.5l4.5 3-2 .6 1.2 2.4M10 7.5v5.4l1.5-1.3"/>',
+  chevron: '<path d="M9.5 5.5l6.5 6.5-6.5 6.5"/>',
   // Scenariusz SMS
   warning: '<path d="M10.27 4.5L2.9 17.25a2 2 0 0 0 1.73 3h14.74a2 2 0 0 0 1.73-3L13.73 4.5a2 2 0 0 0-3.46 0z"/>'
     + '<path d="M12 9.5v4.25"/><path d="M12 17.1h.01" stroke-width="2.6"/>',

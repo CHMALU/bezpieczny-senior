@@ -1,46 +1,6 @@
 /* Tryb Anty-AI (senior/parts/antyai.js, screens/antyai-*.js). Kolory tylko z ../shared/tokens.css. Oznaczenie
    „może być nieprawdziwe” jest bursztynowe (--warn, --warn-bg), nie czerwone: czerwień zostaje dla oszustwa. */
 
-/* Karta pod Tarczą na ekranie aplikacji: „Tryb Anty-AI: ostrzegaj” → ustawienia */
-.ai-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: var(--tap-min);
-  margin-top: 12px;
-  padding: 8px 14px;
-  border: 0;
-  border-radius: 20px;
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: inset 0 0 0 2px var(--bubble);
-  font-weight: 700;
-  text-align: left;
-  cursor: pointer;
-}
-
-.ai-card:active { background: var(--bubble); }
-.ai-card__icon { width: 36px; height: 36px; padding: 6px; border-radius: 50%; background: var(--warn-bg); color: var(--warn); }
-.ai-card__label { flex: 1; line-height: 1.25; }
-.ai-card__level { color: var(--warn); }
-.ai-card__go { color: var(--text-muted); }
-
-/* Przy powiadomieniu o podejrzanym SMS-ie karta ustępuje miejsca: „Pomóż mi” i „Zadzwoń” muszą zmieścić się pod
-   banerem nad paskiem nawigacji także na 360×640. */
-#app:has([data-banner]) .home .ai-card { display: none; }
-
-/* Na niskim ekranie bez banera mniejsze odstępy ekranu głównego, żeby z kartą zmieściły się „Pomóż mi” i „Zadzwoń”. */
-@media (max-height: 760px) {
-  .home .brand { margin-top: 0; }
-  .home .greeting { margin: 8px 0 10px; font-size: 28px; }
-  .home .status-ok { padding-block: 8px; }
-  .home .ai-card { margin-top: 8px; }
-  .home .actions { padding-top: 12px; }
-  .home .btn { min-height: var(--tap-min); }
-  .home .family { margin-top: 10px; padding-top: 8px; row-gap: 6px; }
-}
-
 /* Znacznik na liście Wiadomości */
 .tag-ai {
   display: inline-flex;
