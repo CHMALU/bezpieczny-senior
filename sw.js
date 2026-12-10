@@ -2,9 +2,9 @@
 // (Wi-Fi w sali bywa zawodne). Instalacja zapisuje komplet plików strony (ASSETS: adresy względem tego pliku; test
 // tests/unit/sw-assets.test.mjs pilnuje, żeby lista była pełna). Zapytania GET z tej samej strony: najpierw sieć
 // (prototyp jeszcze się zmienia, telefony mają dostać nową wersję), a jej odpowiedź od razu odświeża kopię w pamięci;
-// bez sieci kopia z pamięci. Przy każdym wdrożeniu zmiany plików podbić numer w CACHE (README): instalacja pobiera
-// wtedy cały komplet na nowo, a aktywacja kasuje poprzednią wersję.
-const CACHE = "bs-v5";
+// bez sieci albo gdy sieć nie odpowie w NETWORK_WAIT_MS, kopia z pamięci. Przy każdym wdrożeniu zmiany plików podbić
+// numer w CACHE (README): instalacja pobiera wtedy cały komplet na nowo, a aktywacja kasuje poprzednią wersję.
+const CACHE = "bs-v6";
 const ASSETS = [
   "./",
   "./index.html",
@@ -53,6 +53,10 @@ const ASSETS = [
 // Pod adresem chmalu.github.io są też inne strony z własnymi pamięciami: kasujemy tylko swoje starsze wersje.
 const OUR_CACHE = /^bs-v\d+$/;
 
+// Wi-Fi w sali bywa podłączone, ale martwe: bez limitu każdy plik czekałby na limit czasu przeglądarki. Gdy jest
+// kopia, sieć ma tyle czasu na odpowiedź, potem strona dostaje kopię (bez kopii czekamy na sieć do końca).
+const NETWORK_WAIT_MS = 3000;
+
 // cache: "reload": komplet prosto z serwera, a nie starsze kopie z pamięci HTTP przeglądarki. Brak któregoś pliku
 // przerywa instalację (zostaje poprzedni service worker). Nowa wersja przejmuje strony od razu (i tak najpierw pyta
 // sieć).
@@ -75,31 +79,44 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(networkFirst(event));
 });
 
-// Odpowiedź z sieci idzie do strony, a jej kopia do pamięci (waitUntil: zapis może skończyć się już po odpowiedzi).
-// Zapisujemy tylko pełne odpowiedzi 200 bez przekierowania (przekierowanej odpowiedzi z pamięci nawigacja nie
-// przyjmie); 404 i inne przechodzą bez zapisu.
+// Odpowiedź z sieci idzie do strony, a jej kopia do pamięci. cache: "no-cache": sieć zawsze pyta serwer (ETag daje
+// tanie 304), zamiast brać do 10 minut starą kopię z pamięci HTTP (GitHub Pages: max-age=600) i nadpisywać nią
+// świeży komplet z instalacji. Zapytanie nawigacji z init przeglądarka przyjmuje (tryb navigate zmienia się na
+// same-origin). Zapisujemy tylko pełne odpowiedzi 200 bez przekierowania (przekierowanej odpowiedzi z pamięci
+// nawigacja nie przyjmie); 404 i inne przechodzą bez zapisu. Zapis idzie pod waitUntil od razu, a nie po odpowiedzi
+// sieci: gdy stronie odpowie już kopia, późniejsze waitUntil byłoby za późno, a sieć ma i tak dokończyć i odświeżyć
+// kopię. Bez AbortSignal.timeout: ucięłoby też wolno płynącą treść dużego pliku (np. pulpit.jpg).
 async function networkFirst(event) {
   const { request } = event;
-  let response;
-  try {
-    response = await fetch(request);
-  } catch {
-    return fromCache(request);
-  }
-  if (response.status === 200 && !response.redirected) {
-    const copy = response.clone();
-    event.waitUntil(caches.open(CACHE).then((cache) => cache.put(request, copy)));
-  }
-  return response;
+  let copy = null;
+  const network = fetch(request, { cache: "no-cache" }).then((response) => {
+    if (response.status === 200 && !response.redirected) copy = response.clone();
+    return response;
+  });
+  event.waitUntil(network.then(async () => {
+    if (copy) await (await caches.open(CACHE)).put(request, copy);
+  }, () => {}));
+  const cached = await fromCache(request);
+  if (!cached) return network.catch(() => Response.error());
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(cached), NETWORK_WAIT_MS);
+    network.then((response) => {
+      clearTimeout(timer);
+      resolve(response);
+    }, () => {
+      clearTimeout(timer);
+      resolve(cached);
+    });
+  });
 }
 
-// Bez sieci: kopia spod tego samego adresu, a strona z innym ?parametrem (np. senior/?demo albo z kodu QR) dostaje
-// zapisaną stronę z tej samej ścieżki. Bez kopii błąd sieci, jak bez service workera: plik nie dostaje cudzej treści,
-// a nieznana strona nie dostaje strony spod innej ścieżki (względne adresy CSS i skryptów by się rozjechały).
+// Kopia spod tego samego adresu, a strona z innym ?parametrem (np. senior/?demo albo z kodu QR) dostaje zapisaną
+// stronę z tej samej ścieżki; bez kopii undefined (bez sieci strona dostaje wtedy błąd sieci, jak bez service
+// workera). Plik nie dostaje cudzej treści, a nieznana strona nie dostaje strony spod innej ścieżki (względne adresy
+// CSS i skryptów by się rozjechały).
 async function fromCache(request) {
   const cache = await caches.open(CACHE);
   const exact = await cache.match(request);
   if (exact) return exact;
-  const page = request.mode === "navigate" ? await cache.match(request, { ignoreSearch: true }) : undefined;
-  return page ?? Response.error();
+  return request.mode === "navigate" ? cache.match(request, { ignoreSearch: true }) : undefined;
 }

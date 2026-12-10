@@ -43,7 +43,8 @@ function renderPanel() {
       data-voice>${icon('speaker')}${label(COPY.demoVoice)}<span class="switch__track" aria-hidden="true"></span></button>
   </div>
   <p id="voice-note" class="panel__note" data-voice-note>${COPY.demoVoiceHint}</p>
-  <ul class="keys" aria-label="${COPY.demoKeysTitle}">${keys}</ul>`;
+  <ul class="keys" aria-label="${COPY.demoKeysTitle}">${keys}</ul>
+  <p class="panel__offline" data-offline hidden>${icon('check')}<span>${COPY.demoOffline}</span></p>`;
 }
 
 const side = document.querySelector('.demo__side');
@@ -53,6 +54,7 @@ panel.innerHTML = renderPanel();
 const stepButtons = [...panel.querySelectorAll('.step')];
 const voiceSwitch = panel.querySelector('[data-voice]');
 const voiceNote = panel.querySelector('[data-voice-note]');
+const offlineNote = panel.querySelector('[data-offline]');
 const bus = createBus();
 // Panel tylko sprawdza, czy przeglądarka ma polski głos; czyta aplikacja w ramce.
 const voice = createVoice();
@@ -127,11 +129,15 @@ function applyScale() {
 addEventListener('resize', applyScale);
 applyScale();
 
-// Praca bez internetu: ten sam service worker co w aplikacji seniora (../sw.js, zob. senior/app.js).
+// Praca bez internetu: ten sam service worker co w aplikacji seniora (../sw.js, zob. senior/app.js). Prezenter widzi
+// w panelu, że jedna wizyta z siecią wystarczyła: ready = aktywny service worker, a aktywnym zostaje dopiero po
+// instalacji, która zapisała komplet plików (ASSETS). Bez service workera notka zostaje ukryta.
 if ('serviceWorker' in navigator) {
   addEventListener('load', async () => {
     try {
       await navigator.serviceWorker.register(new URL('../sw.js', import.meta.url));
+      await navigator.serviceWorker.ready;
+      offlineNote.hidden = false;
     } catch { /* bez pracy offline */ }
   });
 }

@@ -47,9 +47,11 @@ Aplikację seniora można dodać do ekranu początkowego telefonu (manifest `sen
 startowego.
 
 Po jednej wizycie z internetem obie strony (`/` i `/senior/`) działają też bez sieci: service worker `sw.js` przy
-instalacji zapisuje wszystkie pliki z listy `ASSETS`. Pliki zawsze najpierw pobiera z sieci (i odświeża nimi swoją
-kopię), a kopię podaje dopiero, gdy sieci nie ma. Przy słabym Wi-Fi w sali lepiej je wyłączyć (tryb samolotowy):
-strona bierze wtedy pliki od razu z pamięci, zamiast czekać na sieć.
+instalacji zapisuje wszystkie pliki z listy `ASSETS`; gdy skończy, panel widoku demo pokazuje „Gotowe do pracy bez
+internetu”. Pliki zawsze najpierw pobiera z sieci, z pominięciem pamięci HTTP przeglądarki (świeża wersja zaraz po
+wdrożeniu), i odświeża nimi swoją kopię. Kopię podaje, gdy sieci nie ma albo gdy sieć nie odpowie w 3 s
+(`NETWORK_WAIT_MS`; spóźniona odpowiedź i tak odświeża kopię). Przy martwym Wi-Fi w sali najszybciej jest je wyłączyć
+(tryb samolotowy): strona bierze wtedy pliki od razu z pamięci, bez czekania.
 
 Przy każdym wdrożeniu zmiany plików:
 

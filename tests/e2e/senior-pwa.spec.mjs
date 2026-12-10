@@ -39,6 +39,22 @@ test('po jednej wizycie aplikacja seniora i widok demo działają bez internetu'
     .toBeVisible();
 });
 
+// Prezenter widzi, że jedna wizyta z siecią wystarczyła. Notka mieści się w panelu także w najciaśniejszym oknie
+// projektora (1280×600, bez przewijania).
+test('widok demo: po instalacji service workera w panelu „Gotowe do pracy bez internetu”, okno 1280×600 bez przewijania', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.goto('');
+  const note = page.getByRole('region', { name: COPY.demoTitle }).getByText(COPY.demoOffline);
+  await expect(note).toBeVisible();
+  expect(await page.evaluate(async () => (await navigator.serviceWorker.ready).active?.state))
+    .toMatch(/^activat(ing|ed)$/);
+  await expect(note).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText(COPY.footer)).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(600);
+  // Notka jest tylko w panelu, nie w telefonie.
+  await expect(page.frameLocator(`iframe[title="${COPY.demoPhoneSenior}"]`).getByText(COPY.demoOffline)).toHaveCount(0);
+});
+
 test('manifest: nazwa, adresy, wygląd z tokens.css, ikony PNG; strona seniora go podaje', async ({ page, request }) => {
   const response = await request.get('senior/manifest.webmanifest');
   expect(response.status()).toBe(200);

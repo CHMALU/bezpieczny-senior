@@ -49,6 +49,8 @@ export const COPY = {
   demoStart: 'Fałszywy SMS (InPost)', demoPrev: 'Wstecz', demoNext: 'Dalej', demoReset: 'Od nowa',
   demoSteps: 'Kroki scenariusza',
   demoVoice: 'Głos', demoVoiceHint: 'czyta ostrzeżenie', demoNoVoice: 'brak polskiego głosu w tej przeglądarce',
+  // Notka w panelu, gdy service worker ma już komplet plików (pokaz przetrwa brak sieci).
+  demoOffline: 'Gotowe do pracy bez internetu',
   demoKeysTitle: 'Klawisze',
   demoKeys: [
     { keys: ['→', 'PageDown', 'spacja'], label: 'dalej' },

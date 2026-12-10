@@ -198,6 +198,24 @@ button { font: inherit; color: inherit; }
   text-align: right;
 }
 
+/* Gotowość do pracy bez internetu (demo.js, po instalacji service workera): drobna notka tuż pod klawiszami. Zwarta,
+   bo w oknie 1280×600 panel mieści się z zapasem kilku pikseli. */
+.panel__offline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: calc(2px - var(--gap)) 0 0;
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--text-muted);
+}
+
+.panel__offline .icon { width: 16px; height: 16px; color: var(--primary); }
+
+@media (min-height: 680px) {
+  .panel__offline { margin-top: -2px; font-size: 14px; }
+}
+
 /* Lista kroków: oś z kropkami. Bieżący krok wypełniony, przebyte z pełną kropką, następne z pustą. */
 .steps {
   position: relative;

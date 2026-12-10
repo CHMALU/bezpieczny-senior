@@ -78,6 +78,8 @@ test('układ: ramka i panel w oknie, stopka, tytuł z COPY, bez zapytań na zewn
   }
   await expect(page.locator('input, form, a[href]')).toHaveCount(0);
   await expect(phone(page).locator('input, form, a[href]')).toHaveCount(0);
+  // Bez service workera (testy go blokują, zob. senior-pwa.spec.mjs) notki o pracy bez internetu nie ma.
+  await expect(page.locator('[data-offline]')).toBeHidden();
 
   await expectNoA11yViolations(page);
   expect(external()).toEqual([]);
