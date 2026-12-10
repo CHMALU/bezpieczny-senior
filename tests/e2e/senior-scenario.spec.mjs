@@ -268,7 +268,7 @@ test('polecenia panelu: Dalej, Wstecz, nieznany krok, Od nowa; zdarzenia kroku',
   expect(ev.at(-2)).toEqual({ type: 'scenario.reset', payload: {} });
   expect(ev.at(-1)).toEqual({ type: 'scenario.step', payload: { step: 'launcher' } });
   const steps = ev.filter((e) => e.type === 'scenario.step').map((e) => e.payload.step);
-  expect(steps.slice(0, 3)).toEqual([null, 'sms', 'launcher']); // start na Pomocniku, Dalej, Wstecz
+  expect(steps.slice(0, 3)).toEqual(['launcher', 'sms', 'launcher']); // start na Pomocniku (kotwica: pulpit), Dalej, Wstecz
   expect(steps).toContain('reported');
   expect(steps).toContain('home');
   expect(errors).toEqual([]);

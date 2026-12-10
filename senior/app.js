@@ -262,22 +262,24 @@ function renderAgainSlot() {
   shownAgain = show;
 }
 
-// Zdarzenia dla widoku demo: bez treści SMS-a i numeru nadawcy (makeEvent), potem bieżący krok.
+// Zdarzenia dla widoku demo: bez treści SMS-a i numeru nadawcy (makeEvent), potem bieżący krok. Krokiem jest kotwica
+// (anchorStep): także poza tabelą kroków (np. Pomocnik, lista po przeczytaniu) panel na projektorze wskazuje krok.
 function announce(prev, next) {
   for (const type of eventsForTransition(prev, next)) {
     bus.emit(type, makeEvent(type, type === EV.CALL_STARTED ? { afterScam: next.sms !== 'none' } : {}));
   }
-  bus.emit(EV.STEP, { step: stepOf(next) });
+  bus.emit(EV.STEP, { step: anchorStep(next) });
 }
 
 // Wyjście z rozmowy oszustwa ucisza głos. W trybie demo (projektor) ostrzeżenie czyta się samo przy otwarciu SMS-a,
 // czyli przy wejściu do rozmowy, zanim był przeczytany (jak pokaz sprawdzania przy pierwszym wejściu); powrót
 // z blokady, połączenia czy listy już nie czyta, od tego jest 🔊. Poza trybem demo tylko 🔊: na sali nie może
-// mówić 20 telefonów naraz. Bez polskiego głosu speak nic nie robi.
+// mówić 20 telefonów naraz. Bez polskiego głosu speak nic nie robi. Kanał magistrali jest wspólny dla całej
+// przeglądarki, więc polecenie panelu dostaje też druga karta z widokiem demo: czyta tylko karta widoczna.
 function speakForTransition(prev, next) {
   if (next.route !== SCAM_THREAD) {
     if (prev.route === SCAM_THREAD) voice.cancel();
-  } else if (env.demo && autoRead && prev.sms !== 'read') {
+  } else if (env.demo && autoRead && prev.sms !== 'read' && document.visibilityState === 'visible') {
     voice.speak(COPY.warningSpeech);
   }
 }
@@ -340,11 +342,12 @@ const goStep = (step) => {
   if (next.sms === 'none') stopAutoSms();
   commit(next);
 };
-// Polecenia panelu i klawiszy w kształcie z shared/keys.js ({ type, step }).
+// Polecenia panelu i klawiszy w kształcie z shared/keys.js ({ type, step }). Wstecz poza tabelą kroków (np. ekran
+// aplikacji przed SMS-em) wraca najpierw do samego kroku kotwicy, który panel pokazuje jako bieżący.
 const COMMANDS = {
   goto: ({ step }) => goStep(step),
   next: () => goStep(nextStep(anchorStep(state))),
-  prev: () => goStep(prevStep(anchorStep(state))),
+  prev: () => goStep(stepOf(state) ? prevStep(stepOf(state)) : anchorStep(state)),
   reset: () => resetScenario(),
 };
 bus.on(CMD.GOTO, COMMANDS.goto);
@@ -352,7 +355,7 @@ bus.on(CMD.NEXT, COMMANDS.next);
 bus.on(CMD.PREV, COMMANDS.prev);
 bus.on(CMD.RESET, COMMANDS.reset);
 // Panel wczytany po aplikacji przegapił jej pierwsze zdarzenie kroku.
-bus.on(CMD.SYNC, () => bus.emit(EV.STEP, { step: stepOf(state) }));
+bus.on(CMD.SYNC, () => bus.emit(EV.STEP, { step: anchorStep(state) }));
 // W ramce widoku demo klawisze z fokusem w ramce trafiają tutaj, nie do panelu (pilot do slajdów, strzałki).
 if (env.demo) {
   document.addEventListener('keydown', (event) => {
@@ -399,6 +402,10 @@ document.addEventListener('click', (event) => {
   const name = target?.dataset.action;
   if (!name || !Object.hasOwn(ACTIONS, name) || isRepeatedTap(event)) return;
   ACTIONS[name](target);
+  // Widok demo: po kliknięciu myszą fokus schodzi z przycisku (jak w panelu, demo/demo.js), więc spacja znaczy
+  // „Dalej”, a nie drugie naciśnięcie klikniętego przycisku (np. „Wstecz” paska nawigacji, który się nie przebudowuje).
+  // Z klawiatury (detail = 0) fokus zostaje.
+  if (env.demo && event.detail > 0) target.blur();
 });
 
 // Wstecz, Dalej albo ręczna zmiana adresu. Przeglądarka już stoi na nowym wpisie, więc ewentualne przekierowanie
@@ -421,7 +428,7 @@ window.addEventListener('hashchange', onHistoryMove);
 
 history.replaceState({ depth, prev: null }, '', state.route);
 render();
-bus.emit(EV.STEP, { step: stepOf(state) });
+bus.emit(EV.STEP, { step: anchorStep(state) });
 startAutoSms(state); // PWA zaczyna od razu na ekranie telefonu (pulpit albo ekran z adresu), bez ekranu startowego
 // Głosy dochodzą później (Chrome wczytuje je w tle) albo znikają: 🔊 pojawia się lub znika w otwartej rozmowie.
 voice.onAvailabilityChange((available) => {

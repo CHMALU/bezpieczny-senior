@@ -25,6 +25,17 @@ test.describe('polski głos', () => {
     await expect.poll(() => spoken(page)).toEqual([COPY.warningSpeech]);
   });
 
+  // Kanał magistrali jest wspólny dla całej przeglądarki: druga karta z prototypem dostaje te same polecenia panelu.
+  test('tryb demo: karta w tle nie czyta ostrzeżenia sama', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    });
+    await page.goto('senior/?demo=1#/home');
+    await gotoStep(page, 'thread');
+    await expect(screen(page, 'thread')).toContainText(SCAM_SMS.text);
+    expect(await spoken(page)).toEqual([]);
+  });
+
   test('tryb demo: CMD.VOICE {enabled:false} wyłącza czytanie automatyczne, {enabled:true} włącza', async ({ page }) => {
     await page.goto('senior/?demo=1#/home');
     await sendCommand(page, 'cmd.voice', { enabled: false });

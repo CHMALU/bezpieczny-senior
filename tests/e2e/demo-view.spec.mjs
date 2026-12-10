@@ -182,17 +182,38 @@ test('klawisze z fokusem w ramce (Review Focus: klawisze w ramce)', async ({ pag
   await expectCurrent(page, 'launcher');
 });
 
-// Ekran aplikacji przed SMS-em nie jest krokiem („Ekran aplikacji” to koniec scenariusza): panel nie wskazuje kroku,
-// a Dalej liczy od pulpitu.
-test('klik w ikonę aplikacji w ramce przed SMS-em → bez bieżącego kroku, Dalej → „SMS przychodzi”', async ({ page }) => {
+// Ekran aplikacji przed SMS-em nie jest krokiem („Ekran aplikacji” to koniec scenariusza): panel wskazuje krok kotwicy
+// (pulpit), Wstecz wraca na sam pulpit, a Dalej liczy od niego.
+test('klik w ikonę aplikacji w ramce przed SMS-em → bieżący „Pulpit telefonu”; Wstecz → pulpit, Dalej → „SMS przychodzi”', async ({ page }) => {
   await openDemo(page);
   await phone(page).getByRole('button', { name: COPY.appName, exact: true }).click();
   await expect(screen(page, 'home')).toBeVisible();
-  await expect(page.locator('[aria-current]')).toHaveCount(0);
+  await expectCurrent(page, 'launcher');
+  await panelButton(page, COPY.demoPrev).click();
+  await expect(screen(page, 'launcher')).toBeVisible();
+  await expectCurrent(page, 'launcher');
+  await phone(page).getByRole('button', { name: COPY.appName, exact: true }).click();
+  await expect(screen(page, 'home')).toBeVisible();
   await panelButton(page, COPY.demoNext).click();
   await expect(screen(page, 'launcher')).toBeVisible();
   await expect(phone(page).locator('[data-banner]')).toBeVisible();
   await expectCurrent(page, 'sms');
+});
+
+// Pasek nawigacji w ramce się nie przebudowuje: z fokusem na klikniętym „Wstecz” spacja nacisnęłaby go drugi raz
+// (lista → pulpit) zamiast „Dalej”.
+test('spacja po kliknięciu myszą przycisku w telefonie: dalej, nie drugi raz ten przycisk', async ({ page }) => {
+  await openDemo(page);
+  await stepButton(page, 'thread').click();
+  await expect(screen(page, 'thread')).toContainText(SCAM_SMS.text);
+  await phone(page).getByRole('navigation', { name: COPY.navLabel })
+    .getByRole('button', { name: COPY.navBack, exact: true }).click();
+  await expect(screen(page, 'inbox')).toBeVisible();
+  await expectCurrent(page, 'inbox'); // lista po przeczytaniu: krok kotwicy
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('IFRAME');
+  await page.keyboard.press(' ');
+  await expect(screen(page, 'thread')).toContainText(SCAM_SMS.text);
+  await expectCurrent(page, 'thread');
 });
 
 // Pasek nawigacji jest częścią aplikacji, więc jest też w ramce; bieżący krok „Pulpit telefonu” (STEP_LABELS).

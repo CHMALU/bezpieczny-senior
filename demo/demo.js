@@ -60,7 +60,8 @@ let voiceOn = true;
 
 const send = ({ type, ...payload }) => bus.emit(BUS_COMMANDS[type], payload);
 
-// Bieżący krok z aria-current, wcześniejsze oznaczone jako przebyte. Krok spoza listy (np. Pomocnik) → bez wyróżnienia.
+// Bieżący krok z aria-current, wcześniejsze oznaczone jako przebyte. Aplikacja wysyła krok kotwicy (anchorStep), więc
+// któryś krok jest zawsze bieżący; nieznany krok → bez wyróżnienia.
 function showStep(step) {
   const current = STEPS.indexOf(step);
   stepButtons.forEach((button, i) => {
