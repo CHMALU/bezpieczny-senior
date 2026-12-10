@@ -37,14 +37,15 @@ test('oferta: cztery moduły ze zrzutami, sekcja „Zdalna pomoc” z zabezpiecz
   for (const guard of ['Zgoda za każdym razem', 'Tylko sparowana rodzina', 'Banki zasłonięte', 'Najwyżej 15 minut']) {
     await expect(remote.getByRole('heading', { name: guard })).toBeVisible();
   }
-  await expect(page.getByRole('navigation', { name: 'Sekcje strony' }).getByRole('link', { name: 'Zdalna pomoc' }))
-    .toHaveAttribute('href', '#zdalna-pomoc');
+  // Na telefonie pasek pokazuje tylko „Cennik” (jedna linia), reszta linków jest od 700 px.
+  await expect(page.getByRole('navigation', { name: 'Sekcje strony' })
+    .getByRole('link', { name: 'Zdalna pomoc', includeHidden: true })).toHaveAttribute('href', '#zdalna-pomoc');
   const faq = page.locator('.faq summary');
   await expect(faq.filter({ hasText: 'Czy Anty-AI wykryje każdy fałszywy film?' })).toHaveCount(1);
   await expect(faq.filter({ hasText: 'Czy ktoś obcy może się połączyć zdalnie?' })).toHaveCount(1);
 });
 
-test('oferta: „Wypróbuj 30 dni za darmo” otwiera okno „To prototyp”, „Zamknij” je zamyka', async ({ page }) => {
+test('oferta: „Wypróbuj 30 dni za darmo” i linki stopki otwierają okno „To prototyp”, „Zamknij” je zamyka', async ({ page }) => {
   await page.goto('oferta/');
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeHidden();
@@ -54,6 +55,12 @@ test('oferta: „Wypróbuj 30 dni za darmo” otwiera okno „To prototyp”, �
   await expectNoA11yViolations(page);
   await dialog.getByRole('button', { name: 'Zamknij' }).click();
   await expect(dialog).toBeHidden();
+  // Linki w stopce otwierają to samo okno z własnym zdaniem; przycisk „Wypróbuj…” wraca do zdania o Google Play.
+  await page.getByRole('contentinfo').getByRole('button', { name: 'Regulamin' }).click();
+  await expect(dialog).toContainText('To prototyp. Tu byłby regulamin usługi.');
+  await dialog.getByRole('button', { name: 'Zamknij' }).click();
+  await page.getByRole('button', { name: CTA }).first().click();
+  await expect(dialog).toContainText('Tu byłaby instalacja z Google Play.');
 });
 
 test('oferta: axe bez błędów, przy 390 px bez przewijania w poziomie', async ({ page }) => {
