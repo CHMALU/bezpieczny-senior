@@ -2,7 +2,7 @@
 // Ze zdarzenia bierzemy tylko typ i rodzaj oszustwa (scamType); treści SMS-a ani numeru nadawcy zdarzenia nie niosą,
 // a stan i tak by ich nie przepisał.
 import { EV } from '../shared/bus.js';
-import { NOTICE_TEXT, WEEK_START, scamLabel } from '../shared/data-rodzina.js';
+import { NOTICE_TEXT, NOTICE_TITLE, WEEK_START, scamLabel } from '../shared/data-rodzina.js';
 import { REMOTE_EV } from '../shared/remote.js';
 
 // Zdarzenia spoza kroku 1 (dodają je inne części prototypu): łapane po samym typie.
@@ -24,7 +24,9 @@ export function initialFamilyState() {
 // blokada przy skakaniu krokami panelu), czas z zdarzenia albo teraz.
 function addNotice(state, kind, payload) {
   const seq = state.seq + 1;
-  const notice = { id: seq, kind, text: NOTICE_TEXT[kind](scamLabel(payload.scamType), payload.kind), at: payload.at ?? null };
+  const args = [scamLabel(payload.scamType), payload.kind];
+  const notice = { id: seq, kind, title: NOTICE_TITLE[kind](...args), text: NOTICE_TEXT[kind](...args),
+    at: payload.at ?? null };
   return { ...state, seq, notices: [notice, ...state.notices.filter((n) => n.kind !== kind)] };
 }
 

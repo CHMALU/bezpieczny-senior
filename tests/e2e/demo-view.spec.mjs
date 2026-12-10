@@ -12,6 +12,8 @@ const appFrame = (page) => page.frames().find((frame) => new URL(frame.url()).pa
 const ANNA_FRAME = 'iframe[title="Telefon Anny"]';
 const SENIOR_DEVICE = '[data-slot=senior] .device';
 const ANNA_DEVICE = '[data-slot=rodzina] .device';
+// Miejsce telefonu na scenie: podpis nad ramką i ramka.
+const SENIOR_SLOT = '[data-slot=senior]';
 const spoken = (page) => appFrame(page).evaluate(() => window.__spoken);
 
 const panel = (page) => page.getByRole('region', { name: COPY.demoTitle });
@@ -38,15 +40,17 @@ async function openDemo(page) {
   await expect(screen(page, 'launcher')).toBeVisible();
 }
 
-test('układ: ramka i panel w oknie, stopka, tytuł z COPY, bez zapytań na zewnątrz i pól, a11y', async ({ page }) => {
+test('układ: ramka i panel w oknie, podpisy telefonów, stopka, tytuł z COPY, bez zapytań na zewnątrz i pól, a11y', async ({ page }) => {
   const external = guardExternalRequests(page);
   await page.emulateMedia({ reducedMotion: 'reduce' }); // axe bez czekania na wejście ekranu w ramce
   await openDemo(page);
   await expectCurrent(page, 'launcher');
   const { width, height } = page.viewportSize();
+  const labels = page.locator('.device-label');
+  await expect(labels).toHaveText(['Halina, 75 lat', 'Anna, córka']);
   for (const box of [await page.locator(FRAME).boundingBox(), await page.locator(SENIOR_DEVICE).boundingBox(),
     await page.locator(ANNA_FRAME).boundingBox(), await page.locator(ANNA_DEVICE).boundingBox(),
-    await panel(page).boundingBox()]) {
+    await panel(page).boundingBox(), await labels.first().boundingBox(), await labels.last().boundingBox()]) {
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.y).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(width);
@@ -70,10 +74,18 @@ test('układ: ramka i panel w oknie, stopka, tytuł z COPY, bez zapytań na zewn
   await expect(anna).toHaveAttribute('height', '844');
   expect((await anna.boundingBox()).x).toBeGreaterThan((await iframe.boundingBox()).x);
 
-  // Panel: przyciski, lista kroków z STEPS w tej kolejności, przełącznik głosu, podpowiedź klawiszy.
+  // Podpis nad telefonem, nie na nim.
+  const seniorLabel = await labels.first().boundingBox();
+  expect(seniorLabel.y + seniorLabel.height).toBeLessThanOrEqual((await page.locator(SENIOR_DEVICE).boundingBox()).y + 1);
+
+  // Panel: przyciski, lista kroków z STEPS w tej kolejności (nad nią nazwa scenariusza), przełącznik głosu, podpowiedź
+  // klawiszy zwinięta pod „Klawisze”.
   for (const name of [COPY.demoStart, COPY.demoPrev, COPY.demoNext, COPY.demoReset]) {
     await expect(panelButton(page, name)).toBeVisible();
   }
+  await expect(panelButton(page, COPY.demoStart)).toHaveClass(/btn--primary/);
+  await expect(panelButton(page, COPY.demoHelperStart)).not.toHaveClass(/btn--primary/);
+  await expect(page.locator('#steps-title')).toHaveText(`${COPY.demoSteps}: ${COPY.demoStart}`);
   await expect(page.getByRole('list', { name: COPY.demoSteps }).getByRole('button'))
     .toHaveText(STEPS.map((step) => STEP_LABELS[step]));
   await expect(page.getByRole('list', { name: COPY.demoSteps }).getByRole('button')).toHaveText([
@@ -81,6 +93,10 @@ test('układ: ramka i panel w oknie, stopka, tytuł z COPY, bez zapytań na zewn
     'Telefon do Anny', 'Usunięta i zgłoszona', 'Ekran aplikacji',
   ]);
   await expect(voiceSwitch(page)).toBeVisible();
+  // Opis głosu tylko dla czytnika ekranu (aria-describedby przełącznika), nie dla sali.
+  await expect(page.getByText(COPY.demoVoiceHint)).toHaveClass(/visually-hidden/);
+  await expect(page.getByRole('list', { name: COPY.demoKeysTitle })).toBeHidden();
+  await page.getByText(COPY.demoKeysTitle, { exact: true }).click();
   for (const { keys, label } of COPY.demoKeys) {
     for (const key of keys) await expect(page.locator('kbd', { hasText: key }).first()).toBeVisible();
     await expect(page.getByText(label, { exact: true })).toBeVisible();
@@ -380,18 +396,25 @@ test('Wstecz w ramce: powrót aplikacji, który cofnął wpis strony, nie połyk
 
 test('skala liczona przy zmianie rozmiaru okna; 1280×600 (projektor bez pełnego ekranu) też się mieści', async ({ page }) => {
   await openDemo(page);
-  // Okno 720p z paskami przeglądarki: ramka, panel i stopka nadal w oknie, bez przewijania.
+  // Okno 720p z paskami przeglądarki: podpisy, ramki, panel i stopka nadal w oknie, bez przewijania.
   await page.setViewportSize({ width: 1280, height: 600 });
-  await expect.poll(async () => (await page.locator(SENIOR_DEVICE).boundingBox()).height).toBeCloseTo(600 - 2 * 32, 0);
+  await expect.poll(async () => (await page.locator(SENIOR_SLOT).boundingBox()).height).toBeCloseTo(600 - 2 * 32, 0);
+  // Panel najdłuższy przy liście kroków Pomocnika (8 kroków, dłuższe nazwy).
+  await page.keyboard.press('2');
+  await expect(page.locator('#steps-title')).toContainText(COPY.demoHelperStart);
   for (const box of [await page.locator(SENIOR_DEVICE).boundingBox(), await page.locator(ANNA_DEVICE).boundingBox(),
-    await panel(page).boundingBox()]) {
+    await page.locator('.device-label').first().boundingBox(), await panel(page).boundingBox()]) {
     expect(box.y).toBeGreaterThanOrEqual(0);
     expect(box.y + box.height).toBeLessThanOrEqual(600);
     expect(box.x + box.width).toBeLessThanOrEqual(1280);
   }
   await expect(page.getByText(COPY.footer)).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(600);
-  // Większe okno: ramka rośnie do wysokości okna bez marginesów.
+  // Większe okno: ramka z podpisem rośnie do wysokości okna bez marginesów.
   await page.setViewportSize({ width: 1366, height: 768 });
-  await expect.poll(async () => (await page.locator(SENIOR_DEVICE).boundingBox()).height).toBeCloseTo(768 - 2 * 32, 0);
+  await expect.poll(async () => (await page.locator(SENIOR_SLOT).boundingBox()).height).toBeCloseTo(768 - 2 * 32, 0);
+  // 1080p: bez górnej granicy skali telefony są większe niż naturalny rozmiar (ekran 844 px).
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await expect.poll(async () => (await page.locator(SENIOR_SLOT).boundingBox()).height).toBeCloseTo(1080 - 2 * 32, 0);
+  expect((await page.locator(FRAME).boundingBox()).height).toBeGreaterThan(900);
 });

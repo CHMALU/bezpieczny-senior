@@ -32,7 +32,10 @@ test('klawisz 3: Pulpit → Facebook → obrazek AI → film z ostrzeżeniem →
     'ai-soft': () => expect(phone(page).getByText(AI_COPY.softText)).toBeInViewport(),
     'ai-video': () => expect(phone(page).locator('[data-ai-layer]')).toBeInViewport(),
     'ai-why': () => expect(phone(page).getByText(AI_COPY.reasons[0])).toBeInViewport(),
-    'ai-asked': () => expect(anna(page).locator('.notice__text')).toContainText(['Mama pyta, czy film na Facebooku jest prawdziwy.']),
+    'ai-asked': async () => {
+      await expect(anna(page).locator('.notice__title')).toContainText(['Mama pyta o film']);
+      await expect(anna(page).locator('.notice__text')).toContainText(['Czy film na Facebooku jest prawdziwy?']);
+    },
     'ai-settings': () => expect(phone(page).locator('[data-screen=antyai]')).toBeVisible(),
   };
   for (const step of AI_STEPS.slice(1)) {

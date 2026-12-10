@@ -1,12 +1,13 @@
 // Aplikacja rodziny na telefonie Anny (córki). Słucha magistrali (shared/bus.js) i pokazuje powiadomienia Androida
 // o tym, co dzieje się na telefonie mamy: tylko rodzaj zdarzenia, nigdy treść SMS-a ani numer nadawcy. „Zadzwoń do
-// Anny” u seniorki → ekran „Mama dzwoni” (kończy się, gdy mama się rozłączy). Reset z panelu czyści powiadomienia.
-// „Zdalna pomoc”: prośba do mamy (REMOTE_EV.REQUEST), po jej zgodzie ekran „Ekran mamy” z podglądem i dotykaniem
-// (rodzina/mirror.js). Stan w rodzina/state.js; tu tylko widok (przerysowanie ekranu, gdy zmienił się jego HTML).
-import { createBus, CMD } from '../shared/bus.js';
+// Anny” u seniorki → ekran połączenia przychodzącego (kończy się, gdy mama się rozłączy). Reset z panelu czyści
+// powiadomienia. „Zdalna pomoc”: prośba do mamy (REMOTE_EV.REQUEST), po jej zgodzie ekran „Ekran mamy” z podglądem
+// i dotykaniem (rodzina/mirror.js). Stan w rodzina/state.js; tu tylko widok (przerysowanie ekranu, gdy zmienił się
+// jego HTML). Rozmiary jak w zwykłej aplikacji (rodzina.css), nie jak w aplikacji seniorki.
+import { createBus, CMD, EV } from '../shared/bus.js';
 import { keyEventCommand } from '../shared/keys.js';
 import { COPY } from '../shared/data.js';
-import { FAMILY_COPY as T, MAMA, scamLabel } from '../shared/data-rodzina.js';
+import { FAMILY_COPY as T, MAMA, scamLabel, plural } from '../shared/data-rodzina.js';
 import { icon, shieldMark } from '../senior/parts/icons.js';
 import { renderStatusBar, updateClock, formatClock, CLOCK_REFRESH_MS } from '../senior/parts/statusbar.js';
 import { renderNavBar } from '../senior/parts/navbar.js';
@@ -16,8 +17,11 @@ import { familyReduce, initialFamilyState, LISTENED } from './state.js';
 import { renderRemote, mountMirror } from './mirror.js';
 
 const demo = new URLSearchParams(location.search).has('demo');
-// Powiadomienie u góry ekranu (heads-up) znika po HEADS_MS; zostaje na liście.
+// Powiadomienie u góry ekranu (heads-up) znika po HEADS_MS; zostaje na liście. W widoku demo (?demo=1) zostaje do
+// następnego kroku seniorki: puenta kroku nie znika, zanim prowadzący przejdzie do telefonu Anny.
 export const HEADS_MS = 7000;
+// Krótki komunikat na dole ekranu (snackbar), np. „Zdalna pomoc zakończona.”.
+const SNACK_MS = 4000;
 // Połączenie wychodzące: „Łączenie…”, potem licznik czasu.
 const CONNECT_MS = 2000;
 
@@ -29,6 +33,7 @@ const OWN_ICONS = {
     + '<path d="M20.5 16l-5-5-8 8"/>',
   question: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.5"/>'
     + '<path d="M12 16.6h.01" stroke-width="2.6"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
 };
 const ownIcon = (name) => '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
   + `stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${OWN_ICONS[name]}</svg>`;
@@ -42,49 +47,53 @@ const timeOf = (notice) => formatClock(notice.at ? new Date(notice.at) : new Dat
 
 const root = document.getElementById('app');
 root.innerHTML = `${renderStatusBar(new Date())}<div class="heads" data-heads role="status"></div>`
-  + `<main class="view"></main>${renderNavBar()}`;
+  + `<main class="view"></main><div class="snack" data-snack role="status"></div>${renderNavBar()}`;
 const heads = root.querySelector('[data-heads]');
+const snack = root.querySelector('[data-snack]');
 const view = root.querySelector('.view');
 const clock = root.querySelector('[data-clock]');
 const bus = createBus();
 let state = initialFamilyState();
 
-// Notatka pod przyciskami: prośba wysłana, mama odmówiła albo pomoc się skończyła.
+// Notatka pod przyciskami: czekanie na zgodę mamy (neutralnie, jeszcze nic się nie udało) albo odmowa. Koniec
+// zdalnej pomocy to krótki komunikat na dole ekranu (showSnack), nie stała notatka.
 const REMOTE_NOTE = {
-  asking: `<p class="remote-note" data-remote-note><strong>${T.remoteSent}</strong> ${T.remoteHint}</p>`,
-  declined: `<p class="remote-note remote-note--declined" data-remote-note><strong>${R.declined}</strong> `
-    + `${R.declinedHint}</p>`,
-  ended: `<p class="remote-note" data-remote-note><strong>${R.ended}</strong></p>`,
+  asking: `<p class="remote-note" data-remote-note>${ownIcon('clock')}<span><strong>${T.remoteSent}</strong> `
+    + `${T.remoteHint}</span></p>`,
+  declined: `<p class="remote-note remote-note--declined" data-remote-note><span><strong>${R.declined}</strong> `
+    + `${R.declinedHint}</span></p>`,
 };
+
+// Wiersz listy powiadomień: ikona rodzaju, tytuł, opis, godzina. Najnowszy ma tło „nowe”.
+const renderNotice = (n, i) => `<li class="notice notice--${n.kind}${i === 0 ? ' notice--new' : ''}" `
+  + `data-notice="${n.kind}"><span class="notice__icon">${NOTICE_ICON[n.kind]}</span>`
+  + `<span class="notice__body"><span class="notice__title">${n.title}</span>`
+  + `<span class="notice__text">${n.text}</span></span><time class="notice__time">${timeOf(n)}</time></li>`;
 
 function renderHome(s) {
   const asking = s.remote === 'asking';
   const notices = s.notices.length
-    ? `<ul class="notices__list">${s.notices.map((n) => `<li class="notice notice--${n.kind}" data-notice="${n.kind}">`
-      + `<span class="notice__icon">${NOTICE_ICON[n.kind]}</span>`
-      + `<p class="notice__text">${n.text}</p><time class="notice__time">${timeOf(n)}</time></li>`).join('')}</ul>`
+    ? `<div class="notices__card"><p class="notices__day">${T.noticesToday}</p>`
+      + `<ul class="notices__list">${s.notices.map(renderNotice).join('')}</ul></div>`
     : `<p class="notices__empty">${T.noticesEmpty}</p>`;
-  const stat = (value, label) => `<div class="stat"><dt>${label}</dt><dd>${value}</dd></div>`;
+  const stat = (value, forms) => `<li><strong>${value}</strong> ${plural(value, forms)}</li>`;
   return `<section data-screen="family-home" class="screen home">
-  <header class="appbar">${shieldMark()}<span class="appbar__name">${T.appName}</span>`
-    + `<span class="appbar__role">${T.appRole}</span></header>
-  <div class="card mama">
+  <header class="appbar">${shieldMark()}<span class="appbar__name">${T.appName}</span></header>
+  <section class="mama" aria-labelledby="mama-name">
     <div class="mama__head">
       <span class="avatar" aria-hidden="true">${MAMA.initial}</span>
       <div>
-        <h1 class="mama__name">${MAMA.name}</h1>
-        <p class="mama__status">${shieldMark('mama__mark')}<span>${T.protected}</span></p>
+        <h1 class="mama__name" id="mama-name">${MAMA.name}</h1>
+        <p class="mama__status">${T.protected}</p>
       </div>
     </div>
-    <p class="mama__hint">${T.protectedHint}</p>
     <div class="mama__actions">
       <button type="button" class="btn" data-action="call-mama">${icon('phone')}<span>${T.btnCallMama}</span></button>
-      <button type="button" class="btn btn--secondary" data-action="remote-help">`
-    + `${asking ? icon('check') : ownIcon('remote')}<span>${asking ? T.btnRemoteSent : T.btnRemote}</span>`
-    + `</button>
+      <button type="button" class="btn btn--tonal" data-action="remote-help"${asking ? ' aria-disabled="true"' : ''}>`
+    + `${ownIcon('remote')}<span>${asking ? T.btnRemoteSent : T.btnRemote}</span></button>
     </div>
     ${REMOTE_NOTE[s.remote] ?? ''}
-  </div>
+  </section>
   <section class="notices" aria-labelledby="notices-title">
     <h2 id="notices-title">${T.noticesTitle}</h2>
     ${notices}
@@ -92,10 +101,10 @@ function renderHome(s) {
   </section>
   <section class="week" aria-labelledby="week-title">
     <h2 id="week-title">${T.weekTitle}</h2>
-    <dl class="week__grid">${stat(s.week.checked, T.weekChecked)}${stat(s.week.stopped, T.weekStopped)}`
-    + `${stat(s.week.helper, T.weekHelper)}</dl>
+    <ul class="week__list">${stat(s.week.checked, T.weekChecked)}${stat(s.week.stopped, T.weekStopped)}`
+    + `${stat(s.week.helper, T.weekHelper)}</ul>
   </section>
-  <p class="footer">${COPY.footer}</p>
+  ${demo ? '' : `<p class="footer">${COPY.footer}</p>`}
 </section>`;
 }
 
@@ -107,29 +116,31 @@ const duration = (ms) => {
 
 // Napis pod nazwą: przychodzące → „Połączenie przychodzące”, wychodzące → „Łączenie…” i licznik, w rozmowie licznik.
 function callStatus(call, elapsed) {
-  if (call.mode === 'incoming') return T.callIncomingHint;
+  if (call.mode === 'incoming') return T.callIncoming;
   if (call.mode === 'outgoing') return elapsed < CONNECT_MS ? T.callConnecting : duration(elapsed - CONNECT_MS);
   return duration(elapsed);
 }
 
+// Okrągły przycisk ekranu połączenia z podpisem pod spodem (jak w systemowym ekranie połączenia).
+const callButton = (action, name, label) => `<button type="button" class="call-btn call-btn--${action}" `
+  + `data-action="${action}"><span class="call-btn__circle">${icon(name)}</span><span>${label}</span></button>`;
+
+// Nazwa zawsze „Mama”; stan (przychodzące, łączenie, czas rozmowy) tylko w napisie pod nią.
 function renderCall(call) {
-  const title = call.mode === 'incoming' ? T.callIncoming : call.mode === 'active' ? T.callActive : MAMA.name;
   const context = call.afterScam ? `<p class="call__context">${icon('warning')}`
     + `<span>${T.callAfterScam(scamLabel(call.scamType))}</span></p>` : '';
-  const answer = call.mode === 'incoming'
-    ? `<button type="button" class="btn btn--answer" data-action="answer">${icon('phone')}<span>${T.btnAnswer}</span></button>`
-    : '';
+  const answer = call.mode === 'incoming' ? callButton('answer', 'phone', T.btnAnswer) : '';
   return `<section data-screen="family-call" data-call-mode="${call.mode}" class="screen call">
   <div class="call__who">
     <span class="call__avatar${call.mode === 'incoming' ? ' call__avatar--ringing' : ''}" aria-hidden="true">`
     + `${MAMA.initial}</span>
-    <h1 class="call__title">${title}</h1>
+    <h1 class="call__title">${MAMA.name}</h1>
     <p class="call__status" data-call-status>${callStatus(call, 0)}</p>
     ${context}
   </div>
   <div class="call__actions">
+    ${callButton('hang-up', 'hangUp', T.btnHangUp)}
     ${answer}
-    <button type="button" class="btn btn--hangup" data-action="hang-up">${icon('hangUp')}<span>${T.btnHangUp}</span></button>
   </div>
 </section>`;
 }
@@ -153,14 +164,30 @@ function syncCallTimer() {
   }, 250);
 }
 
-// Powiadomienie u góry: najnowsze z listy, gdy przybyło; znika samo albo po dotknięciu.
+// Powiadomienie u góry: najnowsze z listy, gdy przybyło; znika samo (w demo: przy następnym kroku seniorki) albo po
+// dotknięciu. headsStep: krok seniorki, w którym przyszło (zdarzenie STEP idzie zaraz po zdarzeniach kroku).
 let headsTimer = null;
 let lastHeadsId = 0;
+let headsStep;
 
 function hideHeads() {
   clearTimeout(headsTimer);
   headsTimer = null;
   heads.innerHTML = '';
+}
+
+function onSeniorStep({ step }) {
+  if (!demo || !heads.firstElementChild) return;
+  if (headsStep === undefined) headsStep = step;
+  else if (step !== headsStep) hideHeads();
+}
+
+let snackTimer = null;
+
+function showSnack(text) {
+  clearTimeout(snackTimer);
+  snack.innerHTML = `<p class="snack__text">${text}</p>`;
+  snackTimer = setTimeout(() => { snack.innerHTML = ''; }, SNACK_MS);
 }
 
 function syncHeads() {
@@ -175,9 +202,10 @@ function syncHeads() {
   heads.innerHTML = `<button type="button" class="heads__card" data-action="dismiss-heads">`
     + `<span class="heads__app" aria-hidden="true">${shieldMark()}<span>${T.appName}</span><span>•</span>`
     + `<span>${T.justNow}</span></span>`
-    + `<span class="heads__title">${MAMA.name}</span><span class="heads__text">${latest.text}</span></button>`;
+    + `<span class="heads__title">${latest.title}</span><span class="heads__text">${latest.text}</span></button>`;
   clearTimeout(headsTimer);
-  headsTimer = setTimeout(hideHeads, HEADS_MS);
+  headsStep = undefined;
+  if (!demo) headsTimer = setTimeout(hideHeads, HEADS_MS);
 }
 
 // Ekran przebudowujemy tylko przy zmianie HTML: podgląd ekranu mamy (ramka) nie wczytuje się od nowa przy każdym
@@ -204,8 +232,12 @@ function render() {
 function dispatch(action) {
   const next = familyReduce(state, action);
   if (next === state) return;
-  // Połączenie zasłania cały ekran: wcześniejsze powiadomienie u góry chowa się (zostaje na liście).
-  if (next.call && !state.call) hideHeads();
+  // Połączenie i zdalna pomoc (prośba Anny, podgląd ekranu mamy) to działanie Anny: wcześniejsze powiadomienie
+  // u góry chowa się (zostaje na liście), nie zasłania nagłówka podglądu.
+  const remoteStarted = next.remote !== state.remote && (next.remote === 'asking' || next.remote === 'active');
+  if ((next.call && !state.call) || remoteStarted) hideHeads();
+  if (next.remote === 'ended' && state.remote !== 'ended') showSnack(R.ended);
+  if (next.remote !== 'ended') snack.innerHTML = '';
   state = next;
   render();
   syncCallTimer();
@@ -213,6 +245,7 @@ function dispatch(action) {
 }
 
 for (const type of LISTENED) bus.on(type, (payload) => dispatch({ type, payload }));
+bus.on(EV.STEP, onSeniorStep);
 // Ramki ekranu mamy tylko w trakcie sesji (albo tuż przed nią: zgoda i pierwsza ramka przychodzą razem).
 bus.on(REMOTE_EV.FRAME, (frame) => {
   if (state.remote !== 'active' && state.remote !== 'asking') return;
