@@ -9,6 +9,9 @@ otwiera, a strona nie zbiera żadnych danych.
 
 ## Adresy
 
+Wersja na żywo (GitHub Pages z gałęzi `main`): <https://chmalu.github.io/bezpieczny-senior/> (widok demo) i
+<https://chmalu.github.io/bezpieczny-senior/senior/> (aplikacja seniora, na nią prowadzi QR).
+
 | Adres | Co |
 |---|---|
 | `/` | widok demo na projektor: telefon seniora w ramce i panel sterowania scenariuszem |
@@ -69,7 +72,15 @@ npm run test:unit    # testy logiki (node --test)
 npm run test:e2e     # testy w przeglądarce (Playwright, Chromium); serwer testowy startuje sam
 ```
 
-Testy wersji opublikowanej: `BASE_URL=https://<adres-strony>/ npm run test:e2e`.
+Testy wersji opublikowanej: `BASE_URL=https://chmalu.github.io/bezpieczny-senior/ npm run test:e2e`.
+
+Zrzuty ekranu każdego kroku (telefon 390×844 i widok demo 1920×1080, domyślnie z wersji na żywo do `zrzuty/`) i kod QR
+do aplikacji seniora (PNG 1024 px):
+
+```sh
+node scripts/screenshots.mjs [adres] [katalog]
+node scripts/qr.mjs [adres] [plik.png]
+```
 
 ## Pokaz awaryjny bez internetu
 
