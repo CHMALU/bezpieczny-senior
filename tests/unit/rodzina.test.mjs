@@ -24,7 +24,7 @@ test('zdarzenia SMS → powiadomienia z rodzajem oszustwa, bez treści i numeru;
 test('ten sam rodzaj drugi raz zastępuje poprzedni; Anty-AI i zdjęcie po samym typie', () => {
   const s = run([[EV.LINK_BLOCKED, {}], [EV.LINK_BLOCKED, {}], [EXTRA_EV.ANTYAI_ASK, {}], [EXTRA_EV.PHOTO_SENT, {}]]);
   assert.deepEqual(s.notices.map((n) => n.kind), ['photo', 'antyai', 'link']);
-  assert.equal(s.notices[1].text, 'Mama pyta, czy reklama jest prawdziwa.');
+  assert.equal(s.notices[1].text, 'Mama pyta, czy reklama jest prawdziwa.'); // bez rodzaju: ogólnie o reklamie
 });
 
 test('mama dzwoni po ostrzeżeniu; krok inny niż „call” kończy połączenie; reset czyści wszystko', () => {

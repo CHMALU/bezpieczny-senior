@@ -1,95 +1,6 @@
 /* Tryb Anty-AI (senior/parts/antyai.js, screens/antyai-*.js). Kolory tylko z ../shared/tokens.css. Oznaczenie
    „może być nieprawdziwe” jest bursztynowe (--warn, --warn-bg), nie czerwone: czerwień zostaje dla oszustwa. */
 
-/* Znacznik na liście Wiadomości */
-.tag-ai {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 10px 2px 6px;
-  border-radius: 999px;
-  background: var(--warn-bg);
-  color: var(--warn);
-  font-size: 18px;
-  font-weight: 700;
-}
-
-.tag-ai .icon { width: 20px; height: 20px; }
-
-/* Rozmowa z reklamą */
-.ai-thread .bubble { max-width: 100%; align-self: stretch; }
-/* Nad wiadomością autorka, źródło i czas w jednym wierszu (rozmowa ma się zmieścić na 390×844). */
-.ai-bubble__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; }
-.ai-bubble__author { margin: 0; color: var(--primary-dark); font-size: 18px; font-weight: 700; }
-.ai-bubble__head .bubble__time { margin: 0; }
-.ai-bubble__intro { margin-bottom: 8px; }
-.ai-caption { margin-top: 8px; }
-.ai-link { display: inline; padding: 0; cursor: default; }
-
-.ai-bar {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin: 0;
-  padding: 8px 12px;
-  border-radius: 14px 14px 0 0;
-  background: var(--warn-bg);
-  color: var(--warn);
-  box-shadow: inset 0 0 0 2px var(--warn);
-  font-size: 19px;
-  font-weight: 700;
-  line-height: 1.3;
-}
-
-.ai-bar .icon { width: 28px; height: 28px; }
-
-/* Rysowana reklama: grafika w tle, napis i „pasek z nazwiskiem” jak w telewizji */
-.ai-ad {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-height: 120px;
-  gap: 10px;
-  margin: 0;
-  padding: 12px;
-  overflow: hidden;
-  border-radius: 14px;
-  color: var(--on-primary);
-}
-
-.ai-bar + .ai-ad { border-radius: 0 0 14px 14px; }
-.ai-ad__art { position: absolute; inset: 0; width: 100%; height: 100%; }
-.ai-ad__headline, .ai-ad__name { position: relative; margin: 0; }
-.ai-ad__headline { max-width: 68%; font-size: 21px; line-height: 1.15; font-weight: 800; }
-
-.ai-ad__name {
-  align-self: flex-start;
-  max-width: 80%;
-  padding: 4px 10px;
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--text);
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-/* Zasłona przy „Blokuj” */
-.ai-cover {
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  padding: 18px 14px;
-  border-radius: 14px;
-  background: repeating-linear-gradient(135deg, var(--text-muted) 0 14px, var(--text) 14px 28px);
-  color: var(--on-primary);
-  text-align: center;
-}
-
-.ai-cover__icon { width: 44px; height: 44px; }
-.ai-cover__text { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.3; }
-
 /* Karta z powodami */
 .ai-why {
   margin-top: 12px;
@@ -113,13 +24,6 @@
   color: var(--on-primary);
   stroke-width: 3.5;
 }
-
-.ai-thread .toast { margin: 0; padding: 10px 12px; }
-
-/* „Zapytaj rodzinę” (albo potwierdzenie) i „Usuń” w jednym wierszu: rozmowa mieści się na 390×844. */
-.ai-actions { grid-template-columns: 1fr auto; align-items: stretch; }
-.ai-actions .btn { padding-right: 16px; }
-.ai-actions.is-asked { grid-template-columns: 1fr; } /* potwierdzenie na całą szerokość, „Usuń” pod nim */
 
 /* Ustawienia */
 .ai-settings__title { display: flex; align-items: center; gap: 12px; }

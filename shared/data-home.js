@@ -32,7 +32,7 @@ export const HOME_COPY = {
     smsNew: 'Podejrzany SMS o dopłacie do paczki. Proszę nie otwierać linku.',
     smsStopped: 'Zatrzymany fałszywy SMS o dopłacie do paczki.',
     smsReported: 'Fałszywy SMS o dopłacie do paczki usunięty i zgłoszony do CERT Polska.',
-    aiFlagged: 'Tryb Anty-AI oznaczył podejrzaną reklamę w grupie „Sąsiedzi z osiedla”.',
+    aiFlagged: 'Tryb Anty-AI ostrzegł przed fałszywym filmem-reklamą na Facebooku.',
     // label: podpis zdjęcia z PHOTOS (data.js), np. „Kwiaty z działki”.
     photoSent: (label) => `Wysłano Annie zdjęcie: ${label[0].toLowerCase()}${label.slice(1)}.`,
   },

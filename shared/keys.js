@@ -10,7 +10,7 @@ export const HELPER_START_STEP = 'help-app';
 export const HELPER_START_KEY = '2';
 // Pierwszy krok scenariusza Trybu Anty-AI („Tryb Anty-AI: reklama z celebrytą” w panelu, klawisz 3;
 // shared/scenario-antyai.js).
-export const AI_START_STEP = 'ai-new';
+export const AI_START_STEP = 'ai-pulpit';
 export const AI_START_KEY = '3';
 
 const KEYS = {

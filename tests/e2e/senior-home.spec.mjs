@@ -28,10 +28,11 @@ test('rozmiary dla seniora', async ({ page }) => {
   expect(parseFloat(await page.evaluate(() => getComputedStyle(document.body).fontSize))).toBeGreaterThanOrEqual(20);
 });
 
-test('pulpit: dwa przyciski, nasza aplikacja i „Wiadomości” (reszta to zrzut ekranu)', async ({ page }) => {
+test('pulpit: trzy przyciski, nasza aplikacja, „Facebook” (Tryb Anty-AI) i „Wiadomości” (reszta to zrzut ekranu)', async ({ page }) => {
   await page.goto('senior/?demo=1');
   const launcher = page.locator('[data-screen=launcher]');
-  await expect(launcher.getByRole('button')).toHaveCount(2);
+  await expect(launcher.getByRole('button')).toHaveCount(3);
+  await expect(launcher.getByRole('button', { name: 'Facebook', exact: true })).toHaveAttribute('data-action', 'open-feed');
   await expect(launcher.getByRole('button', { name: COPY.appName, exact: true })).toHaveAttribute('data-action', 'open-app');
   await expect(launcher.getByRole('button', { name: COPY.inboxTitle, exact: true }))
     .toHaveAttribute('data-action', 'open-inbox');

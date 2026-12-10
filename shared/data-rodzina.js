@@ -44,6 +44,8 @@ export const NOTICE_TEXT = {
   sms: (label) => `Mama dostała podejrzanego SMS-a (${label}). Ostrzegliśmy ją.`,
   link: () => 'Mama próbowała otworzyć link oszustów. Zablokowaliśmy go.',
   reported: () => 'Mama usunęła i zgłosiła wiadomość.',
-  antyai: () => 'Mama pyta, czy reklama jest prawdziwa.',
+  // Rodzaj z zdarzenia: 'film-fb' (film-reklama na tablicy, Tryb Anty-AI); bez rodzaju ogólnie o reklamie.
+  antyai: (_, kind) => (kind === 'film-fb' ? 'Mama pyta, czy film na Facebooku jest prawdziwy.'
+    : 'Mama pyta, czy reklama jest prawdziwa.'),
   photo: () => 'Mama wysłała Ci zdjęcie z pomocą Pomocnika.',
 };

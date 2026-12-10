@@ -26,9 +26,10 @@ test('pulpit: kontener zrzutu, zegar z godziną i datą z env.now w miejscu zega
   assert.doesNotMatch(html, /data-clock[ >=]/, 'data-clock zostaje tylko na pasku stanu');
 });
 
-test('pulpit: dokładnie dwa przyciski: nasza aplikacja z podpisem i „Wiadomości” w doku', () => {
+test('pulpit: trzy przyciski: nasza aplikacja z podpisem, „Facebook” (Tryb Anty-AI) i „Wiadomości” w doku', () => {
   const html = render(stateForStep('launcher'), env());
-  assert.deepEqual([...html.matchAll(/data-action="([\w-]+)"/g)].map((m) => m[1]), ['open-app', 'open-inbox']);
+  assert.deepEqual([...html.matchAll(/data-action="([\w-]+)"/g)].map((m) => m[1]), ['open-app', 'open-feed', 'open-inbox']);
+  assert.equal(text(buttonOf(html, 'open-feed')).trim(), 'Facebook');
   const app = buttonOf(html, 'open-app');
   assert.equal(text(app).trim(), COPY.appName);
   assert.match(app, /class="app-icon__tile/);

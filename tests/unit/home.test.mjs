@@ -77,7 +77,6 @@ test('kafelki: licznik nowych wiadomości i poziom Trybu Anty-AI ze stanu', () =
   const status = (state, id) => text(new RegExp(`id="${id}"[^>]*>((?:(?!</button>)[^])*)`).exec(render(state, env))[1]).trim();
   assert.equal(status(stateForStep('launcher'), 'home-inbox-status'), HOME_COPY.messagesChecked);
   assert.equal(status(stateForStep('sms'), 'home-inbox-status'), '1 nowa');
-  assert.equal(status({ ...stateForStep('sms'), ai: 'unread' }, 'home-inbox-status'), '2 nowe');
   for (const { id, short } of AI_LEVELS) {
     assert.equal(status({ ...stateForStep('launcher'), aiLevel: id }, 'home-ai-status'), short);
   }
@@ -94,8 +93,9 @@ test('Ostatnio: wpisy z dzisiaj ze stanu (oszustwo najpierw), potem z poprzednic
   assert.deepEqual(texts(stateForAnyStep('help-sent')),
     [HOME_COPY.recent.photoSent('Kwiaty z działki'), earlier[0], earlier[1]]);
   assert.equal(HOME_COPY.recent.photoSent('Kwiaty z działki'), 'Wysłano Annie zdjęcie: kwiaty z działki.');
-  assert.deepEqual(texts({ ...stateForStep('home'), ai: 'read', photoSent: 'kot' }),
+  assert.deepEqual(texts({ ...stateForAnyStep('ai-video'), sms: 'deleted', photoSent: 'kot' }),
     [HOME_COPY.recent.smsReported, HOME_COPY.recent.aiFlagged, HOME_COPY.recent.photoSent('Kot')]);
+  assert.deepEqual(texts({ ...stateForAnyStep('ai-video'), aiLevel: 'off' }), earlier); // bez nakładki nie ma wpisu
   // W widoku: dzień nad treścią, oszustwo z czerwoną tarczą (jedyna czerwień ekranu).
   const html = render(stateForStep('home'), env);
   assert.match(html, /home-recent__item--fraud"><span class="home-recent__icon"><svg class="mark"/);

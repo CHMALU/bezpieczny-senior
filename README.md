@@ -1,6 +1,6 @@
 # Bezpieczny Senior: prototyp
 
-Prototyp edukacyjny na zajęcia, niezwiązany z InPost.
+Prototyp edukacyjny na zajęcia, niezwiązany z InPost ani Meta.
 
 Klikalny prototyp aplikacji Bezpieczny Senior, która chroni seniora przed oszustwami na telefonie. Scenariusz pokazuje
 znany schemat oszustwa: fałszywy SMS o dopłacie do paczki. Aplikacja oznacza wiadomość, zatrzymuje seniora przed
@@ -39,12 +39,17 @@ Dodaj zdjęcie → Krok 4: galeria → Krok 5: Wyślij → Zdjęcie wysłane. Do
 podpowiedź; „Ekran główny” i „Wstecz” kończą prowadzenie. Zdjęcia w galerii to własne ilustracje SVG
 (`senior/parts/photos.js`). Telefon Anny dostaje zdarzenie `helper.photo-sent` (bez zdjęcia).
 
-Trzeci scenariusz w panelu, „Tryb Anty-AI: reklama z celebrytą” (klawisz `3`): w grupie WhatsApp „Sąsiedzi z osiedla”
-przychodzi przekazany obrazek-reklama z rysowanym, fikcyjnym prezenterem; Tryb Anty-AI oznacza go („to może być
-nieprawdziwe, zrobione przez komputer”), podaje powody i proponuje „Zapytaj rodzinę” (zdarzenie `antyai.ask-family`
-bez treści dla telefonu Anny) albo „Usuń”. Poziom (wyłączony / ostrzegaj / blokuj) zmienia się na ekranie ustawień
-z kafelka „Tryb Anty-AI” na ekranie aplikacji; przy „Blokuj” obrazek jest zasłonięty z „Pokaż mimo to”. Kod:
-`shared/scenario-antyai.js` (nakładka na `shared/scenario.js`), `shared/data-antyai.js`, `senior/screens/antyai-*.js`.
+Trzeci scenariusz w panelu, „Tryb Anty-AI: film na Facebooku” (klawisz `3`): na pulpicie ikona „Facebook” otwiera
+tablicę podobną do Facebooka (bez jego logo w aplikacji; osoby, posty i obrazki fikcyjne, rysowane w SVG). Obrazek grupy
+działkowców ma miękką etykietę „Bezpieczny Senior: może być zrobione przez AI” (dotknięcie: krótkie wyjaśnienie).
+Sponsorowany film-reklama z rysowanym „prezenterem z telewizji” po wjeździe w okno staje i dostaje nakładkę Bezpiecznego
+Seniora: „Uwaga: ten film może być fałszywy”, „Dlaczego?” (powody), „Zapytaj rodzinę” (zdarzenie `antyai.ask-family`
+z rodzajem `film-fb`, bez treści; telefon Anny: „Mama pyta, czy film na Facebooku jest prawdziwy.”), „Ukryj reklamę”
+i 🔊 (w trybie demo czyta się sama). Poziom (wyłączony / ostrzegaj / blokuj) zmienia się na ekranie ustawień z kafelka
+„Tryb Anty-AI” na ekranie aplikacji; przy „Blokuj” reklama jest zasłonięta z „Pokaż mimo to”, przy „Wyłączony” bez
+oznaczeń. Kroki panelu przewijają tablicę do właściwego posta. Kod: `shared/scenario-antyai.js` (nakładka na
+`shared/scenario.js`), `shared/data-antyai.js`, `senior/screens/feed.js`, `senior/parts/feed-art.js`,
+`senior/feed.css`, `senior/screens/antyai-settings.js`.
 
 Zdalna pomoc (bez kroków w panelu, startuje z telefonu Anny): „Zdalna pomoc” u Anny → na telefonie seniorki karta zgody
 jak okno systemu („Zgadzam się” / „Nie teraz”, za każdym razem). Po zgodzie u seniorki pasek „Anna widzi Pani ekran”

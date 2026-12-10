@@ -1,6 +1,6 @@
-// Tryb Anty-AI: wspólne kawałki widoku (ikony, poziom dla kafelka na ekranie aplikacji, wiersz na liście Wiadomości,
-// rysowana reklama z fikcyjnym prezenterem). Wygląd w senior/antyai.css. Kolory tylko ze zmiennych tokens.css.
-import { AI_COPY, AI_DEFAULT_LEVEL, AI_LEVELS, AI_MESSAGE } from '../../shared/data-antyai.js';
+// Tryb Anty-AI: wspólne kawałki widoku (ikony, przycisk, poziom dla kafelka na ekranie aplikacji). Tablica
+// z filmem-reklamą: screens/feed.js. Wygląd w senior/antyai.css. Kolory tylko ze zmiennych tokens.css.
+import { AI_DEFAULT_LEVEL, AI_LEVELS } from '../../shared/data-antyai.js';
 
 // Własne ikony 24×24 jak w parts/icons.js (obrys 2 px, currentColor, aria-hidden).
 const PATHS = {
@@ -36,45 +36,3 @@ export function aiButton(action, iconName, label, { variant = '' } = {}) {
 
 export const levelOf = (state) => state.aiLevel ?? AI_DEFAULT_LEVEL;
 export const levelInfo = (state) => AI_LEVELS.find(({ id }) => id === levelOf(state));
-
-// Wiersz grupy na liście Wiadomości (dane dla item() w screens/inbox.js) albo null, gdy wiadomości nie ma.
-export function aiInboxItem(state) {
-  if (state.ai !== 'unread' && state.ai !== 'read') return null;
-  const tag = levelOf(state) === 'off'
-    ? ''
-    : `<span class="tag-ai">${aiIcon('robot')}<span>${AI_COPY.tag}</span></span>`;
-  return {
-    id: AI_MESSAGE.id, name: AI_MESSAGE.group, source: AI_MESSAGE.source, text: AI_MESSAGE.preview,
-    time: AI_MESSAGE.time, avatar: AI_MESSAGE.group[0], unread: state.ai === 'unread', tag,
-  };
-}
-
-// Liczba nieprzeczytanych na ikonie Wiadomości na pulpicie (podejrzany SMS i wiadomość z reklamą).
-export const unreadCount = (state) => (state.sms === 'unread' ? 1 : 0) + (state.ai === 'unread' ? 1 : 0);
-
-// Rysowany, fikcyjny prezenter w „studiu” (żadna prawdziwa osoba ani wygląd znanego serwisu). Kolory przez style,
-// bo atrybuty SVG nie czytają var().
-const f = (token) => `style="fill:var(${token})"`;
-const PRESENTER = '<svg class="ai-ad__art" viewBox="0 0 300 180" preserveAspectRatio="xMaxYMid slice" '
-  + 'aria-hidden="true" focusable="false">'
-  + `<rect width="300" height="180" ${f('--primary-dark')}/>`
-  + `<circle cx="250" cy="40" r="95" ${f('--primary')}/>`
-  + `<circle cx="292" cy="150" r="40" ${f('--os-icon-teal')}/>`
-  + '<g transform="translate(212 0)">'
-  + `<path d="M-30 180C-30 142-8 126 30 123c38 3 60 19 60 57z" ${f('--text')}/>`
-  + `<path d="M17 124l13 30 13-30z" ${f('--surface')}/>`
-  + `<path d="M27 129h6l3.5 23-6.5 9-6.5-9z" ${f('--os-badge')}/>`
-  + `<rect x="21" y="100" width="18" height="26" rx="6" ${f('--warn-bg')}/>`
-  + `<ellipse cx="2" cy="80" rx="6" ry="9" ${f('--warn-bg')}/><ellipse cx="58" cy="80" rx="6" ry="9" ${f('--warn-bg')}/>`
-  + `<ellipse cx="30" cy="78" rx="28" ry="33" ${f('--warn-bg')}/>`
-  + `<path d="M2 74C0 46 16 40 31 41c17 0 30 10 27 33-5-12-15-17-27-17C18 57 8 62 2 74z" ${f('--warn')}/>`
-  + `<circle cx="19" cy="80" r="3.5" ${f('--text')}/><circle cx="41" cy="80" r="3.5" ${f('--text')}/>`
-  + '<path d="M13 71q6-4 12 0M35 71q6-4 12 0" style="fill:none;stroke:var(--warn);stroke-width:3;stroke-linecap:round"/>'
-  + '<path d="M17 93q13 13 26 0" style="fill:none;stroke:var(--text);stroke-width:3.5;stroke-linecap:round"/>'
-  + '</g></svg>';
-
-export function aiAdFigure() {
-  return `<figure class="ai-ad" data-ai-ad>${PRESENTER}`
-    + `<p class="ai-ad__headline">${AI_MESSAGE.headline}</p>`
-    + `<figcaption class="ai-ad__name">${AI_MESSAGE.presenter}</figcaption></figure>`;
-}

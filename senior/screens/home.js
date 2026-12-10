@@ -7,7 +7,7 @@ import { COPY, DAUGHTER, PHOTOS, SENIOR } from '../../shared/data.js';
 import { HOME_COPY } from '../../shared/data-home.js';
 import { AI_COPY } from '../../shared/data-antyai.js';
 import { icon, shieldMark, shieldStop } from '../parts/icons.js';
-import { aiIcon, levelInfo, unreadCount } from '../parts/antyai.js';
+import { aiIcon, levelInfo } from '../parts/antyai.js';
 
 // Pora dnia z godziny telefonu: dzień od 5:00 do 17:59, potem wieczór.
 export function greeting(date) {
@@ -36,6 +36,9 @@ function tile(action, id, glyph, title, status, tone) {
     + `<span class="home-tile__status home-tile__status--${tone}" id="${id}" aria-hidden="true">${mark}${status}</span>`
     + '</button></li>';
 }
+
+// Nowe wiadomości w naszych Wiadomościach (jak licznik na ikonie pulpitu): podejrzany SMS przed otwarciem.
+const unreadCount = (state) => (state.sms === 'unread' ? 1 : 0);
 
 function tiles(state) {
   const unread = unreadCount(state);
@@ -73,7 +76,8 @@ export function recentItems(state) {
   if (state.sms === 'unread') today.push({ kind: 'fraud', when: HOME_COPY.now, text: recent.smsNew });
   if (state.sms === 'read') today.push({ kind: 'fraud', when: HOME_COPY.today, text: recent.smsStopped });
   if (state.sms === 'deleted') today.push({ kind: 'fraud', when: HOME_COPY.today, text: recent.smsReported });
-  if (state.ai === 'read' || state.ai === 'deleted') today.push({ kind: 'ai', when: HOME_COPY.today, text: recent.aiFlagged });
+  // Film-reklama na tablicy dostał nakładkę Trybu Anty-AI (przy „Wyłączony” nakładki nie ma).
+  if (state.aiSeen && state.aiLevel !== 'off') today.push({ kind: 'ai', when: HOME_COPY.today, text: recent.aiFlagged });
   const photo = PHOTOS.find(({ id }) => id === state.photoSent);
   if (photo) today.push({ kind: 'photo', when: HOME_COPY.today, text: recent.photoSent(photo.label) });
   return [...today, ...HOME_COPY.recentEarlier.map((item) => ({ kind: 'ok', ...item }))].slice(0, 3);
