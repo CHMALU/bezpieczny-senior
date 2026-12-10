@@ -8,8 +8,9 @@
 // ukryty reset (przytrzymanie zegara) działa w obu trybach. W ramce widoku demo (?demo) aplikacja sama obsługuje
 // klawisze panelu (shared/keys.js), gdy fokus jest w ramce.
 import {
-  STEPS, initialState, reduce, stateForStep, stepOf, anchorStep, nextStep, prevStep, eventsForTransition, makeEvent,
-  navBackAction, AUTO_SMS_DELAY_MS, LONG_PRESS_MS, AI_SETTINGS, AI_THREAD,
+  initialState, reduce, stateForAnyStep, exactStep, anchorStep, nextStep, prevStep, eventsForTransition, makeEvent,
+  navBackAction, photoRoute, guideShown, guideSpeech, helperBusy, GUIDE, AUTO_SMS_DELAY_MS, LONG_PRESS_MS, LISTEN_MS,
+  SMS_AFTER_GUIDE_MS, AI_SETTINGS, AI_THREAD,
 } from '../shared/scenario-antyai.js'; // scenario.js z krokami Trybu Anty-AI (nakładka, zob. ten plik)
 import { createBus, CMD, EV } from '../shared/bus.js';
 import { keyEventCommand } from '../shared/keys.js';
@@ -18,6 +19,7 @@ import { createVoice } from '../shared/voice.js';
 import { renderStatusBar, updateClock, onLongPress, CLOCK_REFRESH_MS } from './parts/statusbar.js';
 import { renderBanner } from './parts/banner.js';
 import { renderNavBar } from './parts/navbar.js';
+import { renderGuide, mountGuide } from './parts/guide.js';
 import { pillButton } from './parts/button.js';
 import { playBannerScan } from './parts/scan.js';
 import { reducedMotion, enterScreen } from './motion.js';
@@ -29,6 +31,7 @@ import * as inbox from './screens/inbox.js';
 import * as thread from './screens/thread.js';
 import * as blocked from './screens/blocked.js';
 import * as call from './screens/call.js';
+import * as gallery from './screens/gallery.js';
 import * as antyaiSettings from './screens/antyai-settings.js';
 import * as antyaiThread from './screens/antyai-thread.js';
 
@@ -39,17 +42,20 @@ const INBOX = '#/inbox';
 const BLOCKED = '#/blocked';
 const CALL = '#/call';
 const SCAM_THREAD = `#/thread/${SCAM_SMS.id}`;
+const GALLERY = '#/gallery';
 
 const SCREENS = new Map([
   [LAUNCHER, launcher], [HOME, home], ['#/helper', helper], [INBOX, inbox], [BLOCKED, blocked], [CALL, call],
-  [AI_SETTINGS, antyaiSettings], [AI_THREAD, antyaiThread],
+  [GALLERY, gallery], [AI_SETTINGS, antyaiSettings], [AI_THREAD, antyaiThread],
 ]);
 
-// Ekran trasy albo null (trasa nieznana, np. '#/helper/x', albo rozmowa, której nie ma).
+// Ekran trasy albo null (trasa nieznana, np. '#/helper/x', albo rozmowa czy zdjęcie, których nie ma).
 function screenFor(route) {
   if (SCREENS.has(route)) return SCREENS.get(route);
   const id = /^#\/thread\/([\w-]+)$/.exec(route)?.[1];
-  return id && thread.hasThread(id) ? thread : null;
+  if (id) return thread.hasThread(id) ? thread : null;
+  const photo = /^#\/gallery\/([\w-]+)$/.exec(route)?.[1];
+  return photo && gallery.hasPhoto(photo) ? gallery : null;
 }
 
 // Trasy, od których wolno zacząć po wczytaniu strony (demo, PWA); każda inna albo jej brak → pulpit. Telefon z sali
@@ -98,13 +104,31 @@ const ACTIONS = {
   // i połączenia zastępuje jak zwykle TRANSIENT, a wyjście z połączenia kończy rundę jak „Rozłącz” (enter()).
   'nav-home': () => {
     if (state.route !== LAUNCHER) dispatch({ type: 'open', route: LAUNCHER });
+    else if (state.guide) dispatch({ type: 'endGuide' });
   },
   // Systemowe Wstecz: jawna mapa ekranów (navBackAction) w trybie 'return' jak „Rozłącz”, więc Wstecz przeglądarki
   // nie pokaże potem zamkniętego połączenia ani blokady.
   'nav-back': () => {
     const action = navBackAction(state);
     if (action) dispatch(action, { history: 'return' });
+    else if (state.guide) dispatch({ type: 'endGuide' });
   },
+  // Pomocnik: mikrofon tylko udaje słuchanie (bez getUserMedia), po LISTEN_MS pytanie jak z podpowiedzi.
+  listen: () => {
+    dispatch({ type: 'listen' });
+    clearTimeout(listenTimer);
+    listenTimer = setTimeout(() => {
+      if (state.guide === 'listening') dispatch({ type: 'ask' });
+    }, LISTEN_MS);
+  },
+  ask: () => dispatch({ type: 'ask' }),
+  'start-guide': () => dispatch({ type: 'startGuide' }),
+  'end-guide': () => dispatch({ type: 'endGuide' }),
+  'guide-speak': () => voice.speak(guideSpeech(state) ?? ''),
+  'add-photo': () => dispatch({ type: 'open', route: GALLERY }),
+  'pick-photo': (el) => dispatch({ type: 'open', route: photoRoute(el.dataset.id) }),
+  // Po wysłaniu podgląd znika z historii (Wstecz przeglądarki nie wraca do wysłanego zdjęcia).
+  'send-photo': () => dispatch({ type: 'sendPhoto' }, { history: 'replace' }),
   // Tryb Anty-AI: karta na ekranie aplikacji, poziom w ustawieniach, „Zapytaj
   // rodzinę”, „Pokaż mimo to” i „Usuń” (jak „Usuń i zgłoś”: Wstecz nie wraca do usuniętej wiadomości).
   'ai-open-settings': () => dispatch({ type: 'open', route: AI_SETTINGS }),
@@ -117,6 +141,7 @@ const ACTIONS = {
   'ai-reveal': () => dispatch({ type: 'ai.reveal' }),
   'ai-delete': () => dispatch({ type: 'ai.delete' }, { history: 'return' }),
 };
+let listenTimer = null;
 
 const params = new URLSearchParams(location.search);
 const voice = createVoice();
@@ -135,10 +160,11 @@ let autoRead = true;
 const root = document.getElementById('app');
 // Pasek nawigacji na końcu: ukrywa go tylko ekran startowy (senior.css), poza tym zawsze ten sam.
 root.innerHTML = `${renderStatusBar(new Date())}<div class="banner-slot"></div><main class="view"></main>`
-  + `<div class="again-slot"></div>${renderNavBar()}`;
+  + `<div class="again-slot"></div><div class="guide-slot"></div>${renderNavBar()}`;
 const bannerSlot = root.querySelector('.banner-slot');
 const view = root.querySelector('.view');
 const againSlot = root.querySelector('.again-slot');
+const guideSlot = root.querySelector('.guide-slot');
 const clock = root.querySelector('[data-clock]');
 const bus = createBus();
 
@@ -175,6 +201,7 @@ function commit(next, { history: mode = 'push', from = null } = {}) {
   scheduleToast(prev, state);
   speakForTransition(prev, state);
   startAutoSms(state);
+  releaseWaitingSms();
 }
 
 // Jedyne miejsce, które zmienia adres. 'push' dodaje wpis (z blokady i połączenia zastępuje bieżący), 'replace'
@@ -221,6 +248,7 @@ function render(from = null) {
   renderView(from);
   renderBannerSlot();
   renderAgainSlot();
+  renderGuideSlot();
 }
 
 function renderView(from) {
@@ -251,13 +279,28 @@ function renderView(from) {
   if (!growing) applySurface();
 }
 
-// Baner dostaje pokaz sprawdzania (scan.js) przy każdym pojawieniu się; bez ruchu od razu wynik.
+// Baner dostaje pokaz sprawdzania (scan.js) przy każdym pojawieniu się; bez ruchu od razu wynik. W trakcie
+// prowadzenia Pomocnika baner się chowa (nie zasłania celu ani karty) i wraca po jego końcu.
 function renderBannerSlot() {
-  if (state.banner === shownBanner) return;
+  const show = state.banner && !guideShown(state);
+  if (show === shownBanner) return;
   unmountBanner?.();
-  bannerSlot.innerHTML = renderBanner(state);
-  unmountBanner = state.banner && !reducedMotion() ? playBannerScan(bannerSlot.firstElementChild) : null;
-  shownBanner = state.banner;
+  bannerSlot.innerHTML = renderBanner({ ...state, banner: show });
+  unmountBanner = show && !reducedMotion() ? playBannerScan(bannerSlot.firstElementChild) : null;
+  shownBanner = show;
+}
+
+// Warstwa prowadzenia Pomocnika (parts/guide.js): przebudowa tylko przy zmianie jej HTML.
+let shownGuide = '';
+let unmountGuide = null;
+
+function renderGuideSlot() {
+  const html = renderGuide(state, env);
+  if (html === shownGuide) return;
+  unmountGuide?.();
+  guideSlot.innerHTML = html;
+  shownGuide = html;
+  unmountGuide = html ? mountGuide(guideSlot.firstElementChild, view) : null;
 }
 
 // „Pokaż jeszcze raz”: telefon z sali po zakończeniu scenariusza, na każdym ekranie poza połączeniem, blokadą
@@ -266,7 +309,7 @@ function renderBannerSlot() {
 // przewijania; strona ma pod nim zapas, więc przewinięta do końca niczego nie chowa). Pulpit stawia go sam nad dokiem
 // (env.showAgain), żeby nie zasłaniał ikon.
 const againShown = () => !env.demo && state.finished && !TRANSIENT.has(state.route)
-  && !(state.route === SCAM_THREAD && state.sms === 'read');
+  && !(state.route === SCAM_THREAD && state.sms === 'read') && !guideShown(state);
 let shownAgain = false;
 
 function renderAgainSlot() {
@@ -280,6 +323,7 @@ function renderAgainSlot() {
 // (anchorStep): także poza tabelą kroków (np. Pomocnik, lista po przeczytaniu) panel na projektorze wskazuje krok.
 function announce(prev, next) {
   for (const type of eventsForTransition(prev, next)) {
+    // makeEvent: zdarzenie Pomocnika (wysłane zdjęcie) bez danych scenariusza SMS.
     bus.emit(type, makeEvent(type, type === EV.CALL_STARTED ? { afterScam: next.sms !== 'none' } : {}));
   }
   bus.emit(EV.STEP, { step: anchorStep(next) });
@@ -290,7 +334,15 @@ function announce(prev, next) {
 // z blokady, połączenia czy listy już nie czyta, od tego jest 🔊. Poza trybem demo tylko 🔊: na sali nie może
 // mówić 20 telefonów naraz. Bez polskiego głosu speak nic nie robi. Kanał magistrali jest wspólny dla całej
 // przeglądarki, więc polecenie panelu dostaje też druga karta z widokiem demo: czyta tylko karta widoczna.
+// Pomocnik tak samo: w trybie demo czyta sam odpowiedź i każdy krok (tylko widoczna karta), poza nim tylko 🔊; koniec
+// Pomocnika ucisza głos.
 function speakForTransition(prev, next) {
+  const said = guideSpeech(prev);
+  const say = guideSpeech(next);
+  if (say !== said) {
+    if (say && env.demo && autoRead && document.visibilityState === 'visible') voice.speak(say);
+    else if (said) voice.cancel();
+  }
   if (next.route !== SCAM_THREAD) {
     if (prev.route === SCAM_THREAD) voice.cancel();
   } else if (env.demo && autoRead && prev.sms !== 'read' && document.visibilityState === 'visible') {
@@ -310,22 +362,35 @@ function scheduleToast(prev, next) {
 // startowym (po „Uruchom” pulpit, w PWA ekran z adresu), gdziekolwiek senior wtedy jest: na pulpicie jako
 // powiadomienie, w aplikacji ten sam baner. Licznik rusza raz na rundę (kolejne ekrany go nie przesuwają ani nie
 // dublują); nową rundę zaczyna reset (stary licznik ginie, nowy rusza od razu, bo reset prowadzi na pulpit).
+// W trakcie Pomocnika SMS czeka (smsWaiting) i przychodzi SMS_AFTER_GUIDE_MS po jego końcu.
 let autoSmsTimer = null;
 let autoSmsStarted = false;
+let smsWaiting = false;
 
 function startAutoSms(next) {
   if (env.demo || autoSmsStarted || next.route === START || next.sms !== 'none') return;
   autoSmsStarted = true;
-  autoSmsTimer = setTimeout(() => {
-    autoSmsTimer = null;
-    if (state.sms === 'none') dispatch({ type: 'receiveSms' });
-  }, AUTO_SMS_DELAY_MS);
+  autoSmsTimer = setTimeout(deliverSms, AUTO_SMS_DELAY_MS);
+}
+
+function deliverSms() {
+  autoSmsTimer = null;
+  if (state.sms !== 'none') return;
+  if (helperBusy(state)) smsWaiting = true;
+  else dispatch({ type: 'receiveSms' });
+}
+
+function releaseWaitingSms() {
+  if (!smsWaiting || helperBusy(state)) return;
+  smsWaiting = false;
+  autoSmsTimer = setTimeout(deliverSms, SMS_AFTER_GUIDE_MS);
 }
 
 function stopAutoSms() {
   clearTimeout(autoSmsTimer);
   autoSmsTimer = null;
   autoSmsStarted = false;
+  smsWaiting = false;
 }
 
 // „Od nowa” w panelu, „Pokaż jeszcze raz” i przytrzymanie zegara: pulpit bez SMS-a, licznik SMS-a od nowa.
@@ -351,8 +416,8 @@ function enterFullscreen() {
 // Polecenia panelu prezentera. Nieznany krok pomijamy: wyjątek w obsłudze zatrzymałby resztę poleceń. Krok bez SMS-a
 // (pulpit) zaczyna rundę od nowa, jak reset.
 const goStep = (step) => {
-  if (!STEPS.includes(step)) return;
-  const next = stateForStep(step);
+  const next = stateForAnyStep(step);
+  if (!next) return;
   if (next.sms === 'none') stopAutoSms();
   commit(next);
 };
@@ -361,7 +426,7 @@ const goStep = (step) => {
 const COMMANDS = {
   goto: ({ step }) => goStep(step),
   next: () => goStep(nextStep(anchorStep(state))),
-  prev: () => goStep(stepOf(state) ? prevStep(stepOf(state)) : anchorStep(state)),
+  prev: () => goStep(exactStep(state) ? prevStep(exactStep(state)) : anchorStep(state)),
   reset: () => resetScenario(),
 };
 bus.on(CMD.GOTO, COMMANDS.goto);
@@ -410,6 +475,19 @@ function isRepeatedTap(event) {
   return previous !== null && tap.t - previous.t < DOUBLE_TAP_MS
     && Math.hypot(tap.x - previous.x, tap.y - previous.y) < DOUBLE_TAP_PX;
 }
+
+// Prowadzenie Pomocnika: dotknięcie obok podświetlonego celu nic nie robi (zatrzymane przed obsługą akcji niżej)
+// i pokazuje w karcie podpowiedź. Karta Pomocnika, pasek stanu i pasek nawigacji działają zwykle. Drugie dotknięcie
+// serii (np. podwójne na celu trafia już w nowy ekran) bez podpowiedzi.
+document.addEventListener('click', (event) => {
+  const target = guideShown(state) ? GUIDE[state.guide].target : null;
+  if (!target) return;
+  const allowed = `[data-guide-target="${target}"], [data-guide-card], [data-navbar], .statusbar`;
+  if (event.target.closest?.(allowed)) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (event.detail <= 1) dispatch({ type: 'guideMiss' });
+}, true);
 
 document.addEventListener('click', (event) => {
   const target = event.target.closest('[data-action]');

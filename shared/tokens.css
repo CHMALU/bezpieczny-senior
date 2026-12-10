@@ -32,6 +32,31 @@
   --os-glyph-teal: #1F8478;
   --os-badge: #CD461B;
 
+  /* Zdjęcia w galerii (senior/parts/photos.js): własne ilustracje, bez tekstu; czerwieni nie ma. */
+  --photo-sky: #BFE3F5;
+  --photo-sky-deep: #6FB3DE;
+  --photo-sun: #FFD25A;
+  --photo-hill: #6FAE5F;
+  --photo-grass: #8CC66A;
+  --photo-grass-dark: #4E9A3A;
+  --photo-leaf: #3F8A3A;
+  --photo-soil: #7A5236;
+  --photo-wood: #B07A4F;
+  --photo-bark: #6B4430;
+  --photo-pink: #E86AA6;
+  --photo-violet: #9468D2;
+  --photo-yellow: #F7C23C;
+  --photo-water: #3E8FC4;
+  --photo-wall: #F3E6D3;
+  --photo-floor: #C9A27E;
+  --photo-ginger: #E39A4B;
+  --photo-ginger-dark: #B86E2B;
+  --photo-cream: #FFF4E0;
+  --photo-icing: #F4A7C8;
+  --photo-dog: #D9AD72;
+  --photo-dog-dark: #8A5A3C;
+  --photo-dark: #2B2522;
+
   --font: "Atkinson Hyperlegible Next", system-ui, sans-serif;
   /* Zegary i podpisy udawanego telefonu jak w systemie (Atkinson ma przekreślone zero, „1∅:24” wygląda obco). */
   --font-clock: system-ui, sans-serif;

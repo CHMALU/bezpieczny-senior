@@ -16,6 +16,7 @@ Wersja na żywo (GitHub Pages z gałęzi `main`): <https://chmalu.github.io/bezp
 |---|---|
 | `/` | widok demo na projektor: telefon seniora w ramce i panel sterowania scenariuszem |
 | `/senior/` | aplikacja seniora, samodzielnie na telefonie |
+| `/oferta/` | strona sprzedażowa dla płacącego dziecka (pakiety, cennik, pytania); „Wypróbuj…” otwiera okno „To prototyp” |
 
 Przebieg scenariusza (kroki w panelu widoku demo): Pulpit telefonu → SMS przychodzi → Lista wiadomości → Ostrzeżenie
 w rozmowie → Blokada linku → Telefon do Anny → Usunięta i zgłoszona → Ekran aplikacji („Dziś zatrzymano 1 oszustwo.”).
@@ -23,7 +24,16 @@ SMS przychodzi na pulpicie, zanim senior wejdzie do aplikacji, jako zwykłe powi
 nadawca i początek treści, a pod nimi pasek Tarczy („Tarcza sprawdza wiadomość…”, potem „Podejrzana wiadomość” i „Proszę
 nie otwierać linku.”). To samo powiadomienie pokazuje się na każdym ekranie aplikacji; dotknięcie otwiera rozmowę.
 
-Drugi scenariusz w panelu, „Tryb Anty-AI: reklama z celebrytą” (klawisz `3`): w grupie WhatsApp „Sąsiedzi z osiedla”
+Drugi scenariusz, Pomocnik („Pomóż mi” na ekranie aplikacji): asystent AI (znaczek „AI” i zdanie „Jestem asystentem
+AI…”) prowadzi krok po kroku przez wysłanie zdjęcia Annie, ale nic nie klika sam. Pytanie mikrofonem (udawane: tylko
+„Słucham…”, bez dostępu do mikrofonu) albo podpowiedzią „Jak wysłać zdjęcie Annie?”, po „Zaczynamy” prowadzenie po
+prawdziwych ekranach: podświetlony cel, reszta przyciemniona, karta na dole („Krok N z 5”, polecenie, 🔊, „Zakończ
+pomoc”). Kroki w panelu: Ekran aplikacji → Pomocnik: pytanie → Krok 1: Wiadomości → Krok 2: rozmowa z Anną → Krok 3:
+Dodaj zdjęcie → Krok 4: galeria → Krok 5: Wyślij → Zdjęcie wysłane. Dotknięcie obok celu nic nie robi i pokazuje
+podpowiedź; „Ekran główny” i „Wstecz” kończą prowadzenie. Zdjęcia w galerii to własne ilustracje SVG
+(`senior/parts/photos.js`). Telefon Anny dostaje zdarzenie `helper.photo-sent` (bez zdjęcia).
+
+Trzeci scenariusz w panelu, „Tryb Anty-AI: reklama z celebrytą” (klawisz `3`): w grupie WhatsApp „Sąsiedzi z osiedla”
 przychodzi przekazany obrazek-reklama z rysowanym, fikcyjnym prezenterem; Tryb Anty-AI oznacza go („to może być
 nieprawdziwe, zrobione przez komputer”), podaje powody i proponuje „Zapytaj rodzinę” (zdarzenie `antyai.ask-family`
 bez treści dla telefonu Anny) albo „Usuń”. Poziom (wyłączony / ostrzegaj / blokuj) zmienia się na ekranie ustawień
@@ -32,7 +42,7 @@ z karty „Tryb Anty-AI” na ekranie aplikacji; przy „Blokuj” obrazek jest 
 
 Telefon z QR (`/senior/` bez `?demo`) prowadzi sam: ekran startowy („Uruchom” włącza pełny ekran na Androidzie, na
 iPhonie jest instrukcja i „Pomiń”), potem pulpit; SMS przychodzi 5 s po wejściu na pulpit, gdziekolwiek senior wtedy
-jest, a po zakończeniu u dołu jest „Pokaż jeszcze raz”. Ukryty reset (także w widoku demo): przytrzymać zegar na pasku
+jest (w trakcie Pomocnika czeka do jego końca), a po zakończeniu u dołu jest „Pokaż jeszcze raz”. Ukryty reset (także w widoku demo): przytrzymać zegar na pasku
 stanu przez 2 s.
 
 Na dole każdego ekranu telefonu (poza ekranem startowym) jest pasek nawigacji Androida jak w One UI: „Ekran główny”
@@ -40,8 +50,9 @@ prowadzi na pulpit, „Wstecz” działa jak systemowe Wstecz (z aplikacji i z l
 listę, z blokady do rozmowy, z połączenia jak „Rozłącz”). Lewy przycisk (ostatnie aplikacje) jest tylko ozdobą.
 
 Widokiem demo sterują przyciski panelu albo klawisze (także pilot do slajdów i z kursorem w telefonie): `→`, `PageDown`,
-spacja dalej; `←`, `PageUp` wstecz; `1` start scenariusza; `3` start scenariusza Trybu Anty-AI; `0` od nowa. Ostrzeżenie czyta polski głos przeglądarki
-(przełącznik „Głos” w panelu). Systemowe polskie głosy Linuksa (speech-dispatcher) Chrome pokazuje dopiero po
+spacja dalej; `←`, `PageUp` wstecz; `1` start scenariusza SMS; `2` start Pomocnika; `3` start Trybu Anty-AI; `0` od nowa. Lista kroków w panelu
+pokazuje scenariusz, który właśnie trwa. Ostrzeżenie i kroki Pomocnika czyta polski głos przeglądarki (przełącznik
+„Głos” w panelu). Systemowe polskie głosy Linuksa (speech-dispatcher) Chrome pokazuje dopiero po
 uruchomieniu z `--enable-speech-dispatcher`; bez polskiego głosu przełącznik jest nieaktywny, a reszta działa.
 
 Strona to statyczne pliki (HTML, CSS, moduły ES) bez kroku budowania i bez zapytań na zewnątrz. Wszystkie ścieżki są

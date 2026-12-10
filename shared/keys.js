@@ -4,14 +4,21 @@
 
 // Krok, od którego zaczyna się scenariusz fałszywego SMS-a („▶ Fałszywy SMS (InPost)” w panelu, klawisz 1).
 export const START_STEP = 'sms';
-// Pierwszy krok scenariusza Trybu Anty-AI („▶ Tryb Anty-AI: reklama z celebrytą”, klawisz 3; shared/scenario-antyai.js).
+export const START_KEY = '1';
+// Krok, od którego zaczyna się scenariusz Pomocnika („Pomocnik: zdjęcie dla Anny” w panelu, klawisz 2).
+export const HELPER_START_STEP = 'help-app';
+export const HELPER_START_KEY = '2';
+// Pierwszy krok scenariusza Trybu Anty-AI („Tryb Anty-AI: reklama z celebrytą” w panelu, klawisz 3;
+// shared/scenario-antyai.js).
 export const AI_START_STEP = 'ai-new';
+export const AI_START_KEY = '3';
 
 const KEYS = {
   ArrowRight: { type: 'next' }, PageDown: { type: 'next' }, ' ': { type: 'next' },
   ArrowLeft: { type: 'prev' }, PageUp: { type: 'prev' },
-  1: { type: 'goto', step: START_STEP },
-  3: { type: 'goto', step: AI_START_STEP },
+  [START_KEY]: { type: 'goto', step: START_STEP },
+  [HELPER_START_KEY]: { type: 'goto', step: HELPER_START_STEP },
+  [AI_START_KEY]: { type: 'goto', step: AI_START_STEP },
   0: { type: 'reset' },
 };
 

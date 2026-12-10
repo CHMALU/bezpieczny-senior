@@ -8,9 +8,9 @@
      mieści się od 600 px. */
   --panel-font: 14px;
   --panel-pad: 14px;
-  --gap: 8px;
+  --gap: 6px;
   --btn-h: 36px;
-  --step-h: 24px;
+  --step-h: 20px;
 }
 
 /* Projektor 1280×720 na pełnym ekranie. */
@@ -18,9 +18,9 @@
   :root {
     --panel-font: 15px;
     --panel-pad: 18px;
-    --gap: 12px;
+    --gap: 10px;
     --btn-h: 42px;
-    --step-h: 28px;
+    --step-h: 26px;
   }
 }
 
@@ -135,6 +135,13 @@ button { font: inherit; color: inherit; }
 }
 
 .panel__row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* Trzy starty scenariuszy niższe niż reszta przycisków: panel mieści się w 1280×600 i 1280×720. */
+.panel__starts { display: grid; gap: 2px; }
+.panel__starts .btn { min-height: calc(var(--btn-h) - 12px); padding-block: 0; }
+
+/* Start scenariusza: klawisz skrótu po prawej stronie przycisku. */
+.panel__starts .btn { justify-content: flex-start; }
+.panel__starts kbd { margin-left: auto; }
 
 .btn {
   display: inline-flex;
@@ -310,11 +317,6 @@ kbd {
 
 .kbd--arrow { display: inline-flex; align-items: center; justify-content: center; height: 24px; }
 
-/* Starty scenariuszy obok siebie (podpis w dwóch liniach), żeby panel zmieścił się od 600 px wysokości. Start
-   Trybu Anty-AI ma klawisz w przycisku (w podpowiedzi klawiszy pod panelem nie ma już miejsca). */
-.panel__starts .btn { padding: 2px 10px; line-height: 1.1; text-align: left; }
-.nowrap { white-space: nowrap; }
-.btn--key kbd { flex: none; }
 .kbd--arrow .icon { width: 15px; height: 15px; }
 
 /* Scena z telefonami. Miejsce na telefon zajmuje w układzie wymiary ramki po skali; sama ramka ma naturalny rozmiar

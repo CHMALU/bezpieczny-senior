@@ -46,7 +46,6 @@ export const AI_COPY = {
   // Widok demo: przycisk startu z klawiszem (kbd w przycisku) i etykiety kroków (kolejność jak AI_STEPS).
   // Na przycisku widać krótką nazwę, pełną słyszy czytnik ekranu (w panelu brak miejsca).
   demoStart: 'Tryb Anty-AI: reklama z celebrytą', demoStartShort: 'Tryb Anty-AI',
-  demoKey: { keys: ['3'], label: 'Anty-AI' },
   steps: {
     'ai-new': 'Nowa wiadomość WhatsApp', 'ai-inbox': 'Lista wiadomości', 'ai-warn': 'Oznaczenie Anty-AI',
     'ai-asked': 'Zapytanie do Anny', 'ai-settings': 'Ustawienia Anty-AI', 'ai-level': 'Poziom „Blokuj”',

@@ -35,7 +35,7 @@ test('klawisz 3 i przycisk: kroki Anty-AI w panelu, Dalej przez wszystkie, Od no
   await expect(steps(page).getByRole('button').first()).toHaveText(STEP_LABELS.launcher);
 
   const start = panel(page).locator('.btn[data-step=ai-new]');
-  await expect(start).toHaveAccessibleName(`${AI_COPY.demoStart} ${AI_COPY.demoKey.keys[0]}`);
+  await expect(start).toHaveAccessibleName(AI_COPY.demoStart);
   await start.click();
   await expect(current(page)).toHaveText(AI_STEP_LABELS['ai-new']);
   await steps(page).getByRole('button', { name: AI_STEP_LABELS['ai-blocked'], exact: true }).click();

@@ -43,6 +43,8 @@ const AI_STEP_STATES = {
 
 // Wszystkie kroki (SMS, potem Anty-AI): goStep w app.js przyjmuje każdy z nich.
 export const STEPS = [...base.STEPS, ...AI_STEPS];
+// Wszystkie kroki z tabel scenariuszy (SMS, Pomocnik, Anty-AI).
+export const ALL_STEPS = [...base.STEPS, ...base.HELPER_STEPS, ...AI_STEPS];
 
 export function initialState() {
   return { ...base.initialState(), ...AI_INITIAL };
@@ -53,9 +55,17 @@ export function stateForStep(step) {
   return { ...base.stateForStep(step), ...AI_INITIAL };
 }
 
+// Stan kroku z dowolnej tabeli (polecenia panelu: goStep w app.js) albo null dla nieznanego kroku.
+export function stateForAnyStep(step) {
+  if (AI_STEPS.includes(step)) return stateForStep(step);
+  const state = base.stateForAnyStep(step);
+  return state && { ...state, ...AI_INITIAL };
+}
+
 const field = (state, key) => state[key] ?? AI_INITIAL[key];
 // Scenariusz Anty-AI trwa, gdy przyszła wiadomość z reklamą (w demo kroki SMS-a mają ai: 'none').
-const aiActive = (state) => field(state, 'ai') !== 'none';
+// Pomocnik w toku (guide) ma pierwszeństwo: jego kroki i kotwica wygrywają z Anty-AI.
+const aiActive = (state) => field(state, 'ai') !== 'none' && !state.guide;
 const MATCH = ['route', 'ai', 'aiLevel', 'aiAsked'];
 
 function aiStepOf(state) {
@@ -69,9 +79,16 @@ export function stepOf(state) {
   return aiActive(state) ? aiStepOf(state) : base.stepOf(state);
 }
 
-// Kotwica poza tabelą kroków: krok najbliższy temu, gdzie jest seniorka i co już zrobiła.
+// Krok dokładnie z tabeli (SMS, Pomocnik albo Anty-AI) albo null.
+export function exactStep(state) {
+  return aiActive(state) ? aiStepOf(state) : base.exactStep(state);
+}
+
+// Kotwica poza tabelą kroków: krok najbliższy temu, gdzie jest seniorka i co już zrobiła. Kotwica Pomocnika (np.
+// galeria, rozmowa z Anną po wysłaniu zdjęcia) wygrywa z Anty-AI.
 export function anchorStep(state) {
-  if (!aiActive(state)) return base.anchorStep(state);
+  const fromBase = base.anchorStep(state);
+  if (!aiActive(state) || base.HELPER_STEPS.includes(fromBase)) return fromBase;
   const step = aiStepOf(state);
   if (step) return step;
   const { route } = state;

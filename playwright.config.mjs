@@ -19,7 +19,7 @@ export default defineConfig({
   projects: [
     {
       name: 'phone',
-      testMatch: /(^|[\\/])(smoke|senior-(?!layout))[^\\/]*\.spec\.mjs$/,
+      testMatch: /(^|[\\/])(smoke|oferta|senior-(?!layout))[^\\/]*\.spec\.mjs$/,
       use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 },
     },
     {

@@ -18,8 +18,31 @@ export const COPY = {
   inboxTitle: 'Wiadomości', inboxSources: 'SMS i WhatsApp w jednym miejscu',
   // Licznik na ikonie Wiadomości czyta się „1 nieprzeczytana”; czas świeżej wiadomości w powiadomieniu i na liście.
   unread: 'nieprzeczytana', justNow: 'teraz',
-  helperTitle: 'Pomocnik',
-  helperText: 'Tu Pomocnik poprowadzi Panią krok po kroku. Ta część prototypu jest w przygotowaniu.',
+  // Pomocnik (asystent AI): zawsze przedstawia się jako AI (znaczek i pierwsze zdanie) i nic nie klika sam. Pytanie
+  // głosem (udawane: bez mikrofonu, tylko „Słucham…”) albo podpowiedzią; potem prowadzenie po prawdziwych ekranach.
+  helperTitle: 'Pomocnik', aiBadge: 'AI',
+  helperIntro: 'Jestem asystentem AI. Pokażę, gdzie dotknąć, ale nic nie kliknę za Panią.',
+  btnListen: 'Powiedz, w czym pomóc', helperQuestion: 'Jak wysłać zdjęcie Annie?', helperListening: 'Słucham…',
+  helperAnswer: 'Dobrze. Pokażę Pani krok po kroku. Proszę dotykać tego, co podświetlę.',
+  btnStartGuide: 'Zaczynamy',
+  // Rozmowa z Pomocnikiem dla czytnika ekranu: kto mówi.
+  chatYou: 'Pani:', chatAi: 'Pomocnik AI:',
+  // Karta prowadzenia (parts/guide.js): numer kroku, polecenie, łagodna podpowiedź po dotknięciu obok celu, koniec.
+  guideCount: (n, total) => `Krok ${n} z ${total}`,
+  guideSteps: {
+    messages: 'Proszę dotknąć ikony Wiadomości.',
+    anna: 'Proszę dotknąć rozmowy z Anną.',
+    add: 'Proszę dotknąć przycisku „Dodaj zdjęcie”.',
+    gallery: 'Proszę wybrać zdjęcie kwiatów z działki.',
+    send: 'Proszę dotknąć „Wyślij”.',
+  },
+  guideMiss: 'Proszę dotknąć podświetlonego miejsca.',
+  guideDone: 'Gotowe! Zdjęcie poszło do Anny. Następnym razem da Pani radę sama.',
+  btnEndGuide: 'Zakończ pomoc', btnFinish: 'Zakończ',
+  // Rozmowa z Anną: „Dodaj zdjęcie” (bez pól tekstowych), galeria, podgląd z „Wyślij”, wysłane zdjęcie w dymku.
+  btnAddPhoto: 'Dodaj zdjęcie', galleryTitle: 'Zdjęcia', galleryHint: 'Proszę dotknąć zdjęcia.',
+  previewTo: 'Do: Anna (córka)', btnSend: 'Wyślij', photoSent: 'Wysłane', photoAlt: 'Zdjęcie:',
+  photoPreview: 'Ty: zdjęcie',
   // Powiadomienie o SMS-ie: pasek Tarczy najpierw sprawdza, potem znacznik oszustwa z podpowiedzią.
   bannerScanning: 'Tarcza sprawdza wiadomość…', bannerTitle: 'Podejrzana wiadomość',
   bannerHint: 'Proszę nie otwierać linku.', suspiciousLabel: 'Podejrzana',
@@ -46,16 +69,24 @@ export const COPY = {
   // panel prezentera i podpowiedź klawiszy.
   demoTitle: 'Bezpieczny Senior: prototyp',
   demoPhoneSenior: 'Telefon seniora',
-  demoStart: 'Fałszywy SMS (InPost)', demoPrev: 'Wstecz', demoNext: 'Dalej', demoReset: 'Od nowa',
+  demoStart: 'Fałszywy SMS (InPost)', demoHelperStart: 'Pomocnik: zdjęcie dla Anny',
+  demoPrev: 'Wstecz', demoNext: 'Dalej', demoReset: 'Od nowa',
   demoSteps: 'Kroki scenariusza',
-  demoVoice: 'Głos', demoVoiceHint: 'czyta ostrzeżenie', demoNoVoice: 'brak polskiego głosu w tej przeglądarce',
+  demoVoice: 'Głos', demoVoiceHint: 'czyta ostrzeżenie i Pomocnika',
+  demoNoVoice: 'brak polskiego głosu w tej przeglądarce',
+  // Kroki scenariusza Pomocnika w panelu (shared/scenario.js, HELPER_STEPS).
+  helperStepLabels: {
+    'help-app': 'Ekran aplikacji', 'help-ask': 'Pomocnik: pytanie', 'help-messages': 'Krok 1: Wiadomości',
+    'help-anna': 'Krok 2: rozmowa z Anną', 'help-add': 'Krok 3: Dodaj zdjęcie', 'help-gallery': 'Krok 4: galeria',
+    'help-send': 'Krok 5: Wyślij', 'help-sent': 'Zdjęcie wysłane',
+  },
   // Notka w panelu, gdy service worker ma już komplet plików (pokaz przetrwa brak sieci).
   demoOffline: 'Gotowe do pracy bez internetu',
+  // Klawisze startu scenariuszy (1, 2) są na ich przyciskach w panelu, reszta w podpowiedzi pod panelem.
   demoKeysTitle: 'Klawisze',
   demoKeys: [
     { keys: ['→', 'PageDown', 'spacja'], label: 'dalej' },
     { keys: ['←', 'PageUp'], label: 'wstecz' },
-    { keys: ['1'], label: 'start' },
     { keys: ['0'], label: 'od nowa' },
   ],
   warningSpeech: 'Uwaga. To wygląda na oszustwo. Proszę nie otwierać linku. Link nie prowadzi do strony InPostu. ' +
@@ -80,3 +111,10 @@ export const THREADS = [
   { id: 'przychodnia', name: 'Przychodnia Zdrowie', source: 'SMS', text: 'Przypominamy o wizycie 12.12 o 10:30.',
     time: 'pon.' },
 ];
+
+// Galeria zdjęć seniorki (ilustracje własne, senior/parts/photos.js; bez ludzi). Pomocnik prowadzi do GUIDE_PHOTO.
+export const PHOTOS = [
+  { id: 'jezioro', label: 'Jezioro' }, { id: 'kwiaty', label: 'Kwiaty z działki' }, { id: 'kot', label: 'Kot' },
+  { id: 'tort', label: 'Tort' }, { id: 'pies', label: 'Pies' }, { id: 'drzewo', label: 'Drzewo' },
+];
+export const GUIDE_PHOTO = 'kwiaty';

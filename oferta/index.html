@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bezpieczny Senior: spokój dla Ciebie, samodzielność dla rodzica</title>
+  <meta name="description" content="Aplikacja na Androida, która pomaga rodzicowi krok po kroku i chroni go przed oszustwami. 30 dni za darmo.">
+  <!-- Strona sprzedażowa prototypu: poza wyszukiwarkami, bez formularzy i bez linków do sklepu (przyciski otwierają
+       okno „To prototyp”, oferta.js). Zrzuty telefonu: scripts/oferta-img.mjs. Kolory tylko z shared/tokens.css. -->
+  <meta name="robots" content="noindex">
+  <meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../shared/fonts.css">
+  <link rel="stylesheet" href="../shared/tokens.css">
+  <link rel="stylesheet" href="oferta.css">
+  <script type="module" src="oferta.js"></script>
+</head>
+<body>
+  <a class="skip" href="#tresc">Przejdź do treści</a>
+
+  <header class="top">
+    <div class="wrap top__inner">
+      <a class="logo" href="#" aria-label="Bezpieczny Senior, początek strony">
+        <svg class="logo__mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M12 2.75l7.25 2.85v5.65c0 4.55-3.05 8.45-7.25 10-4.2-1.55-7.25-5.45-7.25-10V5.6z"/>
+          <path class="logo__check" d="M8.6 12.1l2.3 2.3 4.6-4.8" fill="none" stroke-width="2.2" stroke-linecap="round"
+            stroke-linejoin="round"/>
+        </svg>
+        <span>Bezpieczny Senior</span>
+      </a>
+      <nav class="top__nav" aria-label="Sekcje strony">
+        <a href="#jak-to-dziala">Jak to działa</a>
+        <a href="#funkcje">Funkcje</a>
+        <a href="#cennik">Cennik</a>
+        <a href="#pytania">Pytania</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="tresc">
+    <!-- Nagłówek: hasło, krótkie zdanie, przycisk okresu próbnego, dwa ekrany z prototypu. -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero__inner">
+        <div class="hero__text">
+          <p class="eyebrow">Aplikacja na telefon z Androidem dla Twojego rodzica</p>
+          <h1 id="hero-title">Spokój dla Ciebie, samodzielność dla rodzica.</h1>
+          <p class="lead">Bezpieczny Senior prowadzi mamę albo tatę krok po kroku przez sprawy w telefonie i ostrzega
+            przed oszustami. Gdy dzieje się coś podejrzanego, od razu się o tym dowiesz.</p>
+          <div class="hero__actions">
+            <button class="btn" type="button" data-cta>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>
+              Wypróbuj 30 dni za darmo
+            </button>
+            <a class="btn btn--ghost" href="#cennik">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v13.5M6 12.5l6 6 6-6"/></svg>
+              Zobacz cennik
+            </a>
+          </div>
+          <p class="hero__note">Potem od 25 zł miesięcznie. Rezygnujesz w każdej chwili.</p>
+        </div>
+        <div class="hero__phones">
+          <figure class="phone phone--back">
+            <img src="img/home.webp" width="600" height="1298"
+              alt="Ekran aplikacji: „Telefon chroniony. Dziś zatrzymano 1 oszustwo.”, duży przycisk „Pomóż mi” i kontakt do córki.">
+          </figure>
+          <figure class="phone phone--front">
+            <img src="img/thread.webp" width="600" height="1298"
+              alt="Ostrzeżenie w wiadomości: „To wygląda na oszustwo. Proszę nie otwierać linku.”, trzy powody i przycisk „Zadzwoń do Anny”.">
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="trust" aria-label="Najważniejsze zasady">
+      <ul class="wrap trust__list">
+        <li>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>
+          Bez wglądu w wiadomości rodzica
+        </li>
+        <li>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10" cy="7.5" r="3.5"/><path d="M3.5 20a6.5 6.5 0 0 1 10.5-5.1M15 18l2 2 4-4.5"/></svg>
+          Rodzic decyduje o zgodach
+        </li>
+        <li>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5z"/></svg>
+          Dane w UE
+        </li>
+        <li>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+          30 dni za darmo
+        </li>
+      </ul>
+    </section>
+
+    <section class="section" id="jak-to-dziala" aria-labelledby="jak-title">
+      <div class="wrap">
+        <h2 id="jak-title">Jak to działa</h2>
+        <p class="section__lead">Trzy kroki, bez wizyt w domu i bez skomplikowanych ustawień.</p>
+        <ol class="steps">
+          <li class="step">
+            <span class="step__num" aria-hidden="true">1</span>
+            <h3>Instalujesz aplikację u rodzica</h3>
+            <p>Rodzic instaluje ją z Google Play, razem z Tobą przez telefon albo z naszym konsultantem. Sam akceptuje
+              zgody, a do tego dostaje papierową instrukcję dużą czcionką.</p>
+          </li>
+          <li class="step">
+            <span class="step__num" aria-hidden="true">2</span>
+            <h3>Aplikacja pomaga i chroni</h3>
+            <p>Pomocnik prowadzi krok po kroku, gdy coś nie działa. Tarcza sprawdza wiadomości, linki i telefony
+              z nieznanych numerów.</p>
+          </li>
+          <li class="step">
+            <span class="step__num" aria-hidden="true">3</span>
+            <h3>Dostajesz alert, gdy trzeba</h3>
+            <p>Gdy Tarcza zatrzyma oszustwo, dostajesz powiadomienie i możesz od razu zadzwonić. Raz w tygodniu
+              przychodzi krótkie podsumowanie.</p>
+            <div class="notice" aria-label="Przykładowe powiadomienie na Twoim telefonie">
+              <p class="notice__app">
+                <svg class="notice__mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2.75l7.25 2.85v5.65c0 4.55-3.05 8.45-7.25 10-4.2-1.55-7.25-5.45-7.25-10V5.6z"/></svg>
+                Bezpieczny Senior · teraz
+              </p>
+              <p class="notice__title">Tarcza zatrzymała oszustwo</p>
+              <p class="notice__text">Mama dostała podejrzany SMS. Link został zablokowany.</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section section--surface" id="funkcje" aria-labelledby="funkcje-title">
+      <div class="wrap">
+        <h2 id="funkcje-title">Cztery moduły w jednej aplikacji</h2>
+        <p class="section__lead">Wszystko po polsku, z dużymi przyciskami i czytaniem na głos.</p>
+        <div class="modules">
+          <article class="module">
+            <span class="module__icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/><path d="M14.47 9.53l3.54-3.54M14.47 14.47l3.54 3.54M9.53 14.47l-3.54 3.54M9.53 9.53L5.99 5.99"/></svg></span>
+            <h3>Pomocnik</h3>
+            <p>Rodzic mówi „pomóż mi” albo naciska duży przycisk i pyta po polsku, na przykład jak wysłać zdjęcie
+              wnuczce. Pomocnik pokazuje strzałką, gdzie dotknąć, czyta na głos i czeka, aż rodzic sam wykona krok.</p>
+          </article>
+          <article class="module">
+            <span class="module__icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.75l7.25 2.85v5.65c0 4.55-3.05 8.45-7.25 10-4.2-1.55-7.25-5.45-7.25-10V5.6z"/><path d="M8.6 12.1l2.3 2.3 4.6-4.8"/></svg></span>
+            <h3>Tarcza</h3>
+            <p>Własna aplikacja do SMS-ów z dużą czcionką sprawdza linki, sklepy i nieznane numery. Rozpoznaje znane
+              schematy, jak dopłata do paczki, „pracownik banku” czy „na wnuczka”, i podsuwa telefon do Ciebie.</p>
+          </article>
+          <article class="module">
+            <span class="module__icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="5" width="14" height="14" rx="2.5"/><path d="M9 2.5V5M15 2.5V5M9 19v2.5M15 19v2.5M2.5 9H5M2.5 15H5M19 9h2.5M19 15h2.5"/><text x="12" y="15" font-size="7" font-weight="800" text-anchor="middle" fill="currentColor" stroke="none">AI</text></svg></span>
+            <h3>Tryb Anty-AI</h3>
+            <p>Oznacza zdjęcia, filmy i reklamy, które mogą być zrobione przez sztuczną inteligencję, na przykład
+              fałszywe reklamy ze znanymi osobami. Przed podrobionym głosem „wnuczka” chroni hasło rodzinne, o które
+              rodzic pyta przy dziwnym telefonie.</p>
+          </article>
+          <article class="module">
+            <span class="module__icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.25"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16.2 14.1a4.75 4.75 0 0 1 5.3 5.4"/></svg></span>
+            <h3>Rodzina</h3>
+            <p>Twoja aplikacja z alertami o oszustwach i krótkim podsumowaniem tygodnia. Za zgodą rodzica możesz też
+              pomóc mu zdalnie, bez wglądu w jego wiadomości.</p>
+          </article>
+        </div>
+
+        <h3 class="gallery__title">Tak to wygląda u rodzica</h3>
+        <p class="gallery__lead">Przykład: SMS o dopłacie do paczki, jedna z częstych sztuczek oszustów.</p>
+        <ol class="gallery">
+          <li>
+            <figure class="phone">
+              <img src="img/sms.webp" width="600" height="1298"
+                alt="Pulpit telefonu z powiadomieniem o SMS-ie, pod którym Tarcza pisze: „Podejrzana wiadomość. Proszę nie otwierać linku.”">
+            </figure>
+            <p><strong>Przychodzi SMS.</strong> Tarcza od razu oznacza go jako podejrzany.</p>
+          </li>
+          <li>
+            <figure class="phone">
+              <img src="img/thread.webp" width="600" height="1298"
+                alt="Wiadomość z czerwoną kartą ostrzeżenia, trzema powodami i przyciskiem „Zadzwoń do Anny”.">
+            </figure>
+            <p><strong>Rodzic widzi dlaczego.</strong> Jednym przyciskiem dzwoni do Ciebie.</p>
+          </li>
+          <li>
+            <figure class="phone">
+              <img src="img/blocked.webp" width="600" height="1298"
+                alt="Ekran blokady: „Stop. To oszustwo.” z przyciskami „Zadzwoń do Anny”, „Usuń i zgłoś” i „Wróć”.">
+            </figure>
+            <p><strong>Link jest zablokowany.</strong> Strona oszustów się nie otworzy.</p>
+          </li>
+          <li>
+            <figure class="phone">
+              <img src="img/home.webp" width="600" height="1298"
+                alt="Ekran główny aplikacji: „Telefon chroniony. Dziś zatrzymano 1 oszustwo.”">
+            </figure>
+            <p><strong>Po wszystkim.</strong> Telefon chroniony, oszustwo zatrzymane.</p>
+          </li>
+        </ol>
+        <p class="gallery__note">Zrzuty z prototypu aplikacji. Imiona, numer i link są wymyślone.</p>
+      </div>
+    </section>
+
+    <section class="section" id="cennik" aria-labelledby="cennik-title">
+      <div class="wrap">
+        <h2 id="cennik-title">Cennik</h2>
+        <p class="section__lead">Ceny brutto. Pakiety Spokój i Spokój+ zaczynasz od 30 dni za darmo.</p>
+        <div class="plans">
+          <article class="plan" aria-labelledby="plan-pomocnik">
+            <h3 id="plan-pomocnik">Pomocnik</h3>
+            <p class="plan__for">Na dobry początek</p>
+            <p class="plan__price"><span class="plan__amount">0&nbsp;zł</span> <span class="plan__per">na zawsze</span></p>
+            <ul class="plan__list">
+              <li>Pomocnik krok po kroku z limitem pytań w miesiącu</li>
+              <li>Hasło rodzinne na telefony „od wnuczka”</li>
+              <li>Duże przyciski i czytanie na głos</li>
+            </ul>
+            <button class="btn btn--ghost plan__cta" type="button" data-cta>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>
+              Zainstaluj za darmo
+            </button>
+          </article>
+          <article class="plan plan--featured" aria-labelledby="plan-spokoj">
+            <p class="plan__badge">Polecany</p>
+            <h3 id="plan-spokoj">Spokój</h3>
+            <p class="plan__for">Pełna ochrona i pomoc</p>
+            <p class="plan__price"><span class="plan__amount">25&nbsp;zł</span> <span class="plan__per">miesięcznie</span></p>
+            <p class="plan__year">albo 250&nbsp;zł za rok, czyli ok. 2 miesiące taniej</p>
+            <ul class="plan__list">
+              <li>Pomocnik bez limitu pytań</li>
+              <li>Tarcza: SMS-y, linki i telefony</li>
+              <li>Tryb Anty-AI</li>
+              <li>Aplikacja Rodzina: alerty i podsumowanie tygodnia</li>
+              <li>Zdalna pomoc za zgodą rodzica</li>
+            </ul>
+            <button class="btn plan__cta" type="button" data-cta>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>
+              Wypróbuj za darmo
+            </button>
+          </article>
+          <article class="plan" aria-labelledby="plan-spokoj-plus">
+            <h3 id="plan-spokoj-plus">Spokój+</h3>
+            <p class="plan__for">Z pomocą człowieka</p>
+            <p class="plan__price"><span class="plan__amount">50&nbsp;zł</span> <span class="plan__per">miesięcznie</span></p>
+            <ul class="plan__list">
+              <li>Wszystko z pakietu Spokój</li>
+              <li>Konsultant pod telefonem, gdy coś nie działa</li>
+              <li>Zdalna konfiguracja telefonu w cenie</li>
+            </ul>
+            <button class="btn btn--ghost plan__cta" type="button" data-cta>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>
+              Wypróbuj za darmo
+            </button>
+          </article>
+        </div>
+        <div class="extras">
+          <div class="extra">
+            <h3>Zdalna konfiguracja: 79&nbsp;zł jednorazowo</h3>
+            <p>Konsultant przez telefon i zdalny dostęp ustawia telefon rodzica: aplikację, zgody, kontakty rodziny
+              i hasło rodzinne. W pakiecie Spokój+ w cenie.</p>
+          </div>
+          <div class="extra">
+            <h3>W cenie każdego płatnego pakietu</h3>
+            <p>Papierowa instrukcja dużą czcionką, mail i czat dla rodziny, aktualizacje o nowe aplikacje i nowe
+              oszustwa. Rezygnujesz w każdej chwili.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--surface" id="prywatnosc" aria-labelledby="prywatnosc-title">
+      <div class="wrap">
+        <h2 id="prywatnosc-title">Prywatność i uczciwe zasady</h2>
+        <p class="section__lead">Aplikacja widzi ekran rodzica, więc zasady muszą być jasne od pierwszego dnia.</p>
+        <ul class="rules">
+          <li class="rule">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>
+            <div>
+              <h3>Nie czytasz wiadomości rodzica</h3>
+              <p>Dostajesz tylko informację, że Tarcza coś zatrzymała. Treść SMS-ów i rozmów zostaje na telefonie
+                rodzica.</p>
+            </div>
+          </li>
+          <li class="rule">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10" cy="7.5" r="3.5"/><path d="M3.5 20a6.5 6.5 0 0 1 10.5-5.1M15 18l2 2 4-4.5"/></svg>
+            <div>
+              <h3>Rodzic decyduje</h3>
+              <p>Rodzic sam instaluje aplikację i akceptuje zgody, a zdalna pomoc działa tylko za jego zgodą. Pomocnik
+                zawsze mówi, że jest sztuczną inteligencją, i nigdy nie klika za rodzica.</p>
+            </div>
+          </li>
+          <li class="rule">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><path d="M12 7.75h.01" stroke-width="2.6"/></svg>
+            <div>
+              <h3>Nie obiecujemy cudów</h3>
+              <p>Żadna ochrona nie zatrzyma 100% oszustw, nasza też nie. Dlatego aplikacja uczy rozpoznawać
+                podejrzane sytuacje i w razie wątpliwości podsuwa telefon do Ciebie.</p>
+            </div>
+          </li>
+          <li class="rule">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5z"/></svg>
+            <div>
+              <h3>Dane w Unii Europejskiej</h3>
+              <p>Dane przechowujemy na serwerach w Unii Europejskiej i chronimy je zgodnie z RODO.</p>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="pytania" aria-labelledby="pytania-title">
+      <div class="wrap wrap--narrow">
+        <h2 id="pytania-title">Częste pytania</h2>
+        <div class="faq">
+          <details>
+            <summary>Czy będę widzieć wiadomości mamy albo taty?</summary>
+            <p>Nie. Aplikacja Rodzina pokazuje tylko alerty, na przykład „Tarcza zatrzymała podejrzany SMS”,
+              i podsumowanie tygodnia. Treść wiadomości i rozmów zostaje na telefonie rodzica.</p>
+          </details>
+          <details>
+            <summary>Mój rodzic gubi się w nowych aplikacjach. Czy da sobie radę?</summary>
+            <p>Aplikacja ma duże przyciski, mówi po polsku i czyta na głos. Instalację możesz przejść z rodzicem przez
+              telefon, z papierową instrukcją w ręku, albo zamówić zdalną konfigurację (79 zł, w pakiecie Spokój+
+              w cenie).</p>
+          </details>
+          <details>
+            <summary>Czym to się różni od darmowej ochrony u operatora?</summary>
+            <p>Ochrona operatora i CERT Polska sprawdzają głównie linki. Bezpieczny Senior łączy ochronę z pomocą krok
+              po kroku przy codziennych sprawach i z alertami dla rodziny. Tryb Anty-AI oznacza też podejrzane treści,
+              a nie tylko adresy stron.</p>
+          </details>
+          <details>
+            <summary>Co, jeśli aplikacja nie rozpozna oszustwa?</summary>
+            <p>Może się to zdarzyć: żadna ochrona nie działa w 100%, dlatego tego nie obiecujemy. Aplikacja uczy
+              rodzica rozpoznawać typowe sztuczki, a hasło rodzinne pomaga przy telefonach „od wnuczka”. Nowe
+              oszustwa dopisujemy w aktualizacjach.</p>
+          </details>
+          <details>
+            <summary>Na jakich telefonach działa aplikacja?</summary>
+            <p>Na smartfonach z Androidem. Wersji na iPhone'a na razie nie ma.</p>
+          </details>
+          <details>
+            <summary>Jak zrezygnować i gdzie złożyć reklamację?</summary>
+            <p>Subskrypcję anulujesz w każdej chwili w Google Play, a przez pierwsze 30 dni nic nie płacisz. Masz też
+              14 dni na odstąpienie od umowy zawartej przez internet. Reklamacje przyjmujemy w aplikacji lub mailem
+              i odpowiadamy w 2 dni robocze.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" aria-labelledby="band-title">
+      <div class="wrap band__inner">
+        <h2 id="band-title">Sprawdźcie to spokojnie razem</h2>
+        <p>30 dni za darmo, bez zobowiązań. Jeśli nie pasuje, rezygnujesz w Google Play.</p>
+        <button class="btn btn--light" type="button" data-cta>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>
+          Wypróbuj 30 dni za darmo
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot__inner">
+      <p class="foot__brand">Bezpieczny Senior</p>
+      <p class="foot__disclaimer">Prototyp edukacyjny na zajęcia, niezwiązany z InPost.</p>
+      <p>Wszystkie imiona, numery, ceny i zrzuty na tej stronie są przykładowe. Przyciski nie prowadzą do sklepu.</p>
+    </div>
+  </footer>
+
+  <!-- Okno po „Wypróbuj…”: w prawdziwej usłudze tu byłoby przejście do Google Play. -->
+  <dialog class="dialog" data-dialog aria-labelledby="dialog-title">
+    <div class="dialog__body">
+      <h2 id="dialog-title">To prototyp.</h2>
+      <p>Tu byłaby instalacja z Google Play.</p>
+      <button class="btn" type="button" data-close>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7l10 10M17 7L7 17"/></svg>
+        Zamknij
+      </button>
+    </div>
+  </dialog>
+</body>
+</html>

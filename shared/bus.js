@@ -7,6 +7,7 @@ export const CHANNEL = 'bezpieczny-senior';
 export const EV = {
   SMS_SUSPICIOUS: 'alert.sms-suspicious', LINK_BLOCKED: 'alert.link-blocked', CALL_STARTED: 'call.started',
   SMS_REPORTED: 'alert.sms-reported', RESET: 'scenario.reset', STEP: 'scenario.step',
+  PHOTO_SENT: 'helper.photo-sent', // Pomocnik: zdjęcie poszło do Anny (dla telefonu Anny, bez zdjęcia)
   // Tryb Anty-AI: seniorka dotknęła „Zapytaj rodzinę” przy reklamie (payload tylko { type, kind, at }).
   AI_ASK_FAMILY: 'antyai.ask-family',
 };

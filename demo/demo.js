@@ -1,11 +1,14 @@
 // Widok demo (projektor): telefon seniora w ramce (senior/?demo=1) i panel prezentera obok. Panel nie trzyma stanu
-// scenariusza: wysyła polecenia magistralą (CMD), a bieżący krok bierze ze zdarzeń aplikacji (EV.STEP). Lista kroków
-// powstaje z STEPS i STEP_LABELS. Klawisze (shared/keys.js) obsługuje panel, a z fokusem w ramce sama aplikacja.
+// scenariusza: wysyła polecenia magistralą (CMD), a bieżący krok bierze ze zdarzeń aplikacji (EV.STEP). Dwa scenariusze:
+// fałszywy SMS (STEPS) i Pomocnik (HELPER_STEPS); lista kroków pokazuje ten, z którego jest krok zgłoszony przez
+// aplikację. Klawisze (shared/keys.js) obsługuje panel, a z fokusem w ramce sama aplikacja.
 import { createBus, CMD, EV } from '../shared/bus.js';
-import { STEPS, STEP_LABELS } from '../shared/scenario.js';
+import { STEPS, STEP_LABELS, HELPER_STEPS, HELPER_STEP_LABELS } from '../shared/scenario.js';
 import { COPY } from '../shared/data.js';
 import { createVoice } from '../shared/voice.js';
-import { keyEventCommand, START_STEP, AI_START_STEP } from '../shared/keys.js';
+import {
+  keyEventCommand, START_STEP, START_KEY, HELPER_START_STEP, HELPER_START_KEY, AI_START_STEP, AI_START_KEY,
+} from '../shared/keys.js';
 import { AI_STEPS, AI_STEP_LABELS } from '../shared/scenario-antyai.js';
 import { AI_COPY } from '../shared/data-antyai.js';
 import { icon, shieldMark } from '../senior/parts/icons.js';
@@ -13,10 +16,14 @@ import { fitScale } from './layout.js';
 
 const BUS_COMMANDS = { next: CMD.NEXT, prev: CMD.PREV, goto: CMD.GOTO, reset: CMD.RESET };
 
-// Przycisk polecenia: data-command (typ z shared/keys.js) i data-step dla skoku.
-function commandButton({ type, step }, content, className = 'btn') {
+// Przycisk polecenia: data-command (typ z shared/keys.js) i data-step dla skoku; key: klawisz skrótu (start scenariusza)
+// widoczny na przycisku, a dla czytnika ekranu w aria-keyshortcuts.
+function commandButton({ type, step }, content, className = 'btn', key = '') {
   const stepAttr = step ? ` data-step="${step}"` : '';
-  return `<button type="button" class="${className}" data-command="${type}"${stepAttr}>${content}</button>`;
+  const keyAttr = key ? ` aria-keyshortcuts="${key}"` : '';
+  const keyHint = key ? `<kbd class="kbd--on-btn" aria-hidden="true">${key}</kbd>` : '';
+  return `<button type="button" class="${className}" data-command="${type}"${stepAttr}${keyAttr}>${content}${keyHint}`
+    + '</button>';
 }
 
 const label = (text) => `<span>${text}</span>`;
@@ -26,28 +33,35 @@ const kbd = (name) => (Object.hasOwn(ARROWS, name)
   ? `<kbd class="kbd--arrow">${icon(ARROWS[name])}<span class="visually-hidden">${name}</span></kbd>`
   : `<kbd>${name}</kbd>`);
 
-// Lista kroków jednego scenariusza; widać tylko listę scenariusza, który trwa (showStep).
-const stepList = (scenario, steps, labels, hidden = false) => `<ol class="steps" aria-labelledby="steps-title" `
-  + `data-steps="${scenario}"${hidden ? ' hidden' : ''}>${steps.map((step) => `<li>${commandButton({ type: 'goto', step },
-    `<span class="step__dot" aria-hidden="true"></span>${label(labels[step])}`, 'step')}</li>`).join('')}</ol>`;
+const SCENARIOS = {
+  sms: [STEPS, STEP_LABELS], helper: [HELPER_STEPS, HELPER_STEP_LABELS], ai: [AI_STEPS, AI_STEP_LABELS],
+};
+
+const renderSteps = (name) => {
+  const [steps, labels] = SCENARIOS[name];
+  return steps.map((step) => `<li>${commandButton({ type: 'goto', step },
+    `<span class="step__dot" aria-hidden="true"></span>${label(labels[step])}`, 'step')}</li>`).join('');
+};
 
 function renderPanel() {
   const keys = COPY.demoKeys.map(({ keys: names, label: text }) =>
     `<li>${names.map(kbd).join('')}${label(text)}</li>`).join('');
   return `<header class="panel__head">${shieldMark()}<h1 id="panel-title">${COPY.demoTitle}</h1></header>
-  <div class="panel__row panel__starts">
-    ${commandButton({ type: 'goto', step: START_STEP }, `${icon('play')}${label(COPY.demoStart)}`, 'btn btn--primary')}
-    ${commandButton({ type: 'goto', step: AI_START_STEP },
-    `${icon('play')}<span aria-hidden="true">${AI_COPY.demoStartShort.replace('Anty-AI', '<span class="nowrap">Anty-AI</span>')}`
-    + `</span><span class="visually-hidden">${AI_COPY.demoStart}</span>`
-    + kbd(AI_COPY.demoKey.keys[0]), 'btn btn--primary btn--key')}
+  <div class="panel__starts">
+    ${commandButton({ type: 'goto', step: START_STEP }, `${icon('play')}${label(COPY.demoStart)}`, 'btn btn--primary',
+    START_KEY)}
+    ${commandButton({ type: 'goto', step: HELPER_START_STEP }, `${icon('help')}${label(COPY.demoHelperStart)}`,
+    'btn btn--primary', HELPER_START_KEY)}
+    ${commandButton({ type: 'goto', step: AI_START_STEP }, `${icon('play')}<span aria-hidden="true">`
+    + `${AI_COPY.demoStartShort}</span><span class="visually-hidden">${AI_COPY.demoStart}</span>`,
+    'btn btn--primary', AI_START_KEY)}
   </div>
   <div class="panel__row">
     ${commandButton({ type: 'prev' }, `${icon('back')}${label(COPY.demoPrev)}`)}
     ${commandButton({ type: 'next' }, `${label(COPY.demoNext)}${icon('forward')}`)}
   </div>
   <h2 id="steps-title" class="panel__subtitle">${COPY.demoSteps}</h2>
-  ${stepList('sms', STEPS, STEP_LABELS)}${stepList('ai', AI_STEPS, AI_STEP_LABELS, true)}
+  <ol class="steps" aria-labelledby="steps-title" data-scenario="sms">${renderSteps('sms')}</ol>
   <div class="panel__row">
     ${commandButton({ type: 'reset' }, `${icon('replay')}${label(COPY.demoReset)}`)}
     <button type="button" class="btn switch" role="switch" aria-checked="true" aria-describedby="voice-note"
@@ -62,8 +76,8 @@ const side = document.querySelector('.demo__side');
 const panel = document.querySelector('[data-panel]');
 const frame = document.querySelector('[data-slot=senior] iframe');
 panel.innerHTML = renderPanel();
-const stepLists = [{ steps: STEPS, el: panel.querySelector('[data-steps=sms]') },
-  { steps: AI_STEPS, el: panel.querySelector('[data-steps=ai]') }];
+const stepList = panel.querySelector('.steps');
+let stepButtons = [...stepList.querySelectorAll('.step')];
 const voiceSwitch = panel.querySelector('[data-voice]');
 const voiceNote = panel.querySelector('[data-voice-note]');
 const offlineNote = panel.querySelector('[data-offline]');
@@ -75,19 +89,21 @@ let voiceOn = true;
 const send = ({ type, ...payload }) => bus.emit(BUS_COMMANDS[type], payload);
 
 // Bieżący krok z aria-current, wcześniejsze oznaczone jako przebyte. Aplikacja wysyła krok kotwicy (anchorStep), więc
-// któryś krok jest zawsze bieżący; nieznany krok → bez wyróżnienia (lista zostaje ta sama). Widać listę scenariusza,
-// do którego należy krok (fałszywy SMS albo Tryb Anty-AI).
+// któryś krok jest zawsze bieżący; nieznany krok → bez wyróżnienia (lista zostaje). Krok drugiego scenariusza
+// przełącza listę.
 function showStep(step) {
-  const active = stepLists.find(({ steps }) => steps.includes(step)) ?? stepLists.find(({ el }) => !el.hidden);
-  for (const list of stepLists) {
-    list.el.hidden = list !== active;
-    const current = list === active ? list.steps.indexOf(step) : -1;
-    list.el.querySelectorAll('.step').forEach((button, i) => {
-      if (i === current) button.setAttribute('aria-current', 'step');
-      else button.removeAttribute('aria-current');
-      button.classList.toggle('is-done', i < current);
-    });
+  const name = Object.keys(SCENARIOS).find((key) => SCENARIOS[key][0].includes(step));
+  if (name && name !== stepList.dataset.scenario) {
+    stepList.dataset.scenario = name;
+    stepList.innerHTML = renderSteps(name);
+    stepButtons = [...stepList.querySelectorAll('.step')];
   }
+  const current = name ? SCENARIOS[name][0].indexOf(step) : -1;
+  stepButtons.forEach((button, i) => {
+    if (i === current) button.setAttribute('aria-current', 'step');
+    else button.removeAttribute('aria-current');
+    button.classList.toggle('is-done', i < current);
+  });
 }
 
 // Bez polskiego głosu przełącznik jest nieaktywny i wyłączony, a opis mówi dlaczego. Głosy Chrome dochodzą w tle.

@@ -1,0 +1,547 @@
+/* Panel firmy (laptop i projektor 1280×720 do 1920×1080). Kolory tylko ze zmiennych ../shared/tokens.css.
+   Rozmiar bazowy rośnie z szerokością okna (15 px przy 1280, 18 px przy 1920), reszta w rem. */
+html {
+  font-size: clamp(14px, calc(0.47vw + 9px), 18px);
+  scroll-padding-top: 4.5rem;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+h1, h2, h3, p { margin: 0; }
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.nowrap { white-space: nowrap; }
+
+/* Górny pasek: znak, nazwa panelu, skróty do sekcji, data stanu. */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0.7rem 1.75rem;
+  background: var(--primary-dark);
+  color: var(--on-primary);
+}
+
+.top__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  white-space: nowrap;
+}
+
+.top__shield {
+  display: block;
+  width: 1.9rem;
+  height: 1.9rem;
+  color: var(--on-primary);
+}
+
+.top__shield .mark__check { stroke: var(--primary-dark); }
+
+.top__name {
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.top__title {
+  font-size: 1.1rem;
+  font-weight: 400;
+  padding-left: 0.6rem;
+  border-left: 1px solid currentColor;
+}
+
+.top__nav {
+  display: flex;
+  gap: 0.25rem;
+  margin-left: auto;
+}
+
+.top__nav button {
+  padding: 0.4rem 0.85rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: var(--on-primary);
+}
+
+.top__nav button:hover,
+.top__nav button:focus-visible {
+  background: var(--primary);
+}
+
+.top__meta {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.badge {
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.top :focus-visible { outline-color: var(--on-primary); }
+
+/* Treść: sekcje z kartami na siatce 12 kolumn. */
+.dash {
+  display: grid;
+  gap: 2rem;
+  padding: 1.5rem 1.75rem 1rem;
+}
+
+.section {
+  display: grid;
+  gap: 1rem;
+}
+
+.section__head {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+.section__head h2 {
+  font-size: 1.35rem;
+}
+
+.section__note,
+.card__note {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.span-4 { grid-column: span 4; }
+.span-5 { grid-column: span 5; }
+.span-7 { grid-column: span 7; }
+.span-8 { grid-column: span 8; }
+
+.card {
+  min-width: 0;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--bubble);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+}
+
+.card__head {
+  display: grid;
+  gap: 0.15rem;
+  margin-bottom: 0.9rem;
+}
+
+.card__head--row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.card__head h3 {
+  font-size: 1.05rem;
+}
+
+.card__foot {
+  margin-top: 0.9rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--bubble);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+/* Kafle KPI. */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.kpi {
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--bubble);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+}
+
+.kpi__label {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.kpi__value {
+  font-size: 1.85rem;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.kpi__note {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+/* Próg rentowności: opis i pasek postępu. */
+.breakeven {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  align-items: center;
+  gap: 1rem 2rem;
+}
+
+.breakeven__text {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.breakeven__title {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.breakeven__value {
+  font-size: 1.2rem;
+}
+
+.breakeven__pct {
+  margin-left: 0.4rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--bubble);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.breakeven__note {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.progress {
+  height: 1.1rem;
+  border-radius: 999px;
+  background: var(--bubble);
+  overflow: hidden;
+}
+
+.progress__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary);
+}
+
+/* Wykres liniowy (SVG rysowany w firma.js). */
+.chart {
+  position: relative;
+}
+
+.chart__svg {
+  display: block;
+  overflow: visible;
+  font-family: var(--font);
+}
+
+.chart__grid { stroke: var(--bubble); stroke-width: 1; }
+.chart__axis { fill: var(--text-muted); font-size: 0.8rem; }
+.chart__area { fill: var(--bubble); opacity: 0.7; }
+.chart__line { fill: none; stroke: var(--primary); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.chart__dot { fill: var(--primary); stroke: var(--surface); stroke-width: 2; }
+.chart__dot--last { fill: var(--primary-dark); }
+.chart__value { fill: var(--text); font-size: 0.95rem; font-weight: 700; }
+.chart__target { stroke: var(--text-muted); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.chart__target-label { fill: var(--text-muted); font-size: 0.8rem; font-weight: 700; }
+.chart__cursor { stroke: var(--text-muted); stroke-width: 1; }
+.chart__hit { fill: transparent; }
+
+.chart__tip {
+  position: absolute;
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.5rem;
+  background: var(--text);
+  color: var(--surface);
+  font-size: 0.8rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.chart__tip[hidden] { display: none; }
+
+/* Poziome słupki (pakiety, oszustwa). */
+.bars {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bars__row {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) 3.5rem;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.bars__group {
+  margin: 0.9rem 0 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.bars__group:first-child { margin-top: 0; }
+
+.bars__label {
+  font-size: 0.9rem;
+}
+
+.bars__sub {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.bars__track {
+  height: 0.9rem;
+}
+
+.bars__bar {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--primary);
+}
+
+.bars__bar--muted { background: var(--os-icon-teal); }
+
+.bars__value {
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.fraud__total {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  color: var(--text-muted);
+}
+
+.fraud__total strong {
+  color: var(--text);
+  font-size: 1.85rem;
+  line-height: 1;
+}
+
+.fraud__mark {
+  width: 1.8rem;
+  height: 1.8rem;
+  color: var(--danger);
+}
+
+.fraud__mark .mark__check { stroke: var(--on-primary); }
+
+/* Przełączniki (okres, filtry): grupa przycisków, wybrany z aria-pressed. */
+.toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.toggle__label {
+  margin-right: 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.toggle button {
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--bubble);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.875rem;
+}
+
+.toggle button:hover { border-color: var(--primary); }
+
+.toggle button[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.toggle__count {
+  margin-left: 0.2rem;
+  font-weight: 700;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+  margin-bottom: 1rem;
+}
+
+/* Tabele. */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th {
+  padding: 0 0.75rem 0.5rem 0;
+  border-bottom: 1px solid var(--bubble);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: left;
+}
+
+.table td {
+  padding: 0.55rem 0.75rem 0.55rem 0;
+  border-bottom: 1px solid var(--bubble);
+  vertical-align: middle;
+}
+
+.table tbody tr:last-child td { border-bottom: 0; }
+
+.table .num {
+  text-align: right;
+  padding-right: 0;
+}
+
+.table__domain {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.table__kind {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.chip {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.chip--ok { background: var(--ok-bg); color: var(--ok); }
+.chip--warn { background: var(--warn-bg); color: var(--warn); }
+.chip--neutral { background: var(--bubble); color: var(--text); }
+.chip--muted { background: var(--bg); color: var(--text-muted); border: 1px solid var(--bubble); }
+
+.empty {
+  padding: 1.5rem 0;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* Jakość: cztery mierniki. */
+.quality {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quality__item {
+  display: grid;
+  align-content: start;
+  gap: 0.2rem;
+}
+
+.quality__value {
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.quality__label { font-size: 0.85rem; }
+
+.quality__trend {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.foot {
+  padding: 1rem 1.75rem 1.5rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+/* Węższe okno (np. 1280 px z paskiem bocznym przeglądarki): kafle w trzech kolumnach, karty jedna pod drugą. */
+@media (max-width: 1100px) {
+  .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .span-4, .span-5, .span-7, .span-8 { grid-column: 1 / -1; }
+  .breakeven { grid-template-columns: 1fr; }
+  .top { flex-wrap: wrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}

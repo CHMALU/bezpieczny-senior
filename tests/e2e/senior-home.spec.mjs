@@ -12,7 +12,7 @@ test('pulpit → ekran główny → Pomocnik → Wstecz', async ({ page }) => {
   for (const n of [COPY.btnHelp, COPY.btnCallShort]) await expect(page.getByRole('button', { name: n, exact: true })).toBeVisible();
   await expectNoA11yViolations(page);
   await page.getByRole('button', { name: COPY.btnHelp }).click();
-  await expect(page.locator('[data-screen=helper]')).toContainText(COPY.helperText);
+  await expect(page.locator('[data-screen=helper]')).toContainText(COPY.helperIntro);
   await page.goBack(); await expect(home).toBeVisible();
   await expect(page.locator('[data-clock]')).toHaveText(/^\d{2}:\d{2}$/);
 });
@@ -62,7 +62,7 @@ test('podsumowanie Tarczy zmienia się po zatrzymaniu oszustwa', async ({ page }
   await expect(home).not.toContainText(COPY.shieldSummary);
 });
 
-test('Pomocnik: tytuł, tekst i „Wróć” do ekranu głównego, dostępność', async ({ page }) => {
+test('Pomocnik: tytuł ze znaczkiem AI i „Wróć” do ekranu głównego, dostępność', async ({ page }) => {
   await page.goto('senior/?demo=1#/home');
   await page.getByRole('button', { name: COPY.btnHelp }).click();
   const helper = page.locator('[data-screen=helper]');

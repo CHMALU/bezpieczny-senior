@@ -41,7 +41,7 @@ export function render(state, env) {
     <button type="button" class="app-icon pulpit__app" data-action="open-app">`
     + `<span class="app-icon__tile">${pulpitAppIcon()}</span>`
     + `<span class="app-icon__label">${COPY.appName}</span></button>
-    <button type="button" class="app-icon pulpit__dock" data-action="open-inbox">`
+    <button type="button" class="app-icon pulpit__dock" data-action="open-inbox" data-guide-target="messages">`
     + `<span class="visually-hidden">${COPY.inboxTitle}</span> `
     + `<span class="app-icon__tile">${pulpitMessagesIcon()}${unreadBadge(state)}</span></button>
     ${again}

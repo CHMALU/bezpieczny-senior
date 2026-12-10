@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel firmy · Bezpieczny Senior</title>
+  <!-- Wewnętrzny panel zespołu (back-office), dane fikcyjne; poza wyszukiwarkami jak cały prototyp. -->
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="../shared/fonts.css">
+  <link rel="stylesheet" href="../shared/tokens.css">
+  <link rel="stylesheet" href="firma.css">
+  <script type="module" src="firma.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="top__brand">
+      <span class="top__mark" data-mark></span>
+      <span class="top__name">Bezpieczny Senior</span>
+      <h1 class="top__title">Panel firmy</h1>
+    </div>
+    <nav class="top__nav" aria-label="Sekcje panelu">
+      <button type="button" data-target="przeglad">Przegląd</button>
+      <button type="button" data-target="ochrona">Ochrona</button>
+      <button type="button" data-target="obsluga">Obsługa i jakość</button>
+      <button type="button" data-target="klienci">Klienci</button>
+    </nav>
+    <p class="top__meta"><span>Stan na 10 grudnia 2026, 11:40</span> <span class="badge">Dane fikcyjne</span></p>
+  </header>
+
+  <main class="dash">
+    <section class="section" id="przeglad" aria-labelledby="h-przeglad">
+      <div class="section__head">
+        <h2 id="h-przeglad">Przegląd</h2>
+        <p class="section__note">Miesiąc zamknięty: listopad 2026 · kwoty netto</p>
+      </div>
+      <div class="kpis" data-kpis></div>
+      <div class="card breakeven" data-breakeven></div>
+      <div class="grid">
+        <article class="card span-8" aria-labelledby="h-trend">
+          <header class="card__head">
+            <h3 id="h-trend">Płacące rodziny na koniec miesiąca</h3>
+            <p class="card__note">Ostatnie 12 miesięcy</p>
+          </header>
+          <div class="chart" data-chart></div>
+        </article>
+        <article class="card span-4" aria-labelledby="h-pakiety">
+          <header class="card__head">
+            <h3 id="h-pakiety">Podział na pakiety</h3>
+            <p class="card__note">Rodziny na koniec listopada</p>
+          </header>
+          <div data-packages></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="ochrona" aria-labelledby="h-ochrona">
+      <div class="section__head">
+        <h2 id="h-ochrona">Ochrona</h2>
+        <p class="section__note">Na żywo, 10 grudnia</p>
+      </div>
+      <div class="grid">
+        <article class="card span-5" aria-labelledby="h-oszustwa">
+          <header class="card__head card__head--row">
+            <h3 id="h-oszustwa">Zatrzymane oszustwa</h3>
+            <div class="toggle" role="group" aria-label="Okres" data-fraud-period>
+              <button type="button" data-period="today" aria-pressed="true">Dziś</button>
+              <button type="button" data-period="week" aria-pressed="false">Ostatnie 7 dni</button>
+            </div>
+          </header>
+          <div data-fraud></div>
+        </article>
+        <article class="card span-7" aria-labelledby="h-domeny">
+          <header class="card__head">
+            <h3 id="h-domeny">Ostatnio dodane do listy ostrzeżeń</h3>
+            <p class="card__note">Domeny oszustów blokowane w telefonach klientów</p>
+          </header>
+          <div data-domains></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="obsluga" aria-labelledby="h-obsluga">
+      <div class="section__head">
+        <h2 id="h-obsluga">Obsługa i jakość</h2>
+        <p class="section__note">Odpowiedź na zgłoszenie i reklamację w 2 dni robocze</p>
+      </div>
+      <div class="grid">
+        <article class="card span-8" aria-labelledby="h-zgloszenia">
+          <header class="card__head">
+            <h3 id="h-zgloszenia">Zgłoszenia i reklamacje</h3>
+            <p class="card__note" data-tickets-summary></p>
+          </header>
+          <div data-tickets></div>
+        </article>
+        <article class="card span-4" aria-labelledby="h-jakosc">
+          <header class="card__head">
+            <h3 id="h-jakosc">Jakość</h3>
+            <p class="card__note">Listopad 2026</p>
+          </header>
+          <div data-quality></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="klienci" aria-labelledby="h-klienci">
+      <div class="section__head">
+        <h2 id="h-klienci">Klienci</h2>
+        <p class="section__note">Fikcyjne rodziny: opiekun płaci, senior korzysta z aplikacji</p>
+      </div>
+      <article class="card" aria-labelledby="h-lista">
+        <header class="card__head card__head--row">
+          <h3 id="h-lista">Lista rodzin</h3>
+          <p class="card__note" data-clients-count aria-live="polite"></p>
+        </header>
+        <div class="filters" data-filters></div>
+        <div data-clients></div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="foot">Prototyp edukacyjny na zajęcia, niezwiązany z InPost. Wszystkie dane w panelu są fikcyjne.</footer>
+</body>
+</html>
