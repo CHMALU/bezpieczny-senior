@@ -82,12 +82,11 @@ export const COPY = {
   },
   // Notka w panelu, gdy service worker ma już komplet plików (pokaz przetrwa brak sieci).
   demoOffline: 'Gotowe do pracy bez internetu',
+  // Klawisze startu scenariuszy (1, 2) są na ich przyciskach w panelu, reszta w podpowiedzi pod panelem.
   demoKeysTitle: 'Klawisze',
   demoKeys: [
     { keys: ['→', 'PageDown', 'spacja'], label: 'dalej' },
     { keys: ['←', 'PageUp'], label: 'wstecz' },
-    { keys: ['1'], label: 'fałszywy SMS' },
-    { keys: ['2'], label: 'Pomocnik' },
     { keys: ['0'], label: 'od nowa' },
   ],
   warningSpeech: 'Uwaga. To wygląda na oszustwo. Proszę nie otwierać linku. Link nie prowadzi do strony InPostu. ' +

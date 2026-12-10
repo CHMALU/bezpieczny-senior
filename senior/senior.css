@@ -966,6 +966,9 @@ button { font: inherit; color: inherit; }
 .guide__arrow[data-dir="up"] .icon { rotate: 180deg; }
 .guide__arrow .icon { width: 30px; height: 30px; stroke-width: 2.6; }
 
+/* Zapas pod ekranem w kroku z celem (poza pulpitem): na niskim telefonie cel da się podnieść nad kartę (guide.js). */
+#app:has(.guide[data-guide-for]:not([data-guide="messages"])) .view { padding-bottom: 50dvh; }
+
 /* Karta: na dole nad paskiem nawigacji albo u góry pod paskiem stanu (data-place, gdy na dole zasłoniłaby cel). */
 .guide__card {
   position: fixed;

@@ -139,7 +139,7 @@ for (const [width, height] of [[390, 844], [360, 640]]) {
       await expect(screen(page, SCREEN_OF[key])).toBeVisible();
       await expectGuideLayout(page, key);
       // Z podpowiedzią karta jest wyższa: dalej się mieści.
-      await page.mouse.click(width - 4, 44); // pasek stanu: dozwolony, bez podpowiedzi
+      await page.mouse.click(width - 4, 20); // pasek stanu: dozwolony, bez podpowiedzi
       await expect(page.locator('[data-guide-hint]')).toHaveCount(0);
       await page.evaluate(() => document.querySelector('[data-screen] h1, [data-screen] .pulpit').click());
       await expect(page.locator('[data-guide-hint]'), key).toBeVisible();

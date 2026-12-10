@@ -6,16 +6,20 @@ import { createBus, CMD, EV } from '../shared/bus.js';
 import { STEPS, STEP_LABELS, HELPER_STEPS, HELPER_STEP_LABELS } from '../shared/scenario.js';
 import { COPY } from '../shared/data.js';
 import { createVoice } from '../shared/voice.js';
-import { keyEventCommand, START_STEP, HELPER_START_STEP } from '../shared/keys.js';
+import { keyEventCommand, START_STEP, START_KEY, HELPER_START_STEP, HELPER_START_KEY } from '../shared/keys.js';
 import { icon, shieldMark } from '../senior/parts/icons.js';
 import { fitScale } from './layout.js';
 
 const BUS_COMMANDS = { next: CMD.NEXT, prev: CMD.PREV, goto: CMD.GOTO, reset: CMD.RESET };
 
-// Przycisk polecenia: data-command (typ z shared/keys.js) i data-step dla skoku.
-function commandButton({ type, step }, content, className = 'btn') {
+// Przycisk polecenia: data-command (typ z shared/keys.js) i data-step dla skoku; key: klawisz skrótu (start scenariusza)
+// widoczny na przycisku, a dla czytnika ekranu w aria-keyshortcuts.
+function commandButton({ type, step }, content, className = 'btn', key = '') {
   const stepAttr = step ? ` data-step="${step}"` : '';
-  return `<button type="button" class="${className}" data-command="${type}"${stepAttr}>${content}</button>`;
+  const keyAttr = key ? ` aria-keyshortcuts="${key}"` : '';
+  const keyHint = key ? `<kbd class="kbd--on-btn" aria-hidden="true">${key}</kbd>` : '';
+  return `<button type="button" class="${className}" data-command="${type}"${stepAttr}${keyAttr}>${content}${keyHint}`
+    + '</button>';
 }
 
 const label = (text) => `<span>${text}</span>`;
@@ -38,9 +42,10 @@ function renderPanel() {
     `<li>${names.map(kbd).join('')}${label(text)}</li>`).join('');
   return `<header class="panel__head">${shieldMark()}<h1 id="panel-title">${COPY.demoTitle}</h1></header>
   <div class="panel__starts">
-    ${commandButton({ type: 'goto', step: START_STEP }, `${icon('play')}${label(COPY.demoStart)}`, 'btn btn--primary')}
+    ${commandButton({ type: 'goto', step: START_STEP }, `${icon('play')}${label(COPY.demoStart)}`, 'btn btn--primary',
+    START_KEY)}
     ${commandButton({ type: 'goto', step: HELPER_START_STEP }, `${icon('help')}${label(COPY.demoHelperStart)}`,
-    'btn btn--primary')}
+    'btn btn--primary', HELPER_START_KEY)}
   </div>
   <div class="panel__row">
     ${commandButton({ type: 'prev' }, `${icon('back')}${label(COPY.demoPrev)}`)}

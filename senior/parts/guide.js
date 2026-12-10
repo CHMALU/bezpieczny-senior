@@ -5,13 +5,16 @@
 // Warstwa nie łapie dotknięć (pointer-events: none, poza kartą): dotknięcie obok celu zatrzymuje app.js. Pasek stanu
 // i pasek nawigacji leżą nad nią. Położenie ramki, strzałki i karty liczy mountGuide z getBoundingClientRect celu
 // w każdej klatce (zmiana rozmiaru okna, przewinięcie, wejście ekranu); karta jest na dole nad paskiem nawigacji, a gdy
-// zasłoniłaby cel (albo wysłane zdjęcie), u góry.
+// zasłoniłaby cel (albo wysłane zdjęcie), u góry. Gdy na niskim telefonie nie mieści się ani pod celem, ani nad nim
+// (np. z podpowiedzią), strona przewija się tak, żeby cel stanął tuż nad kartą (zapas pod ekranem w senior.css). Każdy
+// nowy krok zaczyna od góry ekranu.
 import { COPY } from '../../shared/data.js';
 import { GUIDE, GUIDE_STEPS, guideShown } from '../../shared/scenario.js';
 import { icon } from './icons.js';
 import { button, pillButton } from './button.js';
 
-const GAP = 12; // odstęp karty od pasków i celu
+const GAP = 12; // odstęp karty od pasków
+const RING = 14; // ramka wokół celu: 6 px odstępu i 8 px obwódki (senior.css, .guide__ring)
 
 export function renderGuide(state, env) {
   if (!guideShown(state)) return '';
@@ -44,8 +47,15 @@ export function renderGuide(state, env) {
 const rectOf = (el) => el?.getBoundingClientRect() ?? null;
 const overlaps = (a, top, bottom) => a.bottom > top && a.top < bottom;
 
+// Krok ostatnio podłączonej warstwy: przebudowa w tym samym kroku (np. podpowiedź) nie przewija strony na górę.
+let mountedStep = null;
+
 // Pozycje w każdej klatce, zapis do DOM tylko przy zmianie. Zwraca sprzątanie (koniec pętli).
 export function mountGuide(layer, view) {
+  if (layer.dataset.guide !== mountedStep) {
+    mountedStep = layer.dataset.guide;
+    window.scrollTo(0, 0);
+  }
   const ring = layer.querySelector('[data-guide-ring]');
   const arrow = layer.querySelector('[data-guide-arrow]');
   const card = layer.querySelector('[data-guide-card]');
@@ -55,6 +65,7 @@ export function mountGuide(layer, view) {
   let last = '';
   let frame = 0;
   let scrolled = false;
+  let lifted = false;
 
   function place() {
     frame = requestAnimationFrame(place);
@@ -74,7 +85,16 @@ export function mountGuide(layer, view) {
       return;
     }
     const bottomTop = navTop - GAP - cardH;
-    const where = r && overlaps(r, bottomTop - GAP, navTop) && !overlaps(r, top, top + cardH + GAP) ? 'top' : 'bottom';
+    // Cel z ramką (odstęp i obwódka ramki wokół celu).
+    const ringed = r && { top: r.top - RING, bottom: r.bottom + RING };
+    const underCard = ringed && overlaps(ringed, bottomTop, navTop);
+    const overCard = ringed && overlaps(ringed, top, top + cardH);
+    if (underCard && overCard && target && !moving && !lifted) {
+      lifted = true;
+      window.scrollBy(0, ringed.bottom - bottomTop + 4);
+      return;
+    }
+    const where = underCard && !overCard ? 'top' : 'bottom';
     const cardTop = where === 'top' ? top : bottomTop;
     let arrowAt = null;
     if (target && r && !moving) {

@@ -8,9 +8,9 @@
      mieści się od 600 px. */
   --panel-font: 14px;
   --panel-pad: 14px;
-  --gap: 8px;
+  --gap: 6px;
   --btn-h: 36px;
-  --step-h: 24px;
+  --step-h: 20px;
 }
 
 /* Projektor 1280×720 na pełnym ekranie. */
@@ -18,9 +18,9 @@
   :root {
     --panel-font: 15px;
     --panel-pad: 18px;
-    --gap: 12px;
+    --gap: 10px;
     --btn-h: 42px;
-    --step-h: 28px;
+    --step-h: 26px;
   }
 }
 
@@ -136,6 +136,10 @@ button { font: inherit; color: inherit; }
 
 .panel__row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .panel__starts { display: grid; gap: 8px; }
+
+/* Start scenariusza: klawisz skrótu po prawej stronie przycisku. */
+.panel__starts .btn { justify-content: flex-start; }
+.panel__starts kbd { margin-left: auto; }
 
 .btn {
   display: inline-flex;

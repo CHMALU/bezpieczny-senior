@@ -8,7 +8,7 @@ import { expectNoA11yViolations, stubVoice } from './helpers.mjs';
 const FRAME = `iframe[title="${COPY.demoPhoneSenior}"]`;
 const phone = (page) => page.frameLocator(FRAME);
 const screen = (page, name) => phone(page).locator(`[data-screen=${name}]`);
-const appFrame = (page) => page.frames().find((frame) => frame !== page.mainFrame());
+const appFrame = (page) => page.frames().find((frame) => new URL(frame.url()).pathname.endsWith('/senior/'));
 const spoken = (page) => appFrame(page).evaluate(() => window.__spoken);
 const panel = (page) => page.getByRole('region', { name: COPY.demoTitle });
 const panelButton = (page, name) => panel(page).getByRole('button', { name, exact: true });
@@ -67,10 +67,14 @@ test('„Pomocnik: zdjęcie dla Anny”: lista kroków Pomocnika, Dalej przez ws
   expect(errors).toEqual([]);
 });
 
-test('klawisz 2 startuje Pomocnika, 1 scenariusz SMS; podpowiedź klawiszy z „2”', async ({ page }) => {
+test('klawisz 2 startuje Pomocnika, 1 scenariusz SMS; klawisze widać na przyciskach scenariuszy', async ({ page }) => {
   await page.goto('');
   await expect(screen(page, 'launcher')).toBeVisible();
-  await expect(page.locator('kbd', { hasText: '2' })).toBeVisible();
+  // Klawisze startu na przyciskach scenariuszy (widoczne i w aria-keyshortcuts).
+  await expect(panelButton(page, COPY.demoStart)).toHaveAttribute('aria-keyshortcuts', '1');
+  await expect(panelButton(page, COPY.demoHelperStart)).toHaveAttribute('aria-keyshortcuts', '2');
+  await expect(panelButton(page, COPY.demoHelperStart).locator('kbd')).toHaveText('2');
+  await expect(panelButton(page, COPY.demoStart).locator('kbd')).toHaveText('1');
   await page.keyboard.press('2');
   await expect(screen(page, 'home')).toBeVisible();
   await expectCurrent(page, HELPER_STEP_LABELS['help-app']);
