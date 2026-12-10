@@ -276,7 +276,9 @@ test('reset w trakcie odliczania: przytrzymanie zegara zaczyna licznik od nowa; 
   expect(await countEvents(page, EV.RESET)).toBe(1);
 });
 
-test('Wstecz z połączenia po ostrzeżeniu też kończy scenariusz; podpowiedź nie zasłania połączenia', async ({ page }) => {
+// Rozmowa oszustwa z wiadomością nie dostaje podpowiedzi: po „Rozłącz” następnym krokiem jest „Usuń i zgłoś”, a pasek
+// przypięty nad paskiem nawigacji stałby dokładnie na nim. Na innych ekranach podpowiedź jest od zakończenia rundy.
+test('Wstecz z połączenia po ostrzeżeniu też kończy scenariusz; podpowiedzi nie ma na połączeniu ani w rozmowie z wiadomością', async ({ page }) => {
   await openStart(page);
   await launch(page);
   await enterApp(page);
@@ -287,19 +289,23 @@ test('Wstecz z połączenia po ostrzeżeniu też kończy scenariusz; podpowiedź
   await expect(screen(page, 'call')).toBeVisible();
   await page.goBack(); // Wstecz telefonu zamiast „Rozłącz”
   await expect(screen(page, 'thread')).toContainText(SCAM_SMS.text);
-  await expect(showAgain(page)).toBeVisible();
-  // Ponowne połączenie: bez podpowiedzi na ekranie połączenia, po „Rozłącz” wraca.
+  await expect(showAgain(page)).toHaveCount(0);
+  // Ponowne połączenie: bez podpowiedzi na ekranie połączenia i po „Rozłącz” w rozmowie.
   await page.getByRole('button', { name: COPY.btnCallAnna }).click();
   await expect(screen(page, 'call')).toBeVisible();
   await expect(showAgain(page)).toHaveCount(0);
   await page.getByRole('button', { name: COPY.btnHangUp }).click();
   await expect(screen(page, 'thread')).toContainText(SCAM_SMS.text);
+  await expect(showAgain(page)).toHaveCount(0);
+  // Runda i tak zakończona: ekran aplikacji ma podpowiedź.
+  await page.getByRole('button', { name: COPY.btnBack }).click();
+  await expect(screen(page, 'home')).toBeVisible();
   await expect(showAgain(page)).toBeVisible();
   await page.clock.resume(); // axe potrzebuje płynącego czasu
   await expectNoA11yViolations(page);
 });
 
-test('„Rozłącz” po ostrzeżeniu: „Pokaż jeszcze raz” na każdym ekranie aplikacji i na pulpicie', async ({ page }) => {
+test('„Rozłącz” po ostrzeżeniu: „Pokaż jeszcze raz” na ekranie aplikacji i na pulpicie, nad paskiem nawigacji', async ({ page }) => {
   await openStart(page);
   await launch(page);
   await enterApp(page);
@@ -308,14 +314,13 @@ test('„Rozłącz” po ostrzeżeniu: „Pokaż jeszcze raz” na każdym ekran
   await page.getByRole('button', { name: COPY.btnCallAnna }).click();
   await page.getByRole('button', { name: COPY.btnHangUp }).click();
   await expect(screen(page, 'thread')).toContainText(SCAM_SMS.text);
-  await expect(showAgain(page)).toBeInViewport({ ratio: 1 }); // bez przewijania, także pod długą rozmową
-  expect(await coveredByHint(page)).toEqual([]);
+  await expect(showAgain(page)).toHaveCount(0);
   const hintBottom = async () => { const box = await showAgain(page).boundingBox(); return box.y + box.height; };
-  expect(await hintBottom()).toBeLessThanOrEqual(await navTop(page)); // nad paskiem nawigacji
   await page.getByRole('button', { name: COPY.btnBack }).click();
   await expect(screen(page, 'home')).toBeVisible();
-  await expect(showAgain(page)).toBeInViewport({ ratio: 1 });
+  await expect(showAgain(page)).toBeInViewport({ ratio: 1 }); // bez przewijania
   expect(await coveredByHint(page)).toEqual([]);
+  expect(await hintBottom()).toBeLessThanOrEqual(await navTop(page)); // nad paskiem nawigacji
   await page.evaluate(() => { location.hash = '#/launcher'; });
   await expect(screen(page, 'launcher')).toBeVisible();
   await expect(showAgain(page)).toBeInViewport({ ratio: 1 });
@@ -329,6 +334,45 @@ test('„Rozłącz” po ostrzeżeniu: „Pokaż jeszcze raz” na każdym ekran
   await expect(screen(page, 'launcher')).toBeVisible();
   await expect(showAgain(page)).toHaveCount(0);
 });
+
+// Element, który przeglądarka widzi w punktach przycisku: środek, górna i dolna krawędź (4 px do środka) i boki na
+// wysokości środka (zaokrąglone narożniki nie przyjmują dotknięcia, więc bez nich). Wszystkie mają trafiać w przycisk.
+const hitsOwnButton = (locator) => locator.evaluate((button) => {
+  const r = button.getBoundingClientRect();
+  const [cx, cy] = [r.left + r.width / 2, r.top + r.height / 2];
+  const points = [[cx, cy], [cx, r.top + 4], [cx, r.bottom - 4], [r.left + r.height / 2, cy], [r.right - r.height / 2, cy]];
+  return points.filter(([x, y]) => !button.contains(document.elementFromPoint(x, y)))
+    .map(([x, y]) => `${Math.round(x)},${Math.round(y)}: ${document.elementFromPoint(x, y)?.className}`);
+});
+
+// Główna droga na sali: ostrzeżenie → „Zadzwoń do Anny” → „Rozłącz” → „Usuń i zgłoś”. Na pokojowych telefonach
+// przycisk ma być cały w oknie i niczym niezasłonięty; „Pokaż jeszcze raz” pojawia się dopiero na liście.
+for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 640 }]) {
+  test.describe(`${viewport.width}×${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('po „Rozłącz” „Usuń i zgłoś” widać całe, nad paskiem nawigacji; po usunięciu na liście „Pokaż jeszcze raz”', async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' }); // pomiary bez przesunięcia z wejścia ekranu
+      await openStart(page);
+      await launch(page);
+      await page.clock.runFor(AUTO_SMS_DELAY_MS);
+      await tapBanner(page);
+      await page.getByRole('button', { name: COPY.btnCallAnna }).click();
+      await page.getByRole('button', { name: COPY.btnHangUp }).click();
+      await expect(screen(page, 'thread')).toContainText(SCAM_SMS.text);
+      await expect(showAgain(page)).toHaveCount(0);
+      const deleteReport = page.getByRole('button', { name: COPY.btnDeleteReport });
+      await expect(deleteReport).toBeInViewport({ ratio: 1 });
+      const box = await deleteReport.boundingBox();
+      expect(box.y + box.height).toBeLessThanOrEqual(await navTop(page));
+      expect(await hitsOwnButton(deleteReport)).toEqual([]);
+      await deleteReport.click();
+      await expect(screen(page, 'inbox')).toContainText(COPY.reportedText);
+      await expect(showAgain(page)).toBeInViewport({ ratio: 1 });
+      expect(await coveredByHint(page)).toEqual([]);
+    });
+  });
+}
 
 test.describe('iPhone (Safari)', () => {
   test.use({ userAgent: IPHONE_UA });

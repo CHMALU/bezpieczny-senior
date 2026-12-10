@@ -246,10 +246,13 @@ function renderBannerSlot() {
   shownBanner = state.banner;
 }
 
-// „Pokaż jeszcze raz”: telefon z sali po zakończeniu scenariusza, na każdym ekranie poza połączeniem i blokadą. W demo
-// od tego jest „Od nowa” w panelu. Przypięty do dołu okna (widać go bez przewijania; strona ma pod nim zapas, więc
-// przewinięta do końca niczego nie chowa). Pulpit stawia go sam nad dokiem (env.showAgain), żeby nie zasłaniał ikon.
-const againShown = () => !env.demo && state.finished && !TRANSIENT.has(state.route);
+// „Pokaż jeszcze raz”: telefon z sali po zakończeniu scenariusza, na każdym ekranie poza połączeniem, blokadą
+// i rozmową oszustwa, dopóki wiadomość jest (po „Rozłącz” stałby dokładnie na „Usuń i zgłoś”, następnym kroku; po
+// usunięciu pojawia się na liście). W demo od tego jest „Od nowa” w panelu. Przypięty do dołu okna (widać go bez
+// przewijania; strona ma pod nim zapas, więc przewinięta do końca niczego nie chowa). Pulpit stawia go sam nad dokiem
+// (env.showAgain), żeby nie zasłaniał ikon.
+const againShown = () => !env.demo && state.finished && !TRANSIENT.has(state.route)
+  && !(state.route === SCAM_THREAD && state.sms === 'read');
 let shownAgain = false;
 
 function renderAgainSlot() {
