@@ -21,6 +21,9 @@ const PATHS = {
   mic: '<rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"/>',
   chat: '<path d="M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9a1.5 1.5 0 0 1-1.5 1.5h-8.5L6 20.5v-4H5A1.5 1.5 0 0 1 3.5 15V6'
     + 'A1.5 1.5 0 0 1 5 4.5z"/><path d="M10 9a2 2 0 1 1 2.6 1.9c-.4.15-.6.5-.6.9v.2"/><path d="M12 14.3h.01" stroke-width="2.4"/>',
+  // Panel prezentera: fałszywy SMS (dymek z wykrzyknikiem)
+  sms: '<path d="M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9a1.5 1.5 0 0 1-1.5 1.5h-8.5L6 20.5v-4H5A1.5 1.5 0 0 1 3.5 15V6'
+    + 'A1.5 1.5 0 0 1 5 4.5z"/><path d="M12 7.75v4"/><path d="M12 14.4h.01" stroke-width="2.6"/>',
   camera: '<path d="M3.5 8.5a2 2 0 0 1 2-2h2.25L9.5 4h5l1.75 2.5h2.25a2 2 0 0 1 2 2V17.5a2 2 0 0 1-2 2h-13'
     + 'a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.75" r="3.75"/>',
   send: '<path d="M3.5 11.25L20.5 3.5l-6 17-3.25-7.25z"/><path d="M11.25 13.25L20.5 3.5"/>',

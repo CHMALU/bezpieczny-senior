@@ -4,7 +4,7 @@
 // (prototyp jeszcze się zmienia, telefony mają dostać nową wersję), a jej odpowiedź od razu odświeża kopię w pamięci;
 // bez sieci albo gdy sieć nie odpowie w NETWORK_WAIT_MS, kopia z pamięci. Przy każdym wdrożeniu zmiany plików podbić
 // numer w CACHE (README): instalacja pobiera wtedy cały komplet na nowo, a aktywacja kasuje poprzednią wersję.
-const CACHE = "bs-v11";
+const CACHE = "bs-v12";
 const ASSETS = [
   "./",
   "./index.html",
