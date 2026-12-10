@@ -3,7 +3,7 @@ import { COPY, SCAM_SMS } from '../../shared/data.js';
 import { EV } from '../../shared/bus.js';
 import { AUTO_SMS_DELAY_MS, LONG_PRESS_MS } from '../../shared/scenario.js';
 import {
-  expectNoA11yViolations, guardExternalRequests, gotoStep, installClock, openStandalone, pauseClock,
+  expectNoA11yViolations, guardExternalRequests, gotoStep, installClock, navTop, openStandalone, pauseClock,
 } from './helpers.mjs';
 
 // Telefon z sali (QR, bez ?demo): ekran startowy, pulsująca ikona, SMS sam po AUTO_SMS_DELAY_MS, „Pokaż jeszcze raz”
@@ -272,6 +272,8 @@ test('„Rozłącz” po ostrzeżeniu: „Pokaż jeszcze raz” na każdym ekran
   await expect(screen(page, 'thread')).toContainText(SCAM_SMS.text);
   await expect(showAgain(page)).toBeInViewport({ ratio: 1 }); // bez przewijania, także pod długą rozmową
   expect(await coveredByHint(page)).toEqual([]);
+  const hintBottom = async () => { const box = await showAgain(page).boundingBox(); return box.y + box.height; };
+  expect(await hintBottom()).toBeLessThanOrEqual(await navTop(page)); // nad paskiem nawigacji
   await page.getByRole('button', { name: COPY.btnBack }).click();
   await expect(screen(page, 'home')).toBeVisible();
   await expect(showAgain(page)).toBeInViewport({ ratio: 1 });
@@ -284,6 +286,7 @@ test('„Rozłącz” po ostrzeżeniu: „Pokaż jeszcze raz” na każdym ekran
   const dock = await messages(page).locator('.app-icon__tile').boundingBox();
   const hint = await showAgain(page).boundingBox();
   expect(hint.y + hint.height).toBeLessThanOrEqual(dock.y + 2);
+  expect(await hintBottom()).toBeLessThanOrEqual(await navTop(page));
   await showAgain(page).click();
   await expect(screen(page, 'launcher')).toBeVisible();
   await expect(showAgain(page)).toHaveCount(0);

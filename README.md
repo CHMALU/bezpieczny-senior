@@ -19,6 +19,10 @@ iPhonie jest instrukcja i „Pomiń”), pulsująca ikona aplikacji na pulpicie,
 a po zakończeniu u dołu jest „Pokaż jeszcze raz”. Ukryty reset (także w widoku demo): przytrzymać zegar na pasku stanu
 przez 2 s.
 
+Na dole każdego ekranu telefonu (poza ekranem startowym) jest pasek nawigacji Androida jak w One UI: „Ekran główny”
+prowadzi na pulpit, „Wstecz” działa jak systemowe Wstecz (z aplikacji i z listy wiadomości na pulpit, z rozmowy na
+listę, z blokady do rozmowy, z połączenia jak „Rozłącz”). Lewy przycisk (ostatnie aplikacje) jest tylko ozdobą.
+
 Widokiem demo sterują przyciski panelu albo klawisze (także pilot do slajdów i z kursorem w telefonie): `→`, `PageDown`,
 spacja dalej; `←`, `PageUp` wstecz; `1` start scenariusza; `0` od nowa. Ostrzeżenie czyta polski głos przeglądarki
 (przełącznik „Głos” w panelu). Systemowe polskie głosy Linuksa (speech-dispatcher) Chrome pokazuje dopiero po

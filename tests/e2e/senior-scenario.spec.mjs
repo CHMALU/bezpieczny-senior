@@ -166,8 +166,8 @@ test('podwójne dotknięcie banera daje jeden wpis historii', async ({ page }) =
   await page.goBack(); await expect(screen(page, 'home')).toBeVisible();
 });
 
-test('podwójne kliknięcie „Rozłącz” zostawia rozmowę z SMS-em (drugie nie trafia w „Usuń i zgłoś”)', async ({ page }) => {
-  // Bez wejścia ekranu z przesunięciem drugie kliknięcie trafia dokładnie tam, gdzie leży „Usuń i zgłoś”.
+test('podwójne kliknięcie „Rozłącz” zostawia rozmowę z SMS-em (drugie nie trafia w przycisk rozmowy)', async ({ page }) => {
+  // Bez wejścia ekranu z przesunięciem drugie kliknięcie trafia dokładnie tam, gdzie leży przycisk rozmowy.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('senior/?demo=1#/home'); await goto(page, 'thread');
   await page.getByRole('button', { name: COPY.btnCallAnna }).click();
@@ -175,12 +175,15 @@ test('podwójne kliknięcie „Rozłącz” zostawia rozmowę z SMS-em (drugie n
   const box = await hangUp.boundingBox();
   await hangUp.dblclick();
   await expect(screen(page, 'thread')).toContainText(SCAM_SMS.text);
-  // Założenie testu: w miejscu „Rozłącz” rozmowa ma „Usuń i zgłoś”, więc drugie kliknięcie by je trafiło.
+  // Założenie testu: w miejscu „Rozłącz” rozmowa ma przycisk („Zadzwoń do Anny” albo, gdy rozmowa mieści się w oknie,
+  // „Usuń i zgłoś”), więc drugie kliknięcie by go trafiło.
   const under = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-action]')?.dataset.action,
     [box.x + box.width / 2, box.y + box.height / 2]);
-  expect(under).toBe('delete-report');
+  expect(['call-anna', 'delete-report']).toContain(under);
   const types = await page.evaluate(() => window.__events.map((e) => e.type));
   expect(types).not.toContain('alert.sms-reported');
+  expect(types.filter((t) => t === 'call.started')).toHaveLength(1);
+  await expect(screen(page, 'call')).toHaveCount(0);
 });
 
 test('baner nie zasłania treści ekranu: ekran główny, Pomocnik, pulpit', async ({ page }) => {

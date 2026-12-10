@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { COPY, DAUGHTER, SCAM_SMS, THREADS } from '../../shared/data.js';
 import { stateForStep } from '../../shared/scenario.js';
 import { renderBanner } from '../../senior/parts/banner.js';
+import { renderNavBar } from '../../senior/parts/navbar.js';
 import * as inbox from '../../senior/screens/inbox.js';
 import * as thread from '../../senior/screens/thread.js';
 import * as blocked from '../../senior/screens/blocked.js';
@@ -150,4 +151,25 @@ test('połączenie: Anna, „Łączenie…”, potem licznik od 00:00', () => {
   assert.equal(call.callStatus(call.CONNECT_MS + 999), '00:00');
   assert.equal(call.callStatus(call.CONNECT_MS + 1000), '00:01');
   assert.equal(call.callStatus(call.CONNECT_MS + 65_000), '01:05');
+});
+
+test('pasek nawigacji: nav „Nawigacja”, od lewej ozdoba „ostatnie aplikacje”, „Ekran główny” i „Wstecz” (same ikony)', () => {
+  assert.deepEqual([COPY.navLabel, COPY.navHome, COPY.navBack], ['Nawigacja', 'Ekran główny', 'Wstecz']);
+  const html = renderNavBar();
+  assert.match(html, new RegExp(`^<nav [^>]*aria-label="${COPY.navLabel}"`));
+  const buttons = [...html.matchAll(/<button\b[^>]*>[^]*?<\/button>/g)].map(([b]) => b);
+  assert.equal(buttons.length, 2);
+  const [home, back] = buttons;
+  assert.match(home, /data-action="nav-home"/);
+  assert.match(home, new RegExp(`aria-label="${COPY.navHome}"`));
+  assert.match(back, /data-action="nav-back"/);
+  assert.match(back, new RegExp(`aria-label="${COPY.navBack}"`));
+  for (const button of buttons) {
+    assert.equal(text(button).trim(), '', 'bez podpisu (imitacja paska systemu)');
+    assert.match(button, /<svg[^>]*aria-hidden="true"/);
+  }
+  // „Ostatnie aplikacje” przed przyciskami: tylko ozdoba, bez akcji, ukryta przed czytnikiem ekranu.
+  const recent = html.slice(html.indexOf('>') + 1, html.indexOf('<button'));
+  assert.match(recent, /^<span [^>]*aria-hidden="true"[^>]*><svg/);
+  assert.equal(html.match(/data-action=/g).length, 2);
 });

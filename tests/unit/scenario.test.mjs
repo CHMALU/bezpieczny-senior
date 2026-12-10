@@ -4,7 +4,7 @@ import { EV } from '../../shared/bus.js';
 import { SCAM_SMS } from '../../shared/data.js';
 import {
   STEPS, STEP_LABELS, initialState, stateForStep, stepOf, anchorStep, nextStep, prevStep, reduce, eventsForTransition,
-  makeEvent, SCAN_MS, CHECK_STEP_MS, AUTO_SMS_DELAY_MS, LONG_PRESS_MS,
+  makeEvent, navBackAction, SCAN_MS, CHECK_STEP_MS, AUTO_SMS_DELAY_MS, LONG_PRESS_MS,
 } from '../../shared/scenario.js';
 
 const SCAM_THREAD = '#/thread/scam-inpost';
@@ -273,6 +273,40 @@ test('reduktor zwraca nowy obiekt i nie zmienia stanu wejściowego', () => {
       assert.notEqual(reduce(state, action), state, `${step} + ${action.type}`);
     }
   }
+});
+
+// --- Systemowe Wstecz (pasek nawigacji) ---
+
+test('systemowe Wstecz: jawna mapa ekranów (pulpit nic, aplikacja i lista → pulpit, Pomocnik → ekran główny…)', () => {
+  const at = (step, route) => ({ ...stateForStep(step), route });
+  const cases = [
+    [stateForStep('launcher'), null],
+    [at('sms', '#/launcher'), null],
+    [stateForStep('home'), { type: 'open', route: '#/launcher' }],
+    [stateForStep('sms'), { type: 'open', route: '#/launcher' }],
+    [stateForStep('inbox'), { type: 'open', route: '#/launcher' }],
+    [stateForStep('reported'), { type: 'open', route: '#/launcher' }],
+    [at('home', '#/helper'), { type: 'open', route: '#/home' }],
+    [stateForStep('thread'), { type: 'open', route: '#/inbox' }],
+    [at('inbox', '#/thread/anna'), { type: 'open', route: '#/inbox' }],
+    [stateForStep('blocked'), { type: 'open', route: SCAM_THREAD }],
+    [{ ...stateForStep('blocked'), returnTo: null }, { type: 'open', route: SCAM_THREAD }],
+    [stateForStep('call'), { type: 'hangUp' }],
+    [at('home', '#/start'), null],
+    [at('home', '#/nieznana'), null],
+  ];
+  for (const [state, action] of cases) assert.deepEqual(navBackAction(state), action, `${state.route} ${state.sms}`);
+});
+
+test('systemowe Wstecz z połączenia działa jak „Rozłącz”: powrót, skąd dzwoniono, koniec rundy po ostrzeżeniu', () => {
+  const back = (state) => reduce(state, navBackAction(state));
+  const fromThread = back(stateForStep('call'));
+  assert.equal(fromThread.route, SCAM_THREAD);
+  assert.equal(fromThread.finished, true);
+  const fromHome = back(reduce(stateForStep('home'), { type: 'call' }));
+  assert.equal(fromHome.route, '#/home');
+  assert.equal(fromHome.finished, false);
+  assert.equal(back(stateForStep('blocked')).route, SCAM_THREAD);
 });
 
 // --- Zdarzenia ---

@@ -20,17 +20,20 @@ button { font: inherit; color: inherit; }
 
 :focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
 
-/* Korzeń: szerokość telefonu, wyśrodkowany (na laptopie bez ramki wygląda jak telefon). --pulpit-w: szerokość zrzutu
-   pulpitu dopasowanego w całości (contain) do szerokości korzenia i wysokości okna. */
+/* Korzeń: szerokość telefonu, wyśrodkowany (na laptopie bez ramki wygląda jak telefon). --nav-h: wysokość paska
+   nawigacji przypiętego do dołu okna; korzeń ma pod treścią zapas na pasek, więc nic się pod nim nie chowa. --pulpit-w:
+   szerokość zrzutu pulpitu dopasowanego w całości (contain) do szerokości korzenia i wysokości okna nad paskiem. */
 #app {
-  --pulpit-w: min(100%, 100dvh * 1080 / 2340);
+  --nav-h: 48px;
+  --pulpit-w: min(100%, (100dvh - var(--nav-h) - env(safe-area-inset-bottom)) * 1080 / 2340);
   position: relative;
   display: flex;
   flex-direction: column;
   max-width: 430px;
   min-height: 100dvh;
   margin-inline: auto;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) calc(var(--nav-h) + env(safe-area-inset-bottom))
+    env(safe-area-inset-left);
   background: var(--bg);
 }
 
@@ -95,12 +98,44 @@ button { font: inherit; color: inherit; }
 .statusbar__icons { display: flex; align-items: center; gap: 6px; }
 .statusbar__icons .icon { width: 18px; height: 18px; }
 
+/* Pasek nawigacji Androida (parts/navbar.js): przypięty do dołu okna (widać go bez przewijania, treść kończy się nad
+   nim dzięki zapasowi korzenia), trzy pola równej szerokości, przycisk na całe pole. Tło i kolor ikon jak powierzchnia
+   ekranu (#app[data-surface]): na pulpicie --wallpaper i --on-wallpaper, w aplikacji tło ekranu i kolor jego tekstu. */
+.navbar {
+  position: fixed;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  max-width: 430px;
+  margin-inline: auto;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background-color: inherit;
+}
+
+.navbar__slot, .navbar__btn { display: grid; place-items: center; height: var(--nav-h); }
+
+.navbar__btn {
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  cursor: pointer;
+}
+
+.navbar__btn:active { background: color-mix(in srgb, currentColor 14%, transparent); }
+.navbar__btn:focus-visible { outline-offset: -5px; } /* obwódka w polu: na dole okna nie zostaje ucięta */
+
 /* Znak aplikacji (tarcza) */
 .mark { flex: none; width: 32px; height: 32px; }
 .mark__check { stroke: var(--on-primary); }
 
-/* Ekran startowy (telefon z QR): zwykła strona przed udawanym telefonem, więc bez udawanego paska stanu */
-#app[data-surface="start"] .statusbar { display: none; }
+/* Ekran startowy (telefon z QR): zwykła strona przed udawanym telefonem, więc bez udawanego paska stanu i paska
+   nawigacji (bez zapasu na niego) */
+#app[data-surface="start"] { --nav-h: 0px; }
+#app[data-surface="start"] :is(.statusbar, .navbar) { display: none; }
 
 .start { padding: clamp(24px, 8dvh, 72px) 24px 24px; text-align: center; }
 
@@ -432,43 +467,47 @@ button { font: inherit; color: inherit; }
 [data-banner-phase="done"] :is(.banner__scan, .banner__scanning) { visibility: hidden; }
 
 /* Niski ekran: baner zajmuje miejsce nazwy aplikacji na ekranie głównym (sam ją pokazuje), a duży przycisk ma wtedy
-   wysokość minimalną, żeby „Pomóż mi” i „Zadzwoń” zmieściły się pod banerem. Na bardzo niskim (np. 360×640) baner
-   jest niższy (bez wiersza z nazwą aplikacji), a odstępy mniejsze. Na pulpicie baner leży na zrzucie, jak powiadomienie
-   w telefonie. */
+   wysokość minimalną, żeby „Pomóż mi” i „Zadzwoń” (w Pomocniku „Wróć”) zmieściły się pod banerem nad paskiem
+   nawigacji. Na bardzo niskim (np. 360×640) baner jest niższy (bez wiersza z nazwą aplikacji), a odstępy mniejsze.
+   Na pulpicie baner leży na zrzucie, jak powiadomienie w telefonie. */
 @media (max-height: 819px) {
   #app:has([data-banner]) .home .brand { display: none; }
-  #app:has([data-banner]) .home .btn { min-height: var(--tap-min); }
+  #app:has([data-banner]) :is(.home, .helper) .btn { min-height: var(--tap-min); }
 }
 
 @media (max-height: 700px) {
   .banner__app { display: none; }
   .banner__btn { padding-block: 10px 12px; }
-  #app:has([data-banner]) .home .greeting { margin-top: 8px; font-size: 28px; }
-  #app:has([data-banner]) .home .status-ok { padding-block: 10px; }
-  #app:has([data-banner]) .home .actions { padding-top: 12px; }
-  #app:has([data-banner]) .home .family { margin-top: 12px; }
+  #app:has([data-banner]) .home { padding-top: 0; }
+  #app:has([data-banner]) .home .greeting { margin: 8px 0 10px; font-size: 28px; }
+  #app:has([data-banner]) .home .status-ok { padding-block: 8px; }
+  #app:has([data-banner]) .home .actions { padding-top: 10px; }
+  #app:has([data-banner]) .home .family { margin-top: 10px; padding-top: 8px; row-gap: 6px; }
   #app:has([data-banner]) .helper__badge { margin-top: 8px; }
+  #app:has([data-banner]) .helper .actions { padding-top: 12px; }
 }
 
-/* „Pokaż jeszcze raz” (telefon z sali, po zakończeniu scenariusza): pasek przypięty do dołu okna, widać go bez
-   przewijania; treść przewija się pod nim (u góry paska przejście w tło ekranu). Korzeń ma wtedy pod treścią zapas na
-   jego wysokość, więc strona przewinięta do końca niczego pod nim nie chowa. */
+/* „Pokaż jeszcze raz” (telefon z sali, po zakończeniu scenariusza): pasek przypięty tuż nad paskiem nawigacji, widać
+   go bez przewijania; treść przewija się pod nim (u góry paska przejście w tło ekranu). Korzeń ma wtedy pod treścią
+   zapas na oba paski, więc strona przewinięta do końca niczego pod nimi nie chowa. */
 .again {
   position: fixed;
   z-index: 2;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
   display: flex;
   justify-content: center;
   max-width: 430px;
   margin-inline: auto;
-  padding: 20px 20px calc(16px + env(safe-area-inset-bottom));
+  padding: 20px 20px 16px;
   background: linear-gradient(transparent, var(--bg) 20px);
   pointer-events: none; /* klik obok przycisku trafia w ekran pod spodem */
 }
 
-#app:has(.again-slot .again) { padding-bottom: calc(var(--tap-min) + 32px + env(safe-area-inset-bottom)); }
+#app:has(.again-slot .again) {
+  padding-bottom: calc(var(--tap-min) + 32px + var(--nav-h) + env(safe-area-inset-bottom));
+}
 
 :is(.again, .pulpit__again) .btn-pill {
   pointer-events: auto;

@@ -161,6 +161,18 @@ test('klik w ikonę aplikacji w ramce → panel pokazuje „Ekran główny”', 
   await expectCurrent(page, 'home');
 });
 
+// Pasek nawigacji jest częścią aplikacji, więc jest też w ramce; bieżący krok „Pulpit telefonu” (STEP_LABELS).
+test('„Ekran główny” na pasku nawigacji w ramce → pulpit, panel pokazuje „Pulpit telefonu”', async ({ page }) => {
+  await openDemo(page);
+  await stepButton(page, 'home').click();
+  await expect(screen(page, 'home')).toBeVisible();
+  await expectCurrent(page, 'home');
+  await phone(page).getByRole('navigation', { name: COPY.navLabel })
+    .getByRole('button', { name: COPY.navHome, exact: true }).click();
+  await expect(screen(page, 'launcher')).toBeVisible();
+  await expectCurrent(page, 'launcher');
+});
+
 test('10× PageDown szybko, Od nowa, skok na „Telefon do Anny”, Rozłącz (Review Focus 5)', async ({ page }) => {
   const errors = collectErrors(page);
   await openDemo(page);

@@ -35,6 +35,8 @@ export const COPY = {
   callConnecting: 'Łączenie…', btnHangUp: 'Rozłącz',
   reportedText: 'Wiadomość usunięta i zgłoszona do CERT Polska (8080). Dziękujemy, pomaga Pani chronić innych.',
   showAgain: 'Pokaż jeszcze raz',
+  // Pasek nawigacji Androida na dole telefonu (imitacja paska systemu: przyciski z samą ikoną, nazwy dla czytnika).
+  navLabel: 'Nawigacja', navHome: 'Ekran główny', navBack: 'Wstecz',
   startLead: 'Prototyp aplikacji Bezpieczny Senior', btnLaunch: 'Uruchom', btnSkip: 'Pomiń',
   iosHint: 'Na pełnym ekranie: Udostępnij → Do ekranu początkowego.',
   footer: 'Prototyp edukacyjny na zajęcia, niezwiązany z InPost.',

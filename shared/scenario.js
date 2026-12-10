@@ -122,6 +122,19 @@ export function reduce(state, action) {
   }
 }
 
+// Systemowe Wstecz (pasek nawigacji): akcja reduktora dla bieżącego ekranu albo null (pulpit i trasy spoza telefonu:
+// nic). Jawna mapa jak Wstecz Androida, niezależna od historii: z aplikacji i z listy na pulpit, z Pomocnika na ekran
+// główny, z rozmowy na listę, z blokady do rozmowy, z której ją otwarto, a z połączenia jak „Rozłącz”.
+export function navBackAction(state) {
+  const { route } = state;
+  if (route === HOME || route === INBOX) return { type: 'open', route: '#/launcher' };
+  if (route === '#/helper') return { type: 'open', route: HOME };
+  if (route.startsWith('#/thread/')) return { type: 'open', route: INBOX };
+  if (route === BLOCKED) return { type: 'open', route: state.returnTo ?? SCAM_THREAD };
+  if (route === CALL) return { type: 'hangUp' };
+  return null;
+}
+
 // Typy zdarzeń wynikające z przejścia prev → next, w stałej kolejności.
 export function eventsForTransition(prev, next) {
   const entered = (route) => prev.route !== route && next.route === route;

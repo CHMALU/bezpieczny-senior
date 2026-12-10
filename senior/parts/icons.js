@@ -1,5 +1,5 @@
 // Własne proste ikony SVG (siatka 24×24, obrys 2 px, kolor z currentColor), bez kopii ikon znanych aplikacji.
-// Ikony są ozdobą: zawsze aria-hidden, nazwę daje podpis obok.
+// Ikony są ozdobą: zawsze aria-hidden, nazwę daje podpis obok (w pasku nawigacji aria-label przycisku).
 
 const FILL = 'fill="currentColor" stroke="none"';
 
@@ -25,6 +25,10 @@ const PATHS = {
     + '<path d="M6.5 7l.9 11.6a2 2 0 0 0 2 1.85h5.2a2 2 0 0 0 2-1.85L17.5 7"/>',
   hangUp: `<path transform="rotate(135 12 12)" d="${HANDSET}"/>`,
   speaker: '<path d="M4 9.5h3.5l5-4v13l-5-4H4z"/><path d="M16 9a4.25 4.25 0 0 1 0 6M18.75 6.25a8 8 0 0 1 0 11.5"/>',
+  // Pasek nawigacji (jak w One UI): ostatnie aplikacje (trzy kreski), ekran główny (zaokrąglony kwadrat), Wstecz (<)
+  navRecent: '<path d="M7 6.5v11M12 6.5v11M17 6.5v11"/>',
+  navHome: '<rect x="5.5" y="5.5" width="13" height="13" rx="4"/>',
+  navBack: '<path d="M14.5 5.5L8 12l6.5 6.5"/>',
   // Pasek stanu
   signal: [[2.5, 16], [7.8, 12], [13.1, 8], [18.4, 4]]
     .map(([x, y]) => `<rect x="${x}" y="${y}" width="3.4" height="${21 - y}" rx="1" ${FILL}/>`).join(''),

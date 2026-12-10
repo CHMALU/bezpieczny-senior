@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { COPY, SCAM_SMS } from '../../shared/data.js';
-import { expectNoA11yViolations, gotoStep, openStandalone, sendCommand, stubVoice } from './helpers.mjs';
+import { expectNoA11yViolations, gotoStep, navTop, openStandalone, sendCommand, stubVoice } from './helpers.mjs';
 
 // Głos czytający ostrzeżenie. Synteza mowy podmieniona (stubVoice): nic nie mówi, zapisuje wypowiedzi w __spoken.
 const spoken = (page) => page.evaluate(() => window.__spoken);
@@ -78,7 +78,7 @@ test.describe('polski głos', () => {
     expect(await spoken(page)).toEqual([COPY.warningSpeech]);
   });
 
-  test('🔊 w pasku u góry: ≥ 64 px, ikona i podpis; rozmowa mieści się na ekranie; dostępność', async ({ page }) => {
+  test('🔊 w pasku u góry: ≥ 64 px, ikona i podpis; przyciski rozmowy nad paskiem nawigacji; dostępność', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' }); // układ i axe bez czekania na pokaz sprawdzania
     await page.goto('senior/?demo=1#/home');
     await gotoStep(page, 'thread');
@@ -88,15 +88,16 @@ test.describe('polski głos', () => {
     await expect(button.locator('svg')).toHaveCount(1);
     await expect(button).toHaveText(COPY.btnSpeak);
     await expect(page.locator('.topbar [data-action=speak]')).toHaveCount(1);
-    // Projektor (ramka 390×844): rozmowa z przyciskami bez przewijania w żadną stronę.
-    const size = await page.evaluate(() => ({
-      width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight,
-      innerWidth, innerHeight,
-    }));
-    expect(size.width).toBeLessThanOrEqual(size.innerWidth);
-    expect(size.height).toBeLessThanOrEqual(size.innerHeight);
+    // Projektor (ramka 390×844): bez przewijania w poziomie. Z paskiem nawigacji rozmowa jest wyższa od okna:
+    // przewinięta do końca kończy przyciski nad paskiem.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const top = await navTop(page);
     for (const name of [COPY.btnCallAnna, COPY.btnDeleteReport]) {
-      await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+      const action = page.getByRole('button', { name });
+      await expect(action).toBeInViewport({ ratio: 1 });
+      const box = await action.boundingBox();
+      expect(box.y + box.height, name).toBeLessThanOrEqual(top);
     }
     await expectNoA11yViolations(page);
   });

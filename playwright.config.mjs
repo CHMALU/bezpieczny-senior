@@ -24,7 +24,7 @@ export default defineConfig({
     },
     {
       name: 'phone-small',
-      testMatch: /(^|[\\/])senior-layout\.spec\.mjs$/,
+      testMatch: /(^|[\\/])senior-(layout|navbar)\.spec\.mjs$/,
       use: { viewport: { width: 360, height: 640 } },
     },
     {

@@ -81,6 +81,10 @@ export const coveredByBanner = (page, selector = '[data-screen] :is(h1, h2, p, l
     }).map((el) => el.textContent.trim().slice(0, 40) || el.className.baseVal || el.className);
   }, selector);
 
+// Pasek nawigacji Androida (parts/navbar.js) i jego górna krawędź w pikselach strony.
+export const navBar = (page) => page.getByRole('navigation', { name: COPY.navLabel });
+export const navTop = async (page) => (await navBar(page).boundingBox()).y;
+
 // Pulpit: zrzut ekranu telefonu 1080×2340 w kontenerze [data-pulpit]. imageRect: prostokąt elementu w pikselach zrzutu
 // (cx, cy: środek); pulpitAt: punkt zrzutu w pikselach strony.
 export const IMAGE = { w: 1080, h: 2340 };

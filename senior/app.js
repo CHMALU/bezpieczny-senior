@@ -8,7 +8,7 @@
 // klawisze panelu (shared/keys.js), gdy fokus jest w ramce.
 import {
   STEPS, initialState, reduce, stateForStep, stepOf, anchorStep, nextStep, prevStep, eventsForTransition, makeEvent,
-  AUTO_SMS_DELAY_MS, LONG_PRESS_MS,
+  navBackAction, AUTO_SMS_DELAY_MS, LONG_PRESS_MS,
 } from '../shared/scenario.js';
 import { createBus, CMD, EV } from '../shared/bus.js';
 import { keyEventCommand } from '../shared/keys.js';
@@ -16,6 +16,7 @@ import { COPY, SCAM_SMS } from '../shared/data.js';
 import { createVoice } from '../shared/voice.js';
 import { renderStatusBar, updateClock, onLongPress, CLOCK_REFRESH_MS } from './parts/statusbar.js';
 import { renderBanner } from './parts/banner.js';
+import { renderNavBar } from './parts/navbar.js';
 import { pillButton } from './parts/button.js';
 import { playBannerScan } from './parts/scan.js';
 import { reducedMotion, enterScreen } from './motion.js';
@@ -89,6 +90,17 @@ const ACTIONS = {
       dispatch({ type: 'open', route: HOME }, { history: 'replace' });
     }
   },
+  // Pasek nawigacji (parts/navbar.js). „Ekran główny”: pulpit z każdego ekranu (na pulpicie nic); wpis blokady
+  // i połączenia zastępuje jak zwykle TRANSIENT, a wyjście z połączenia kończy rundę jak „Rozłącz” (enter()).
+  'nav-home': () => {
+    if (state.route !== LAUNCHER) dispatch({ type: 'open', route: LAUNCHER });
+  },
+  // Systemowe Wstecz: jawna mapa ekranów (navBackAction) w trybie 'return' jak „Rozłącz”, więc Wstecz przeglądarki
+  // nie pokaże potem zamkniętego połączenia ani blokady.
+  'nav-back': () => {
+    const action = navBackAction(state);
+    if (action) dispatch(action, { history: 'return' });
+  },
 };
 
 const params = new URLSearchParams(location.search);
@@ -106,8 +118,9 @@ if (env.start !== 'skip') SCREENS.set(START, startScreen);
 let autoRead = true;
 
 const root = document.getElementById('app');
+// Pasek nawigacji na końcu: ukrywa go tylko ekran startowy (senior.css), poza tym zawsze ten sam.
 root.innerHTML = `${renderStatusBar(new Date())}<div class="banner-slot"></div><main class="view"></main>`
-  + '<div class="again-slot"></div>';
+  + `<div class="again-slot"></div>${renderNavBar()}`;
 const bannerSlot = root.querySelector('.banner-slot');
 const view = root.querySelector('.view');
 const againSlot = root.querySelector('.again-slot');

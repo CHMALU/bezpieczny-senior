@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { COPY, SCAM_SMS, THREADS } from '../../shared/data.js';
 import {
-  IMAGE, expectNoA11yViolations, guardExternalRequests, gotoStep, imageRect, pulpitAt,
+  IMAGE, expectNoA11yViolations, guardExternalRequests, gotoStep, imageRect, navTop, pulpitAt,
 } from './helpers.mjs';
 
 // Pulpit ze zrzutu telefonu Dawida (One UI): nasza aplikacja i nasze „Wiadomości” wkomponowane w zrzut, żywy zegar
@@ -11,7 +11,7 @@ const launcher = (page) => page.locator('[data-screen=launcher]');
 const appButton = (page) => page.getByRole('button', { name: COPY.appName, exact: true });
 const messagesButton = (page) => page.getByRole('button', { name: COPY.inboxTitle });
 
-test('pulpit: zrzut dopasowany w całości (od góry, tło poza nim), dwie ikony w slotach zrzutu, bez zapytań na zewnątrz, a11y', async ({ page }) => {
+test('pulpit: zrzut dopasowany w całości nad paskiem nawigacji (od góry, tło poza nim), dwie ikony w slotach zrzutu, bez zapytań na zewnątrz, a11y', async ({ page }) => {
   const external = guardExternalRequests(page);
   await page.emulateMedia({ reducedMotion: 'reduce' }); // pomiary bez przesunięcia z wejścia ekranu
   const image = page.waitForResponse((r) => r.url().endsWith('/senior/assets/pulpit.jpg'));
@@ -23,10 +23,11 @@ test('pulpit: zrzut dopasowany w całości (od góry, tło poza nim), dwie ikony
   expect(await page.locator('#app').evaluate((el) => getComputedStyle(el).backgroundImage))
     .toMatch(/\/senior\/assets\/pulpit\.jpg"\)$/);
 
-  // Kontener o proporcjach zrzutu: cały w oknie, przylega do góry i do jednego z boków (contain).
+  // Kontener o proporcjach zrzutu: cały w oknie nad paskiem nawigacji, przylega do góry i do jednego z boków albo do
+  // paska (contain).
   const box = await page.locator('[data-pulpit]').boundingBox();
   const app = await page.locator('#app').boundingBox();
-  const { height } = page.viewportSize();
+  const height = await navTop(page);
   expect(box.width / box.height).toBeCloseTo(IMAGE.w / IMAGE.h, 2);
   expect(box.y).toBe(0);
   expect(box.width).toBeLessThanOrEqual(app.width + 0.5);
