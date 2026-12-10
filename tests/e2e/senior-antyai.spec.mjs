@@ -7,7 +7,7 @@ import { AI_COPY, AI_LEVELS, AI_MESSAGE } from '../../shared/data-antyai.js';
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     window.__events = [];
-    window.__eventsChannel = new BroadcastChannel('bezpieczny-senior');
+    window.__eventsChannel = new BroadcastChannel('bezpieczny-senior-2');
     window.__eventsChannel.onmessage = ({ data }) => window.__events.push(data);
   });
   await page.emulateMedia({ reducedMotion: 'reduce' }); // axe bez czekania na wejścia ekranów
@@ -135,7 +135,7 @@ test('systemowe Wstecz z ustawień prowadzi na ekran aplikacji; reset przywraca 
   await expect(levelButton(page, 'block')).toHaveAttribute('aria-pressed', 'true');
   await navBar(page).getByRole('button', { name: COPY.navBack }).click();
   await expectAiTile(page, 'block');
-  await page.evaluate(() => new BroadcastChannel('bezpieczny-senior').postMessage({ type: 'cmd.reset', payload: {} }));
+  await page.evaluate(() => new BroadcastChannel('bezpieczny-senior-2').postMessage({ type: 'cmd.reset', payload: {} }));
   await expect(screen(page, 'launcher')).toBeVisible();
   await button(page, COPY.appName).click();
   await expectAiTile(page, 'warn');
