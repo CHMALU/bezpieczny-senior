@@ -7,6 +7,7 @@ export const CHANNEL = 'bezpieczny-senior';
 export const EV = {
   SMS_SUSPICIOUS: 'alert.sms-suspicious', LINK_BLOCKED: 'alert.link-blocked', CALL_STARTED: 'call.started',
   SMS_REPORTED: 'alert.sms-reported', RESET: 'scenario.reset', STEP: 'scenario.step',
+  PHOTO_SENT: 'helper.photo-sent', // Pomocnik: zdjęcie poszło do Anny (dla telefonu Anny, bez zdjęcia)
 };
 
 // Polecenia wysyła panel prezentera. SYNC: prośba o bieżący krok (aplikacja odpowiada zdarzeniem STEP), gdy panel

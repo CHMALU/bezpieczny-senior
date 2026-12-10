@@ -66,8 +66,10 @@ test('zdarzenie nie niesie treści SMS-a ani numeru', () => {
 // --- Kroki ---
 
 test('stan początkowy: pulpit, bez SMS-a', () => {
-  assert.deepEqual(initialState(),
-    { route: '#/launcher', sms: 'none', banner: false, toast: null, finished: false, returnTo: null });
+  assert.deepEqual(initialState(), {
+    route: '#/launcher', sms: 'none', banner: false, toast: null, finished: false, returnTo: null,
+    guide: null, photoSent: null, guideHint: false,
+  });
 });
 
 test('tabela kroków: wszystkie pola', () => {

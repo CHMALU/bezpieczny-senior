@@ -1,7 +1,7 @@
 // Nasze Wiadomości: SMS i WhatsApp w jednej liście (przy każdej rozmowie tekstowa etykieta źródła, bez logo). Świeży
 // podejrzany SMS na górze (czerwony znacznik: ikona ⚠ i etykieta tekstowa, nie tylko kolor), pod nim zwykłe rozmowy.
 // Po „Usuń i zgłoś” podejrzanej już nie ma, a nad listą na chwilę komunikat o zgłoszeniu.
-import { COPY, SCAM_SMS, THREADS } from '../../shared/data.js';
+import { COPY, DAUGHTER, SCAM_SMS, THREADS } from '../../shared/data.js';
 import { icon } from '../parts/icons.js';
 import { backButton } from '../parts/button.js';
 
@@ -18,7 +18,7 @@ function item({ id, name, source, text, time, avatar, scam = false, unread = fal
     : '';
   return `<li class="thread-item" data-thread="${id}">`
     + `<button type="button" class="thread-item__btn${scam ? ' is-scam' : ''}${unread ? ' is-unread' : ''}" `
-    + `data-action="open-thread" data-id="${id}">`
+    + `data-action="open-thread" data-id="${id}"${id === DAUGHTER.id ? ` data-guide-target="${id}"` : ''}>`
     + `<span class="avatar${scam ? ' avatar--scam' : ''}" aria-hidden="true">${avatar}</span>`
     + '<span class="thread-item__body">'
     + `<span class="thread-item__top"><span class="thread-item__name">${name}</span>`
@@ -33,7 +33,9 @@ export function render(state) {
     ? [item({ id: SCAM_SMS.id, name: SCAM_SMS.from, source: SCAM_SMS.source, text: SCAM_SMS.text, time: COPY.justNow,
       avatar: icon('warning'), scam: true, unread: state.sms === 'unread' })]
     : [];
-  const others = THREADS.map((t) => item({ ...t, avatar: t.name[0] }));
+  // Po wysłaniu zdjęcia (Pomocnik) rozmowa z Anną pokazuje je jako ostatnią wiadomość.
+  const sent = (t) => (t.id === DAUGHTER.id && state.photoSent ? { text: COPY.photoPreview, time: COPY.justNow } : {});
+  const others = THREADS.map((t) => item({ ...t, avatar: t.name[0], ...sent(t) }));
   const toast = state.toast === 'reported'
     ? `<p class="toast" role="status">${icon('check')}<span>${COPY.reportedText}</span></p>`
     : '';

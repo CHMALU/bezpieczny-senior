@@ -1,11 +1,12 @@
 // Widok demo (projektor): telefon seniora w ramce (senior/?demo=1) i panel prezentera obok. Panel nie trzyma stanu
-// scenariusza: wysyła polecenia magistralą (CMD), a bieżący krok bierze ze zdarzeń aplikacji (EV.STEP). Lista kroków
-// powstaje z STEPS i STEP_LABELS. Klawisze (shared/keys.js) obsługuje panel, a z fokusem w ramce sama aplikacja.
+// scenariusza: wysyła polecenia magistralą (CMD), a bieżący krok bierze ze zdarzeń aplikacji (EV.STEP). Dwa scenariusze:
+// fałszywy SMS (STEPS) i Pomocnik (HELPER_STEPS); lista kroków pokazuje ten, z którego jest krok zgłoszony przez
+// aplikację. Klawisze (shared/keys.js) obsługuje panel, a z fokusem w ramce sama aplikacja.
 import { createBus, CMD, EV } from '../shared/bus.js';
-import { STEPS, STEP_LABELS } from '../shared/scenario.js';
+import { STEPS, STEP_LABELS, HELPER_STEPS, HELPER_STEP_LABELS } from '../shared/scenario.js';
 import { COPY } from '../shared/data.js';
 import { createVoice } from '../shared/voice.js';
-import { keyEventCommand, START_STEP } from '../shared/keys.js';
+import { keyEventCommand, START_STEP, HELPER_START_STEP } from '../shared/keys.js';
 import { icon, shieldMark } from '../senior/parts/icons.js';
 import { fitScale } from './layout.js';
 
@@ -24,19 +25,29 @@ const kbd = (name) => (Object.hasOwn(ARROWS, name)
   ? `<kbd class="kbd--arrow">${icon(ARROWS[name])}<span class="visually-hidden">${name}</span></kbd>`
   : `<kbd>${name}</kbd>`);
 
+const SCENARIOS = { sms: [STEPS, STEP_LABELS], helper: [HELPER_STEPS, HELPER_STEP_LABELS] };
+
+const renderSteps = (name) => {
+  const [steps, labels] = SCENARIOS[name];
+  return steps.map((step) => `<li>${commandButton({ type: 'goto', step },
+    `<span class="step__dot" aria-hidden="true"></span>${label(labels[step])}`, 'step')}</li>`).join('');
+};
+
 function renderPanel() {
-  const steps = STEPS.map((step) => `<li>${commandButton({ type: 'goto', step },
-    `<span class="step__dot" aria-hidden="true"></span>${label(STEP_LABELS[step])}`, 'step')}</li>`).join('');
   const keys = COPY.demoKeys.map(({ keys: names, label: text }) =>
     `<li>${names.map(kbd).join('')}${label(text)}</li>`).join('');
   return `<header class="panel__head">${shieldMark()}<h1 id="panel-title">${COPY.demoTitle}</h1></header>
-  ${commandButton({ type: 'goto', step: START_STEP }, `${icon('play')}${label(COPY.demoStart)}`, 'btn btn--primary')}
+  <div class="panel__starts">
+    ${commandButton({ type: 'goto', step: START_STEP }, `${icon('play')}${label(COPY.demoStart)}`, 'btn btn--primary')}
+    ${commandButton({ type: 'goto', step: HELPER_START_STEP }, `${icon('help')}${label(COPY.demoHelperStart)}`,
+    'btn btn--primary')}
+  </div>
   <div class="panel__row">
     ${commandButton({ type: 'prev' }, `${icon('back')}${label(COPY.demoPrev)}`)}
     ${commandButton({ type: 'next' }, `${label(COPY.demoNext)}${icon('forward')}`)}
   </div>
   <h2 id="steps-title" class="panel__subtitle">${COPY.demoSteps}</h2>
-  <ol class="steps" aria-labelledby="steps-title">${steps}</ol>
+  <ol class="steps" aria-labelledby="steps-title" data-scenario="sms">${renderSteps('sms')}</ol>
   <div class="panel__row">
     ${commandButton({ type: 'reset' }, `${icon('replay')}${label(COPY.demoReset)}`)}
     <button type="button" class="btn switch" role="switch" aria-checked="true" aria-describedby="voice-note"
@@ -51,7 +62,8 @@ const side = document.querySelector('.demo__side');
 const panel = document.querySelector('[data-panel]');
 const frame = document.querySelector('[data-slot=senior] iframe');
 panel.innerHTML = renderPanel();
-const stepButtons = [...panel.querySelectorAll('.step')];
+const stepList = panel.querySelector('.steps');
+let stepButtons = [...stepList.querySelectorAll('.step')];
 const voiceSwitch = panel.querySelector('[data-voice]');
 const voiceNote = panel.querySelector('[data-voice-note]');
 const offlineNote = panel.querySelector('[data-offline]');
@@ -63,9 +75,16 @@ let voiceOn = true;
 const send = ({ type, ...payload }) => bus.emit(BUS_COMMANDS[type], payload);
 
 // Bieżący krok z aria-current, wcześniejsze oznaczone jako przebyte. Aplikacja wysyła krok kotwicy (anchorStep), więc
-// któryś krok jest zawsze bieżący; nieznany krok → bez wyróżnienia.
+// któryś krok jest zawsze bieżący; nieznany krok → bez wyróżnienia (lista zostaje). Krok drugiego scenariusza
+// przełącza listę.
 function showStep(step) {
-  const current = STEPS.indexOf(step);
+  const name = Object.keys(SCENARIOS).find((key) => SCENARIOS[key][0].includes(step));
+  if (name && name !== stepList.dataset.scenario) {
+    stepList.dataset.scenario = name;
+    stepList.innerHTML = renderSteps(name);
+    stepButtons = [...stepList.querySelectorAll('.step')];
+  }
+  const current = name ? SCENARIOS[name][0].indexOf(step) : -1;
   stepButtons.forEach((button, i) => {
     if (i === current) button.setAttribute('aria-current', 'step');
     else button.removeAttribute('aria-current');

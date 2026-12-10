@@ -2,10 +2,13 @@
 import { COPY } from '../../shared/data.js';
 import { icon } from './icons.js';
 
+// Cel prowadzenia Pomocnika (parts/guide.js): data-guide-target na przycisku.
+const targetAttr = (target) => (target ? ` data-guide-target="${target}"` : '');
+
 // Wariant zmienia kolory (secondary, hangup; light i outline tylko na blokadzie).
-export function button(action, iconName, label, { variant = '' } = {}) {
+export function button(action, iconName, label, { variant = '', target = '' } = {}) {
   const className = variant ? `btn btn--${variant}` : 'btn';
-  return `<button type="button" class="${className}" data-action="${action}">`
+  return `<button type="button" class="${className}" data-action="${action}"${targetAttr(target)}>`
     + `${icon(iconName)}<span class="btn__label">${label}</span></button>`;
 }
 

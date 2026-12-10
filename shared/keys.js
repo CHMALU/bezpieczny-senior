@@ -4,11 +4,14 @@
 
 // Krok, od którego zaczyna się scenariusz fałszywego SMS-a („▶ Fałszywy SMS (InPost)” w panelu, klawisz 1).
 export const START_STEP = 'sms';
+// Krok, od którego zaczyna się scenariusz Pomocnika („Pomocnik: zdjęcie dla Anny” w panelu, klawisz 2).
+export const HELPER_START_STEP = 'help-app';
 
 const KEYS = {
   ArrowRight: { type: 'next' }, PageDown: { type: 'next' }, ' ': { type: 'next' },
   ArrowLeft: { type: 'prev' }, PageUp: { type: 'prev' },
   1: { type: 'goto', step: START_STEP },
+  2: { type: 'goto', step: HELPER_START_STEP },
   0: { type: 'reset' },
 };
 

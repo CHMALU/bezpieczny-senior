@@ -349,19 +349,69 @@ button { font: inherit; color: inherit; }
 .btn--secondary:active { background: var(--bubble); }
 .btn--secondary .icon { background: var(--bubble); }
 
-/* Pomocnik */
-.helper__badge {
-  display: grid;
-  place-items: center;
-  width: 96px;
-  height: 96px;
-  margin-top: 32px;
-  border-radius: 50%;
-  background: var(--bubble);
-  color: var(--primary);
+/* Pomocnik: nazwa ze znaczkiem „AI”, zdanie o AI, mikrofon i podpowiedź; „Słucham…”; rozmowa i „Zaczynamy” */
+.ai-badge {
+  display: inline-block;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 0.6em;
+  font-weight: 800;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  vertical-align: 0.2em;
 }
 
-.helper__badge .icon { width: 56px; height: 56px; }
+.helper__title { margin-block: 12px 12px; }
+
+.helper__intro {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--surface);
+  line-height: 1.35;
+}
+
+.helper__intro .icon { width: 32px; height: 32px; color: var(--primary); }
+.helper .actions { padding-top: 20px; }
+
+.listening {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin-block: auto;
+  padding-block: 24px;
+  color: var(--primary-dark);
+}
+
+.listening__wave { display: flex; align-items: center; gap: 8px; height: 72px; }
+.listening__wave span { width: 12px; height: 100%; border-radius: 6px; background: var(--primary); }
+.listening__wave span:nth-child(2n) { height: 60%; }
+.listening__wave span:nth-child(3) { height: 80%; }
+.listening__text { font-size: 28px; font-weight: 700; }
+
+.chat { display: grid; gap: 12px; margin-top: 16px; }
+
+.chat__bubble { max-width: 88%; margin: 0; padding: 12px 16px; line-height: 1.35; }
+.chat__bubble--you {
+  justify-self: end;
+  border-radius: 22px 22px 6px 22px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 700;
+}
+
+.chat__bubble--ai {
+  justify-self: start;
+  border-radius: 22px 22px 22px 6px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--bubble);
+}
 
 .card { margin: 0; padding: 20px; border-radius: 20px; background: var(--surface); }
 
@@ -523,9 +573,10 @@ button { font: inherit; color: inherit; }
   #app:has([data-banner]) .home .status-ok { padding-block: 8px; }
   #app:has([data-banner]) .home .actions { padding-top: 10px; }
   #app:has([data-banner]) .home .family { margin-top: 10px; padding-top: 8px; row-gap: 6px; }
-  #app:has([data-banner]) .helper__badge { width: 72px; height: 72px; margin-top: 8px; }
-  #app:has([data-banner]) .helper__badge .icon { width: 44px; height: 44px; }
-  #app:has([data-banner]) .helper .actions { padding-top: 12px; }
+  #app:has([data-banner]) .helper { padding-block: 0 6px; }
+  #app:has([data-banner]) .helper__title { margin-block: 6px; font-size: 28px; }
+  #app:has([data-banner]) .helper__intro { padding-block: 8px; font-size: 18px; }
+  #app:has([data-banner]) .helper .actions { gap: 10px; padding-top: 10px; }
 }
 
 @media (max-height: 759px) {
@@ -818,3 +869,151 @@ button { font: inherit; color: inherit; }
 
 .call__name { margin: 24px 0 8px; font-size: 34px; line-height: 1.2; }
 .call__status { margin: 0; font-size: 26px; font-variant-numeric: tabular-nums; }
+
+/* Rozmowa z Anną i podgląd zdjęcia: przycisk zaraz pod treścią (nie na dole ekranu, gdzie leży karta Pomocnika);
+   wysłane zdjęcie w dymku po prawej */
+.actions--inline { margin-top: 0; }
+.bubble--out {
+  align-self: flex-end;
+  max-width: 70%;
+  padding: 6px 6px 6px;
+  border-radius: 22px 22px 6px 22px;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.bubble__photo { display: block; width: min(200px, 52vw); aspect-ratio: 4 / 3; overflow: hidden; border-radius: 16px; }
+.bubble__photo .photo { display: block; width: 100%; height: 100%; }
+.bubble--out .bubble__time { padding: 2px 10px 0; color: var(--on-primary); }
+
+/* Galeria: trzy kolumny zdjęć z podpisami; podgląd: duże zdjęcie i „Wyślij” */
+.gallery__title, .preview__title { margin-bottom: 4px; }
+.gallery__hint, .preview__to { margin: 0 0 14px; color: var(--text-muted); }
+
+.photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 10px; margin: 0; padding: 0; list-style: none; }
+
+.photo-tile {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.photo-tile .photo { display: block; width: 100%; aspect-ratio: 1; border-radius: 16px; }
+.photo-tile__label { font-size: 18px; font-weight: 700; line-height: 1.2; text-align: center; }
+
+.preview__photo { overflow: hidden; border-radius: 20px; }
+.preview__photo .photo { display: block; width: 100%; aspect-ratio: 3 / 2; max-height: 30dvh; }
+
+/* Ilustracje zdjęć (parts/photos.js) */
+.ph-sky { fill: var(--photo-sky); }
+.ph-sky-deep { fill: var(--photo-sky-deep); }
+.ph-sun { fill: var(--photo-sun); }
+.ph-hill { fill: var(--photo-hill); }
+.ph-grass { fill: var(--photo-grass); }
+.ph-grass-dark { fill: var(--photo-grass-dark); }
+.ph-leaf { fill: var(--photo-leaf); }
+.ph-soil { fill: var(--photo-soil); }
+.ph-wood { fill: var(--photo-wood); }
+.ph-bark { fill: var(--photo-bark); }
+.ph-pink { fill: var(--photo-pink); }
+.ph-violet { fill: var(--photo-violet); }
+.ph-yellow { fill: var(--photo-yellow); }
+.ph-water { fill: var(--photo-water); }
+.ph-wall { fill: var(--photo-wall); }
+.ph-floor { fill: var(--photo-floor); }
+.ph-ginger { fill: var(--photo-ginger); stroke: var(--photo-ginger); }
+.ph-ginger-dark { fill: var(--photo-ginger-dark); }
+.ph-cream { fill: var(--photo-cream); }
+.ph-icing { fill: var(--photo-icing); }
+.ph-plate, .ph-sail { fill: var(--surface); }
+.ph-dog { fill: var(--photo-dog); stroke: var(--photo-dog); }
+.ph-dog-dark { fill: var(--photo-dog-dark); }
+.ph-dark { fill: var(--photo-dark); }
+.ph-collar { stroke: var(--photo-sky-deep); }
+.ph-stem { fill: none; stroke: var(--photo-leaf); stroke-width: 2; }
+.ph-wave { fill: none; stroke: var(--photo-sky); stroke-width: 1.6; stroke-linecap: round; }
+.ph-whisker { fill: none; stroke: var(--photo-dark); stroke-width: 0.8; stroke-linecap: round; }
+
+/* Prowadzenie Pomocnika (parts/guide.js): warstwa nad ekranem, pod paskiem nawigacji; dotknięć nie łapie (poza kartą).
+   Ramka wokół celu przyciemnia resztę ekranu swoim cieniem; położenie ramki, strzałki i karty ustawia JS. */
+.guide { position: fixed; z-index: 2; inset: 0; pointer-events: none; }
+
+.guide__ring {
+  position: fixed;
+  border-radius: 24px;
+  box-shadow: 0 0 0 4px var(--on-primary), 0 0 0 8px var(--primary),
+    0 0 0 100vmax color-mix(in srgb, var(--text) 62%, transparent);
+}
+
+.guide__arrow {
+  position: fixed;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: 0 0 0 3px var(--on-primary);
+}
+
+.guide__arrow[data-dir="up"] .icon { rotate: 180deg; }
+.guide__arrow .icon { width: 30px; height: 30px; stroke-width: 2.6; }
+
+/* Karta: na dole nad paskiem nawigacji albo u góry pod paskiem stanu (data-place, gdy na dole zasłoniłaby cel). */
+.guide__card {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 12px);
+  display: grid;
+  gap: 8px;
+  width: calc(min(100vw, 430px) - 24px);
+  margin-inline: auto;
+  padding: 12px 16px 14px;
+  border-radius: 24px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 0 0 2px var(--primary), 0 10px 28px color-mix(in srgb, var(--text) 35%, transparent);
+  pointer-events: auto;
+}
+
+.guide__card[data-place="top"] { top: calc(env(safe-area-inset-top) + 40px + 12px); bottom: auto; }
+.guide :focus-visible { outline-color: var(--primary); }
+
+.guide__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.guide__count { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--primary-dark); font-weight: 700; }
+.guide__count .ai-badge { font-size: 16px; vertical-align: 0; }
+.guide__text { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.3; }
+
+/* Podpowiedź po dotknięciu obok celu: łagodna, bez czerwieni. */
+.guide__hint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--warn-bg);
+  line-height: 1.3;
+}
+
+.guide__hint .icon { color: var(--warn); }
+.guide__end { display: grid; }
+.guide__end .btn-pill { justify-self: start; }
+.guide--done .guide__card { box-shadow: 0 0 0 2px var(--ok), 0 10px 28px color-mix(in srgb, var(--text) 35%, transparent); }
+.guide--done .guide__text { color: var(--ok); }
+.guide--done .btn { min-height: var(--tap-min); }
+.guide--done .btn .icon { width: 44px; height: 44px; padding: 10px; }
+
+/* Niski telefon: mniejsza karta, żeby razem z celem zmieściła się nad paskiem nawigacji. */
+@media (max-height: 699px) {
+  .guide__card { gap: 4px; padding-block: 8px 10px; }
+  .guide__text { font-size: 22px; }
+}

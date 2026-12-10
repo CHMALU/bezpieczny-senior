@@ -135,6 +135,7 @@ button { font: inherit; color: inherit; }
 }
 
 .panel__row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.panel__starts { display: grid; gap: 8px; }
 
 .btn {
   display: inline-flex;
