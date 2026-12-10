@@ -17,9 +17,31 @@ test('oferta: hasło, ceny, stopka, zrzuty; bez zapytań na zewnątrz i bez form
   await expect(page.getByText('79 zł jednorazowo')).toBeVisible();
   await expect(page.getByText(COPY.footer)).toBeVisible();
   await expect(page.locator('form, input, textarea, select')).toHaveCount(0);
-  await page.evaluate(() => Promise.all([...document.images].map((img) => img.decode())));
+  // Zrzuty niżej na stronie wczytują się leniwie: tu wszystkie od razu, żeby sprawdzić, że każdy plik istnieje.
+  await page.evaluate(() => Promise.all([...document.images].map((img) => {
+    img.loading = 'eager';
+    return img.decode();
+  })));
   expect(await page.locator('img').evaluateAll((imgs) => imgs.filter((img) => !img.naturalWidth).length)).toBe(0);
   expect(external()).toEqual([]);
+});
+
+test('oferta: cztery moduły ze zrzutami, sekcja „Zdalna pomoc” z zabezpieczeniami, pytania o Anty-AI i obcych', async ({ page }) => {
+  await page.goto('oferta/');
+  const modules = page.locator('#funkcje .module');
+  await expect(modules).toHaveCount(4);
+  for (const module of await modules.all()) await expect(module.locator('img')).toHaveCount(1);
+  const remote = page.getByRole('region', { name: 'Zdalna pomoc, tylko za zgodą' });
+  await expect(remote).toBeVisible();
+  await expect(remote.locator('img')).toHaveCount(3);
+  for (const guard of ['Zgoda za każdym razem', 'Tylko sparowana rodzina', 'Banki zasłonięte', 'Najwyżej 15 minut']) {
+    await expect(remote.getByRole('heading', { name: guard })).toBeVisible();
+  }
+  await expect(page.getByRole('navigation', { name: 'Sekcje strony' }).getByRole('link', { name: 'Zdalna pomoc' }))
+    .toHaveAttribute('href', '#zdalna-pomoc');
+  const faq = page.locator('.faq summary');
+  await expect(faq.filter({ hasText: 'Czy Anty-AI wykryje każdy fałszywy film?' })).toHaveCount(1);
+  await expect(faq.filter({ hasText: 'Czy ktoś obcy może się połączyć zdalnie?' })).toHaveCount(1);
 });
 
 test('oferta: „Wypróbuj 30 dni za darmo” otwiera okno „To prototyp”, „Zamknij” je zamyka', async ({ page }) => {
