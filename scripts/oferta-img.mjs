@@ -78,7 +78,7 @@ try {
   await step(senior, 'ai-asked', '[data-screen=feed]');
   await anna.locator('[data-notice=antyai]').waitFor();
 
-  // Scenariusz SMS: powiadomienie na pulpicie, rozmowa z kartą Tarczy, blokada linku, „Mama dzwoni” u Anny.
+  // Scenariusz SMS: powiadomienie na pulpicie, rozmowa z kartą Tarczy, blokada linku, połączenie od mamy u Anny.
   await step(senior, 'sms', '[data-banner]');
   await shot(senior, 'sms');
   await step(senior, 'thread', '[data-screen=thread]');
