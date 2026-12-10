@@ -135,8 +135,10 @@ npm run test:e2e     # testy w przeglądarce (Playwright, Chromium); serwer test
 
 Testy wersji opublikowanej: `BASE_URL=https://chmalu.github.io/bezpieczny-senior/ npm run test:e2e`.
 
-Zrzuty ekranu każdego kroku (telefon 390×844 i widok demo 1920×1080, domyślnie z wersji na żywo do `zrzuty/`) i kod QR
-do aplikacji seniora (PNG 1024 px):
+Zrzuty ekranu każdego kroku trzech scenariuszy (telefon 390×844 i widok demo 1920×1080: `telefon-sms-01-launcher.png`,
+`demo-pomocnik-03-messages.png`, `demo-antyai-…`), trzy zrzuty zdalnej pomocy w widoku demo (`demo-zdalna-…`) oraz
+cała strona sprzedażowa i panel firmy (`oferta.png`, `firma.png`, 1280 px szerokości); domyślnie z wersji na żywo do
+`zrzuty/`, stare pliki trzeba usunąć ręcznie. Kod QR do aplikacji seniora (PNG 1024 px):
 
 ```sh
 node scripts/screenshots.mjs [adres] [katalog]
