@@ -101,7 +101,8 @@ test('zdarzenie „Zapytaj rodzinę”: tylko typ, rodzaj filmu i czas, bez tre�
   const { ad } = FEED.posts;
   for (const secret of [ad.domain, ad.author, ad.headline, ad.presenter, 'Wiśniewski']) assert.ok(!json.includes(secret));
   const family = familyReduce(initialFamilyState(), { type: event.type, payload: event });
-  assert.equal(family.notices[0].text, 'Mama pyta, czy film na Facebooku jest prawdziwy.');
+  assert.equal(family.notices[0].title, 'Mama pyta o film');
+  assert.equal(family.notices[0].text, 'Czy film na Facebooku jest prawdziwy?');
   assert.equal(makeEvent(EV.SMS_SUSPICIOUS).scamType, base.makeEvent(EV.SMS_SUSPICIOUS).scamType);
 });
 

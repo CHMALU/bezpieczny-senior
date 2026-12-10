@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { COPY, SCAM_SMS } from '../../shared/data.js';
-import { FAMILY_COPY, NOTICE_TEXT } from '../../shared/data-rodzina.js';
+import { FAMILY_COPY, NOTICE_TEXT, NOTICE_TITLE, MAMA } from '../../shared/data-rodzina.js';
 import { STEP_LABELS } from '../../shared/scenario.js';
 import { expectNoA11yViolations, guardExternalRequests } from './helpers.mjs';
 
@@ -16,7 +16,7 @@ const stepButton = (page, step) =>
 const notice = (page, kind) => anna(page).locator(`[data-notice=${kind}]`);
 const LABEL = 'dopłata do paczki';
 
-test('telefon Anny: obok seniora, powiadomienia z kroków SMS bez treści i numeru, „Mama dzwoni”, reset, a11y', async ({ page }) => {
+test('telefon Anny: obok seniora, powiadomienia z kroków SMS bez treści i numeru, połączenie od mamy, reset, a11y', async ({ page }) => {
   const external = guardExternalRequests(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('');
@@ -29,16 +29,28 @@ test('telefon Anny: obok seniora, powiadomienia z kroków SMS bez treści i nume
   expect(Math.abs(a.y - s.y)).toBeLessThan(1);
   expect(a.height).toBeCloseTo(s.height, 0);
 
-  // SMS przychodzi → powiadomienie u góry i na liście.
+  // SMS przychodzi → powiadomienie u góry i na liście (tytuł, opis; najnowsze z tłem „nowe”), licznik tygodnia.
   await panelButton(page, COPY.demoStart).click();
+  await expect(notice(page, 'sms')).toContainText(NOTICE_TITLE.sms());
   await expect(notice(page, 'sms')).toContainText(NOTICE_TEXT.sms(LABEL));
-  await expect(anna(page).locator('[data-heads]')).toContainText(NOTICE_TEXT.sms(LABEL));
+  await expect(notice(page, 'sms')).toHaveClass(/notice--new/);
+  const heads = anna(page).locator('[data-heads]');
+  await expect(heads).toContainText(NOTICE_TITLE.sms());
+  await expect(heads).toContainText(NOTICE_TEXT.sms(LABEL));
+  await expect(anna(page).locator('.week__list')).toContainText('48 sprawdzonych wiadomości');
+  await expect(anna(page).locator('.week__list')).toContainText('3 zatrzymane oszustwa');
+  // W demo powiadomienie u góry zostaje do następnego kroku seniorki (puenta kroku nie znika po kilku sekundach).
+  await stepButton(page, 'inbox').click();
+  await expect(heads.locator('button')).toHaveCount(0);
   await stepButton(page, 'blocked').click();
   await expect(notice(page, 'link')).toContainText(NOTICE_TEXT.link());
+  await expect(notice(page, 'link')).toHaveClass(/notice--new/);
+  await expect(notice(page, 'sms')).not.toHaveClass(/notice--new/);
 
-  // Telefon do Anny → „Mama dzwoni”; seniorka się rozłącza → koniec połączenia u Anny.
+  // Telefon do Anny → połączenie przychodzące od „Mama”; seniorka się rozłącza → koniec połączenia u Anny.
   await stepButton(page, 'call').click();
   const call = anna(page).locator('[data-screen=family-call]');
+  await expect(call.getByRole('heading', { level: 1 })).toHaveText(MAMA.name);
   await expect(call).toContainText(FAMILY_COPY.callIncoming);
   await expect(call).toContainText(FAMILY_COPY.callAfterScam(LABEL));
   await expectNoA11yViolations(page);
@@ -62,14 +74,21 @@ test('telefon Anny: obok seniora, powiadomienia z kroków SMS bez treści i nume
   expect(external()).toEqual([]);
 });
 
-test('telefon Anny samodzielnie: „Zdalna pomoc” wysyła prośbę, „Zadzwoń do mamy” i „Rozłącz”, a11y', async ({ page }) => {
+test('telefon Anny samodzielnie: „Zdalna pomoc” wysyła prośbę, „Zadzwoń” i „Rozłącz”, a11y', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('rodzina/');
+  // Rozmiary zwykłej aplikacji: przyciski w jednym wierszu, po 48 px.
+  for (const name of [FAMILY_COPY.btnCallMama, FAMILY_COPY.btnRemote]) {
+    expect((await page.getByRole('button', { name }).boundingBox()).height).toBe(48);
+  }
   await page.getByRole('button', { name: FAMILY_COPY.btnRemote }).click();
   await expect(page.getByText(FAMILY_COPY.remoteSent)).toBeVisible();
+  await expect(page.getByRole('button', { name: FAMILY_COPY.btnRemoteSent })).toHaveAttribute('aria-disabled', 'true');
   await page.getByRole('button', { name: FAMILY_COPY.btnCallMama }).click();
-  await expect(page.locator('[data-screen=family-call]')).toContainText(FAMILY_COPY.callConnecting);
+  const call = page.locator('[data-screen=family-call]');
+  await expect(call.getByRole('heading', { level: 1 })).toHaveText(MAMA.name);
+  await expect(call).toContainText(FAMILY_COPY.callConnecting);
   await expectNoA11yViolations(page);
   await page.getByRole('button', { name: FAMILY_COPY.btnHangUp }).click();
   await expect(page.locator('[data-screen=family-home]')).toBeVisible();

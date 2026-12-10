@@ -21,13 +21,16 @@
       <footer class="demo__footer">Prototyp edukacyjny na zajęcia, niezwiązany z InPost ani Meta.</footer>
     </div>
     <main class="stage">
+      <!-- Podpisy nad telefonami: sala od razu wie, czyj jest który ekran (wysokość: LABEL_H w demo/layout.js). -->
       <div class="device-slot" data-slot="senior">
+        <p class="device-label"><strong>Halina</strong>, 75 lat</p>
         <div class="device">
           <iframe title="Telefon seniora" src="senior/?demo=1" width="390" height="844" allow="autoplay"></iframe>
         </div>
       </div>
       <!-- Telefon dziecka: aplikacja rodziny (powiadomienia z magistrali, bez treści SMS-a). -->
       <div class="device-slot" data-slot="rodzina">
+        <p class="device-label"><strong>Anna</strong>, córka</p>
         <div class="device">
           <iframe title="Telefon Anny" src="rodzina/?demo=1" width="390" height="844"></iframe>
         </div>

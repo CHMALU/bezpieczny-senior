@@ -4,9 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ekran mamy (podgląd zdalnej pomocy)</title>
-  <!-- Podgląd ekranu seniorki u Anny (rodzina/mirror.js): tylko style aplikacji seniorki, bez skryptów. Treść (HTML #app
-       z ramek magistrali) wstawia telefon Anny; ramka ma sandbox bez skryptów, a body jest inert (nic się nie klika).
-       Adresy względne jak w senior/index.html (base), animacje i przejścia wyłączone (każda ramka podmienia DOM). -->
+  <!-- Podgląd ekranu seniorki u Anny (rodzina/mirror.js): tylko style aplikacji seniorki, te same arkusze w tej samej
+       kolejności co w senior/index.html (pilnuje tests/unit/rodzina.test.mjs), bez skryptów. Treść (HTML #app z ramek
+       magistrali) wstawia telefon Anny; ramka ma sandbox bez skryptów, a body jest inert (nic się nie klika). Adresy
+       względne jak w senior/index.html (base), animacje i przejścia wyłączone (każda ramka podmienia DOM). -->
   <base href="../senior/">
   <meta name="robots" content="noindex">
   <link rel="stylesheet" href="../shared/fonts.css">
@@ -16,6 +17,7 @@
   <link rel="stylesheet" href="sms.css">
   <link rel="stylesheet" href="motion.css">
   <link rel="stylesheet" href="antyai.css">
+  <link rel="stylesheet" href="feed.css">
   <link rel="stylesheet" href="remote.css">
   <style>
     *, *::before, *::after { animation: none !important; transition: none !important; }

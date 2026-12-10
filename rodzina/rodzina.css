@@ -1,4 +1,7 @@
-/* Aplikacja rodziny (telefon Anny). Kolory tylko z ../shared/tokens.css; czerwień tylko przy oszustwie i „Rozłącz”. */
+/* Aplikacja rodziny (telefon Anny). Kolory z ../shared/tokens.css; czerwień tylko przy oszustwie i „Rozłącz”.
+   Anna nie jest seniorką: rozmiary zwykłej aplikacji na telefon (tokeny rozmiarów seniora z tokens.css nie obowiązują).
+   Pismo: 3 rozmiary (22 tytuł, 16 treść, 14 opis i metadane), 2 grubości (400, 600). Promienie według ról:
+   powierzchnia 16, notatka i komunikat 8, przycisk, awatar i ikona okrągłe (999). */
 *, *::before, *::after { box-sizing: border-box; }
 
 html {
@@ -14,16 +17,27 @@ body {
   min-height: 100dvh;
   color: var(--text);
   font-family: var(--font);
-  font-size: 18px;
+  font-size: 16px;
   line-height: 1.4;
 }
 
 button { font: inherit; color: inherit; }
+strong { font-weight: 600; }
 
 :focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
 
 #app {
   --nav-h: 48px;
+  --fs-title: 22px;
+  --fs-body: 16px;
+  --fs-meta: 14px;
+  --r-surface: 16px;
+  --r-note: 8px;
+  --r-round: 999px;
+  /* Ekran połączenia udaje systemowy: zielony „Odbierz” i czerwony „Rozłącz” jaśniejsze niż tokeny, żeby koła
+     odcinały się od ciemnego tła (3,4:1 i 3,1:1; biała ikona 3,4:1 i 3,8:1). Podpisy są białe na tle. */
+  --call-answer: #2E9E4F;
+  --call-hangup: #E64C42;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -38,25 +52,25 @@ button { font: inherit; color: inherit; }
 #app[data-surface="call"] :focus-visible { outline-color: var(--on-primary); }
 
 .view { flex: 1; display: flex; flex-direction: column; }
-.screen { flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 4px 16px 20px; }
-.icon { flex: none; width: 24px; height: 24px; }
-.mark { flex: none; width: 28px; height: 28px; color: var(--primary); }
+.screen { flex: 1; display: flex; flex-direction: column; gap: 24px; padding: 4px 16px 20px; }
+.icon { flex: none; width: 20px; height: 20px; }
+.mark { flex: none; width: 24px; height: 24px; color: var(--primary); }
 .mark__check { stroke: var(--on-primary); }
 
-/* Pasek stanu (jak w aplikacji seniora) */
+/* Pasek stanu (systemowy, jak na Androidzie) */
 .statusbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 40px;
-  padding: 0 22px;
-  font-size: 17px;
+  height: 36px;
+  padding: 0 20px;
+  font-size: var(--fs-meta);
   font-weight: 600;
 }
 
 .statusbar time { font-family: var(--font-clock); font-variant-numeric: tabular-nums; }
 .statusbar__icons { display: flex; align-items: center; gap: 6px; }
-.statusbar__icons .icon { width: 18px; height: 18px; }
+.statusbar__icons .icon { width: 16px; height: 16px; }
 
 /* Pasek nawigacji Androida przypięty do dołu okna */
 .navbar {
@@ -74,96 +88,95 @@ button { font: inherit; color: inherit; }
 }
 
 .navbar__slot, .navbar__btn { display: grid; place-items: center; height: var(--nav-h); }
-.navbar__btn { padding: 0; border: 0; border-radius: 16px; background: none; cursor: pointer; }
+.navbar__btn { padding: 0; border: 0; border-radius: var(--r-round); background: none; cursor: pointer; }
+.navbar__btn .icon { width: 24px; height: 24px; }
 .navbar__btn:active { background: color-mix(in srgb, currentColor 14%, transparent); }
 .navbar__btn:focus-visible { outline-offset: -5px; }
 
 /* Nagłówek aplikacji */
-.appbar { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 700; color: var(--primary-dark); }
-.appbar__role {
-  margin-left: auto;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: var(--bubble);
-  font-size: 16px;
+.appbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin: 0 0 -8px;
+  font-weight: 600;
+  color: var(--primary-dark);
 }
 
-.card {
-  padding: 16px;
-  border-radius: 20px;
-  background: var(--surface);
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--text) 12%, transparent);
-}
-
-/* Karta mamy: stan ochrony i dwa przyciski */
-.mama { display: grid; gap: 12px; }
-.mama__head { display: flex; align-items: center; gap: 14px; }
+/* Mama: kontakt bez karty (awatar, imię, stan Tarczy) i dwa przyciski w jednym wierszu. */
+.mama { display: grid; gap: 16px; }
+.mama__head { display: flex; align-items: center; gap: 12px; }
 
 .avatar {
   flex: none;
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--r-round);
   background: var(--bubble);
   color: var(--primary-dark);
-  font-size: 26px;
-  font-weight: 800;
+  font-size: var(--fs-title);
+  font-weight: 600;
 }
 
-.mama__name { margin: 0; font-size: 24px; line-height: 1.2; }
+.mama__name { margin: 0; font-size: var(--fs-title); font-weight: 600; line-height: 1.25; }
 
 .mama__status {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 4px 0 0;
+  margin: 2px 0 0;
   color: var(--ok);
-  font-weight: 700;
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  text-wrap: balance;
 }
 
-.mama__status .mark { width: 22px; height: 22px; color: var(--ok); }
-.mama__hint { margin: -4px 0 0; font-size: 16px; color: var(--text-muted); }
-.mama__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mama__actions { display: flex; gap: 8px; }
 
 .btn {
+  flex: 1 1 auto;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  min-height: 64px;
-  padding: 8px 12px;
+  min-height: 48px;
+  padding: 0 16px;
   border: 0;
-  border-radius: 16px;
+  border-radius: var(--r-round);
   background: var(--primary);
   color: var(--on-primary);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.2;
-  text-align: left;
+  white-space: nowrap;
   cursor: pointer;
 }
 
 .btn:active { background: var(--primary-dark); }
-.btn--secondary { background: var(--surface); color: var(--primary-dark); box-shadow: inset 0 0 0 2px var(--primary); }
-.btn--secondary:active { background: var(--bubble); }
+.btn--tonal { background: var(--bubble); color: var(--primary-dark); }
+.btn--tonal:active { background: color-mix(in srgb, var(--bubble), var(--primary) 14%); }
+.btn[aria-disabled="true"] { color: var(--text-muted); cursor: default; }
 
+/* Notatka pod przyciskami: czekanie na zgodę mamy (neutralnie) albo odmowa (bursztyn, bez czerwieni). */
 .remote-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   margin: 0;
   padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--ok-bg);
-  color: var(--ok);
-  font-size: 16px;
+  border-radius: var(--r-note);
+  background: var(--bubble);
+  color: var(--text);
+  font-size: var(--fs-meta);
 }
 
-/* Mama nie zgodziła się na zdalną pomoc: łagodnie, bez czerwieni. */
+.remote-note .icon { margin-top: 1px; color: var(--primary-dark); }
 .remote-note--declined { background: var(--warn-bg); color: var(--warn); }
 
 /* Zdalna pomoc: ekran „Ekran mamy” z podglądem (rodzina/mirror.js). Pudełko podglądu zajmuje resztę wysokości;
    ekran mamy (ramka zmniejszona transform: scale()) leży w nim wyśrodkowany, więc nie wpływa na układ. */
-.remote { gap: 10px; padding-bottom: 12px; }
-.remote__head { display: flex; align-items: center; gap: 10px; color: var(--primary-dark); }
-.remote__title { margin: 0; font-size: 24px; line-height: 1.2; }
+.remote { gap: 8px; padding-bottom: 12px; }
+.remote__head { display: flex; align-items: center; gap: 8px; color: var(--primary-dark); }
+.remote__title { margin: 0; font-size: var(--fs-title); font-weight: 600; line-height: 1.25; }
 
 .remote__live {
   display: inline-flex;
@@ -171,16 +184,16 @@ button { font: inherit; color: inherit; }
   gap: 6px;
   margin-left: auto;
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: var(--r-round);
   background: var(--ok-bg);
   color: var(--ok);
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--fs-meta);
+  font-weight: 600;
 }
 
 .remote__live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-.remote__hint { margin: 0; font-size: 15px; line-height: 1.3; color: var(--text-muted); }
-.mirror { position: relative; flex: 1 1 0; min-height: 0; }
+.remote__hint { margin: 0; font-size: var(--fs-meta); line-height: 1.3; color: var(--text-muted); }
+.mirror { position: relative; flex: 1 1 0; min-height: 0; margin-top: 4px; }
 
 .mirror__screen {
   position: absolute;
@@ -189,7 +202,7 @@ button { font: inherit; color: inherit; }
   width: 100%;
   height: 100%;
   overflow: hidden;
-  border-radius: 18px;
+  border-radius: var(--r-surface);
   background: var(--bg);
   box-shadow: 0 0 0 3px var(--primary), 0 8px 24px color-mix(in srgb, var(--text) 30%, transparent);
   translate: -50% 0;
@@ -228,23 +241,63 @@ button { font: inherit; color: inherit; }
   to { transform: scale(1.4); opacity: 0; }
 }
 
-.remote__banks { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; color: var(--text-muted); }
-.remote__banks .icon { width: 20px; height: 20px; }
-.remote__end { justify-content: center; }
+.remote__banks { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; font-size: var(--fs-meta);
+  color: var(--text-muted); }
+.remote__banks .icon { width: 18px; height: 18px; }
+.remote__end { flex: none; }
 
-/* Powiadomienia */
-h2 { margin: 0 0 8px; font-size: 20px; color: var(--primary-dark); }
-.notices__list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+/* Sekcje: tytuł 16 px, waga i kolor zamiast rozmiaru. */
+h2 { margin: 0 0 8px; font-size: var(--fs-body); font-weight: 600; color: var(--primary-dark); }
+
+/* Powiadomienia: jedna powierzchnia, wiersze z separatorem (jak lista powiadomień w aplikacji banku). */
+.notices__card {
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+  border-radius: var(--r-surface);
+  background: var(--surface);
+}
+
+.notices__day {
+  margin: 0;
+  padding: 10px 16px 2px;
+  color: var(--text-muted);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+}
+
+.notices__list { margin: 0; padding: 0; list-style: none; }
 
 .notice {
+  position: relative;
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: start;
-  gap: 10px;
-  padding: 12px;
-  border-radius: 16px;
-  background: var(--surface);
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--text) 12%, transparent);
+  gap: 12px;
+  padding: 12px 16px;
+}
+
+/* Separator od tekstu (za ikoną), nie przez całą szerokość. */
+.notice + .notice::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 68px;
+  right: 0;
+  height: 1px;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+/* Najnowsze powiadomienie: tło „nowe” i kropka przy godzinie (jak nieprzeczytane). */
+.notice--new { background: color-mix(in srgb, var(--primary) 9%, var(--surface)); }
+
+.notice--new .notice__time::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin: 0 6px 1px 0;
+  border-radius: var(--r-round);
+  background: var(--primary);
 }
 
 .notice__icon {
@@ -252,7 +305,7 @@ h2 { margin: 0 0 8px; font-size: 20px; color: var(--primary-dark); }
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 50%;
+  border-radius: var(--r-round);
   background: var(--bubble);
   color: var(--primary-dark);
 }
@@ -261,25 +314,24 @@ h2 { margin: 0 0 8px; font-size: 20px; color: var(--primary-dark); }
 .notice--sms .notice__icon, .notice--link .notice__icon { background: var(--danger-bg); color: var(--danger-text); }
 .notice--reported .notice__icon { background: var(--ok-bg); color: var(--ok); }
 .notice--antyai .notice__icon { background: var(--warn-bg); color: var(--warn); }
-.notice__text { margin: 0; align-self: center; }
-.notice__time { font-family: var(--font-clock); font-size: 15px; color: var(--text-muted); }
-.notices__empty { margin: 0; padding: 12px; border-radius: 16px; background: var(--surface); color: var(--text-muted); }
-.notices__privacy { margin: 8px 0 0; font-size: 15px; color: var(--text-muted); }
+.notice__body { display: grid; gap: 2px; min-width: 0; }
+.notice__title { font-weight: 600; line-height: 1.3; }
+.notice__text { font-size: var(--fs-meta); line-height: 1.35; color: var(--text-muted); }
+.notice__time { font-family: var(--font-clock); font-size: var(--fs-meta); line-height: 1.6; color: var(--text-muted); }
+.notices__empty { margin: 0; color: var(--text-muted); }
+.notices__privacy { margin: 8px 0 0; font-size: var(--fs-meta); color: var(--text-muted); }
 
-/* Podsumowanie tygodnia: liczba nad podpisem */
-.week__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
-.stat { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 10px; border-radius: 16px;
-  background: var(--surface); }
-.stat dd { margin: 0; font-size: 28px; font-weight: 800; line-height: 1.1; color: var(--primary-dark); }
-.stat dt { font-size: 15px; line-height: 1.25; color: var(--text-muted); }
+/* Podsumowanie tygodnia: zwykła lista, liczba pogrubiona przed rzeczownikiem w dobrej formie. */
+.week__list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.week__list strong { font-variant-numeric: tabular-nums; color: var(--primary-dark); }
 
-.footer { margin: auto 0 0; padding-top: 8px; font-size: 14px; color: var(--text-muted); text-align: center; }
+.footer { margin: auto 0 0; padding-top: 8px; font-size: var(--fs-meta); color: var(--text-muted); text-align: center; }
 
 /* Powiadomienie Androida u góry ekranu (heads-up) */
 .heads {
   position: fixed;
   z-index: 4;
-  top: 44px;
+  top: 40px;
   left: 0;
   right: 0;
   max-width: 430px;
@@ -295,7 +347,7 @@ h2 { margin: 0 0 8px; font-size: 20px; color: var(--primary-dark); }
   width: 100%;
   padding: 12px 16px 14px;
   border: 0;
-  border-radius: 22px;
+  border-radius: var(--r-surface);
   background: var(--surface);
   color: var(--text);
   text-align: left;
@@ -304,30 +356,53 @@ h2 { margin: 0 0 8px; font-size: 20px; color: var(--primary-dark); }
   animation: heads-in 0.3s ease-out;
 }
 
-.heads__app { display: flex; align-items: center; gap: 6px; font-size: 15px; color: var(--text-muted); }
-.heads__app .mark { width: 18px; height: 18px; }
-.heads__title { font-weight: 700; }
+.heads__app { display: flex; align-items: center; gap: 6px; font-size: var(--fs-meta); color: var(--text-muted); }
+.heads__app .mark { width: 16px; height: 16px; }
+.heads__title { font-weight: 600; }
 
 @keyframes heads-in {
   from { opacity: 0; transform: translateY(-24px); }
   to { opacity: 1; transform: none; }
 }
 
-/* Połączenie */
-.call { justify-content: space-between; padding: 48px 20px 28px; text-align: center; }
-.call__who { display: grid; justify-items: center; gap: 8px; }
+/* Krótki komunikat na dole ekranu (snackbar), nad paskiem nawigacji. */
+.snack {
+  position: fixed;
+  z-index: 4;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 8px);
+  max-width: 430px;
+  margin-inline: auto;
+  padding: 0 12px;
+}
+
+.snack:empty { display: none; }
+
+.snack__text {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: var(--r-note);
+  background: var(--text);
+  color: var(--surface);
+  box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--text) 45%, transparent);
+}
+
+/* Połączenie: jak systemowy ekran połączenia (nazwa, stan pod nią, okrągłe przyciski z podpisem). */
+.call { justify-content: space-between; padding: 56px 24px 32px; text-align: center; }
+.call__who { display: grid; justify-items: center; gap: 6px; }
 
 .call__avatar {
   display: grid;
   place-items: center;
-  width: 128px;
-  height: 128px;
+  width: 104px;
+  height: 104px;
   margin-bottom: 16px;
-  border-radius: 50%;
+  border-radius: var(--r-round);
   background: var(--on-primary);
   color: var(--primary-dark);
-  font-size: 56px;
-  font-weight: 800;
+  font-size: 44px;
+  font-weight: 600;
 }
 
 .call__avatar--ringing { animation: ring 1.4s ease-out infinite; }
@@ -337,29 +412,49 @@ h2 { margin: 0 0 8px; font-size: 20px; color: var(--primary-dark); }
   to { box-shadow: 0 0 0 28px color-mix(in srgb, var(--on-primary) 0%, transparent); }
 }
 
-.call__title { margin: 0; font-size: 34px; line-height: 1.2; }
-.call__status { margin: 0; font-size: 22px; font-variant-numeric: tabular-nums; }
+.call__title { margin: 0; font-size: 30px; font-weight: 400; line-height: 1.2; }
+.call__status { margin: 0; font-variant-numeric: tabular-nums; }
 
 .call__context {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 16px 0 0;
+  margin: 20px 0 0;
   padding: 10px 14px;
-  border-radius: 14px;
+  border-radius: var(--r-note);
   background: var(--surface);
   color: var(--text);
-  font-size: 17px;
+  font-size: var(--fs-meta);
   text-align: left;
 }
 
 .call__context .icon { color: var(--danger-text); }
-.call__actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 14px; }
-.call__actions .btn { justify-content: center; min-height: 72px; border-radius: 36px; font-size: 20px; }
-.btn--answer { background: var(--ok); }
-.btn--answer:active { background: var(--primary-dark); }
-.btn--hangup { background: var(--danger); }
-.btn--hangup:active { background: var(--danger-text); }
+.call__actions { display: flex; justify-content: space-evenly; }
+
+.call-btn {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--on-primary);
+  font-size: var(--fs-meta);
+  cursor: pointer;
+}
+
+.call-btn__circle {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: var(--r-round);
+  background: var(--call-hangup);
+}
+
+.call-btn__circle .icon { width: 28px; height: 28px; }
+.call-btn--answer .call-btn__circle { background: var(--call-answer); }
+.call-btn:active .call-btn__circle { filter: brightness(0.85); }
 
 @media (prefers-reduced-motion: reduce) {
   .heads__card, .call__avatar--ringing, .mirror__tap { animation: none; }

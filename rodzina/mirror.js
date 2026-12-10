@@ -19,7 +19,7 @@ export const renderRemote = (remoteIcon) => `<section data-screen="family-remote
     </div>
   </div>
   <p class="remote__banks">${icon('blocked')}<span>${R.banks}</span></p>
-  <button type="button" class="btn btn--secondary remote__end" data-action="remote-end">${icon('cross')}`
+  <button type="button" class="btn btn--tonal remote__end" data-action="remote-end">${icon('cross')}`
   + `<span>${R.btnEndHelp}</span></button>
 </section>`;
 

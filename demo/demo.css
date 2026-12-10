@@ -4,6 +4,7 @@
   --scale: 1;
   --panel-w: 340px;
   --margin: 32px;
+  --label-h: 56px; /* podpis nad telefonem przy skali 1 */
   /* Okno do 680 px wysokości (np. projektor 1280×720 bez pełnego ekranu, z paskami przeglądarki): panel najciaśniej,
      mieści się od 600 px. */
   --panel-font: 14px;
@@ -46,10 +47,7 @@
 html, body { height: 100%; margin: 0; }
 
 body {
-  /* Spokojne tło: kremowe, z jaśniejszą poświatą za telefonem. */
-  background:
-    radial-gradient(900px 700px at 62% 45%, var(--surface), transparent 70%),
-    var(--bg);
+  background: var(--bg);
   color: var(--text);
   font-family: var(--font);
   font-size: var(--panel-font);
@@ -125,19 +123,20 @@ button { font: inherit; color: inherit; }
   color: var(--primary-dark);
 }
 
+/* Nazwa bieżącego scenariusza nad listą kroków. */
 .panel__subtitle {
-  margin: 4px 0 -6px;
-  font-size: 0.8em;
+  margin: 2px 0 -4px;
+  font-size: 1em;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
+  line-height: 1.25;
+  color: var(--primary-dark);
 }
 
 .panel__row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-/* Trzy starty scenariuszy niższe niż reszta przycisków: panel mieści się w 1280×600 i 1280×720. */
-.panel__starts { display: grid; gap: 2px; }
-.panel__starts .btn { min-height: calc(var(--btn-h) - 12px); padding-block: 0; }
+/* Trzy starty scenariuszy: bieżący wypełniony (btn--primary), pozostałe tonalne, z odstępem, żeby nie zlewały się
+   w jeden blok. Trochę niższe niż reszta przycisków: panel mieści się w 1280×600 i 1280×720. */
+.panel__starts { display: grid; gap: 6px; }
+.panel__starts .btn { min-height: calc(var(--btn-h) - 4px); padding-block: 0; }
 
 /* Start scenariusza: klawisz skrótu po prawej stronie przycisku. */
 .panel__starts .btn { justify-content: flex-start; }
@@ -198,12 +197,26 @@ button { font: inherit; color: inherit; }
 .switch:disabled:hover { background: var(--bubble); }
 .switch:disabled .switch__track { background: color-mix(in srgb, var(--text-muted) 35%, var(--bubble)); }
 
+/* Opis głosu widać tylko bez polskiego głosu (dlaczego przełącznik jest wyłączony); z głosem jest dla czytnika. */
 .panel__note {
   margin: -6px 0 0;
   font-size: 0.85em;
   color: var(--text-muted);
   text-align: right;
 }
+
+/* Legenda klawiszy: narzędzie prowadzącego, zwinięta pod „Klawisze”. */
+.panel__help { font-size: 14px; color: var(--text-muted); }
+
+.panel__help summary {
+  width: fit-content;
+  padding: 2px 4px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.panel__help summary:hover { color: var(--text); }
+.panel__help[open] summary { margin-bottom: 6px; }
 
 /* Gotowość do pracy bez internetu (demo.js, po instalacji service workera): drobna notka tuż pod klawiszami. Zwarta,
    bo w oknie 1280×600 panel mieści się z zapasem kilku pikseli. */
@@ -319,20 +332,41 @@ kbd {
 
 .kbd--arrow .icon { width: 15px; height: 15px; }
 
-/* Scena z telefonami. Miejsce na telefon zajmuje w układzie wymiary ramki po skali; sama ramka ma naturalny rozmiar
-   (ekran 390×844 + 16 px) i jest zmniejszona przez transform. */
+/* Scena z telefonami. Miejsce na telefon zajmuje w układzie wymiary ramki z podpisem po skali; sama ramka ma
+   naturalny rozmiar (ekran 390×844 + 16 px), a ramka i podpis są skalowane przez transform. */
 .stage { display: flex; align-items: center; gap: var(--margin); }
 
 .device-slot {
   position: relative;
   flex: none;
   width: calc(422px * var(--scale));
-  height: calc(876px * var(--scale));
+  height: calc((876px + var(--label-h)) * var(--scale));
 }
+
+/* Podpis nad telefonem: czytelny z końca sali (30 px przy skali 1, rośnie i maleje z telefonem). */
+.device-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  width: 422px;
+  height: var(--label-h);
+  margin: 0;
+  font-size: 30px;
+  line-height: 36px;
+  color: var(--text);
+  white-space: nowrap;
+  transform: scale(var(--scale));
+  transform-origin: 0 0;
+}
+
+.device-label strong { font-weight: 700; color: var(--primary-dark); }
 
 .device {
   position: absolute;
-  top: 0;
+  top: calc(var(--label-h) * var(--scale));
   left: 0;
   width: 422px;
   height: 876px;
