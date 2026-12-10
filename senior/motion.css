@@ -87,8 +87,8 @@
 .warning[data-checks] [data-check-state="done"] .check__done { animation: fade-in 240ms ease-out; }
 
 /* Po ostatnim sprawdzeniu przyciski pod kartą raz „mrugają” obwódką: teraz można działać */
-.warning[data-checks="finished"] ~ .actions .btn { animation: ready-ring 700ms ease-out; }
-.warning[data-checks="finished"] ~ .actions .btn + .btn { animation-delay: 90ms; }
+.conv:has(.warning[data-checks="finished"]) .conv__actions .btn { animation: ready-ring 700ms ease-out; }
+.conv:has(.warning[data-checks="finished"]) .conv__actions .btn + .btn { animation-delay: 90ms; }
 
 @keyframes ready-ring {
   from { outline: 4px solid color-mix(in srgb, var(--primary) 60%, transparent); outline-offset: 0; }
@@ -154,8 +154,8 @@
 }
 
 /* Reakcja na dotyk */
-.btn, .btn-pill, .thread-item__btn, .app-icon__tile, .link-struck, .photo-tile { transition: transform 100ms ease-out; }
-.btn:active, .btn-pill:active, .thread-item__btn:active, .photo-tile:active { transform: scale(0.97); }
+.btn, .btn-pill, .appbar__back, .thread-item__btn, .app-icon__tile, .link-struck, .photo-tile { transition: transform 100ms ease-out; }
+.btn:active, .btn-pill:active, .appbar__back:active, .thread-item__btn:active, .photo-tile:active { transform: scale(0.97); }
 .link-struck:active { transform: scale(0.97); }
 button.app-icon:active .app-icon__tile { transform: scale(0.9); }
 

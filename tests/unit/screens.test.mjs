@@ -80,6 +80,21 @@ test('lista: oszustwo na górze z etykietą tekstową, pod nim zwykłe rozmowy',
   for (const t of THREADS) assert.ok(text(html).includes(t.text), t.id);
 });
 
+test('lista: kółka z inicjałem kontaktu, podejrzany nadawca z tarczą, nieprzeczytana z licznikiem', () => {
+  const html = inbox.render(stateForStep('inbox'), env);
+  const li = (id) => new RegExp(`<li[^>]*data-thread="${id}"[^]*?</li>`).exec(html)[0];
+  assert.match(li(SCAM_SMS.id), /class="avatar avatar--scam"/);
+  assert.match(li(SCAM_SMS.id), /is-unread/);
+  assert.ok(text(/<span class="thread-item__count">[^]*?<\/span><\/span>/.exec(li(SCAM_SMS.id))[0]).includes(COPY.unread));
+  for (const t of THREADS) {
+    assert.match(li(t.id), new RegExp(`class="avatar avatar--${t.tint}"[^>]*>${t.name[0]}<`), t.id);
+    assert.doesNotMatch(li(t.id), /thread-item__count/, t.id);
+  }
+  assert.ok(text(html).includes(COPY.inboxShield));
+  const read = inbox.render({ ...stateForStep('inbox'), sms: 'read' }, env);
+  assert.doesNotMatch(read, /thread-item__count/);
+});
+
 test('wspólne Wiadomości: źródło każdej rozmowy (Anna przez WhatsApp, przychodnia i oszustwo przez SMS)', () => {
   assert.deepEqual(Object.fromEntries(THREADS.map((t) => [t.id, t.source])), { anna: 'WhatsApp', przychodnia: 'SMS' });
   assert.equal(SCAM_SMS.source, 'SMS');
@@ -143,19 +158,41 @@ test('karta ostrzeżenia: trzy sprawdzenia w stanie końcowym, każde z tekstem 
   }
 });
 
-test('rozmowa oszustwa: 🔊 „Przeczytaj” w pasku u góry obok „Wróć”, tylko gdy jest polski głos', () => {
+test('rozmowa oszustwa: 🔊 „Przeczytaj” w karcie Tarczy (czyta ostrzeżenie), tylko gdy jest polski głos', () => {
   assert.ok(!thread.render(stateForStep('thread'), env).includes('data-action="speak"'));
   const html = thread.render(stateForStep('thread'), { ...env, voiceAvailable: true });
-  const topbar = /<div class="topbar">[^]*?<\/div>/.exec(html)[0];
-  const speak = /<button type="button"[^>]*data-action="speak">[^]*?<\/button>/.exec(topbar)?.[0];
-  assert.ok(speak, 'przycisk w pasku u góry');
-  assert.ok(topbar.indexOf('data-action="back"') < topbar.indexOf('data-action="speak"'), 'po „Wróć”');
+  const card = /<div class="warning" data-warning>[^]*?<\/ul>/.exec(html)[0];
+  const speak = /<button type="button"[^>]*data-action="speak">[^]*?<\/button>/.exec(card)?.[0];
+  assert.ok(speak, 'przycisk w karcie ostrzeżenia');
+  assert.ok(card.indexOf('data-action="speak"') < card.indexOf(COPY.warningTitle), 'w nagłówku karty, nad tytułem');
   assert.match(speak, /<svg[^>]*aria-hidden="true"/, 'z ikoną');
   assert.equal(text(speak).trim(), COPY.btnSpeak);
   for (const t of THREADS) {
     const plain = thread.render(at(`#/thread/${t.id}`, 'inbox'), { ...env, voiceAvailable: true });
     assert.ok(!plain.includes('data-action="speak"'), `zwykła rozmowa ${t.id} bez 🔊`);
   }
+});
+
+test('rozmowa jak w aplikacji do SMS-ów: pasek z „Wróć”, kółkiem i nadawcą (numer tylko tam), dół bez pola do pisania', () => {
+  const html = thread.render(stateForStep('thread'), env);
+  const bar = /<header class="appbar">[^]*?<\/header>/.exec(html)[0];
+  assert.ok(bar.indexOf('data-action="back"') < bar.indexOf('avatar--scam'), '„Wróć”, potem kółko z tarczą');
+  assert.equal(text(/<h1[^>]*>[^]*?<\/h1>/.exec(bar)[0]).trim(), SCAM_SMS.from);
+  assert.ok(text(bar).includes(COPY.notInContacts));
+  assert.equal(html.split(SCAM_SMS.from).length, 2, 'numer nadawcy raz, w pasku u góry');
+  assert.ok(text(html).includes(COPY.today), 'separator dnia');
+  const bottom = /<div class="conv__bottom">[^]*$/.exec(html)[0];
+  assert.ok(text(bottom).includes(COPY.noReply));
+  assert.ok(bottom.indexOf('data-action="call-anna"') >= 0 && bottom.indexOf('data-action="delete-report"') >= 0);
+  assert.doesNotMatch(html, /<input|<textarea|contenteditable/);
+  const anna = thread.render(at('#/thread/anna', 'inbox'), env);
+  const annaBottom = /<div class="conv__bottom[^"]*">[^]*$/.exec(anna)[0];
+  assert.match(annaBottom, /data-action="add-photo" data-guide-target="add-photo"/, '„Dodaj zdjęcie” na dole, cel Pomocnika');
+  assert.ok(text(anna).includes(THREADS[0].day) && text(anna).includes(THREADS[0].clock), 'dzień i godzina');
+  assert.ok(!text(anna).includes(COPY.noReply));
+  const sent = thread.render({ ...at('#/thread/anna', 'inbox'), photoSent: 'kwiaty' }, env);
+  assert.ok(sent.indexOf('data-sent-photo') > sent.indexOf('data-bubble') && sent.indexOf('data-sent-photo') < sent.indexOf('conv__bottom'),
+    'wysłane zdjęcie pod wiadomością Anny, nad dołem');
 });
 
 test('zwykła rozmowa: jeden dymek z treścią, bez ostrzeżenia i bez „Usuń i zgłoś”', () => {

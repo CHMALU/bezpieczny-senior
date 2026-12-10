@@ -183,15 +183,22 @@ test('podwójne kliknięcie „Rozłącz” zostawia rozmowę z SMS-em (drugie n
   // Bez wejścia ekranu z przesunięciem drugie kliknięcie trafia dokładnie tam, gdzie leży przycisk rozmowy.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('senior/?demo=1#/home'); await goto(page, 'thread');
+  const callAnna = await page.getByRole('button', { name: COPY.btnCallAnna }).boundingBox();
   await page.getByRole('button', { name: COPY.btnCallAnna }).click();
   const hangUp = page.getByRole('button', { name: COPY.btnHangUp });
   const box = await hangUp.boundingBox();
-  await hangUp.dblclick();
+  // Punkt „Rozłącz” najbliżej środka „Zadzwoń do Anny” z rozmowy (dolne przyciski rozmowy leżą obok siebie).
+  const clamp = (v, lo, hi) => Math.min(Math.max(v, lo + 4), hi - 4);
+  const at = {
+    x: clamp(callAnna.x + callAnna.width / 2, box.x, box.x + box.width) - box.x,
+    y: clamp(callAnna.y + callAnna.height / 2, box.y, box.y + box.height) - box.y,
+  };
+  await hangUp.dblclick({ position: at });
   await expect(screen(page, 'thread')).toContainText(SCAM_SMS.text);
-  // Założenie testu: w miejscu „Rozłącz” rozmowa ma przycisk („Zadzwoń do Anny” albo, gdy rozmowa mieści się w oknie,
-  // „Usuń i zgłoś”), więc drugie kliknięcie by go trafiło.
+  // Założenie testu: w miejscu kliknięcia rozmowa ma przycisk („Zadzwoń do Anny” albo „Usuń i zgłoś”), więc drugie
+  // kliknięcie by go trafiło.
   const under = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-action]')?.dataset.action,
-    [box.x + box.width / 2, box.y + box.height / 2]);
+    [box.x + at.x, box.y + at.y]);
   expect(['call-anna', 'delete-report']).toContain(under);
   const types = await page.evaluate(() => window.__events.map((e) => e.type));
   expect(types).not.toContain('alert.sms-reported');

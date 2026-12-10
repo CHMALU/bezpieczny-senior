@@ -88,7 +88,7 @@ test.describe('polski głos', () => {
     expect(await spoken(page)).toEqual([COPY.warningSpeech]);
   });
 
-  test('🔊 w pasku u góry: ≥ 64 px, ikona i podpis; rozmowa mieści się nad paskiem nawigacji; dostępność', async ({ page }) => {
+  test('🔊 w karcie Tarczy: ≥ 64 px, ikona i podpis; rozmowa mieści się nad paskiem nawigacji; dostępność', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' }); // układ i axe bez czekania na pokaz sprawdzania
     await page.goto('senior/?demo=1#/home');
     await gotoStep(page, 'thread');
@@ -97,7 +97,7 @@ test.describe('polski głos', () => {
     expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(64);
     await expect(button.locator('svg')).toHaveCount(1);
     await expect(button).toHaveText(COPY.btnSpeak);
-    await expect(page.locator('.topbar [data-action=speak]')).toHaveCount(1);
+    await expect(page.locator('[data-warning] [data-action=speak]')).toHaveCount(1);
     // Projektor (ramka 390×844): rozmowa z przyciskami bez przewijania w żadną stronę, przyciski nad paskiem nawigacji.
     const size = await page.evaluate(() => ({
       width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight,

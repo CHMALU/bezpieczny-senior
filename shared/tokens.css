@@ -18,6 +18,9 @@
   --danger-bg: #FDECEA;
   --bubble: #E8EFEE;
   --link-struck: #5E6B67;
+  /* Kółka z inicjałem kontaktu w Wiadomościach (biała litera: 6,8:1 i 8,3:1); Anna ma --primary. */
+  --avatar-blue: #2D5B9A;
+  --avatar-violet: #5B3F8C;
 
   /* Pulpit: zrzut ekranu telefonu (One UI, ciemne niebo); tło poza zrzutem, białe podpisy i zegar z cieniem. */
   --wallpaper: #000000;

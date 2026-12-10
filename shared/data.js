@@ -14,8 +14,12 @@ export const COPY = {
   shieldSummary: 'Dziś sprawdzono 12 wiadomości i 4 strony.', shieldStopped: 'Dziś zatrzymano 1 oszustwo.',
   btnHelp: 'Pomóż mi', btnCallAnna: 'Zadzwoń do Anny',
   familyRow: 'Rodzina: Anna (córka)', familyHint: 'dostaje powiadomienia o oszustwach', btnCallShort: 'Zadzwoń',
-  // Nasze Wiadomości (ikona w doku pulpitu): SMS i WhatsApp w jednej liście.
-  inboxTitle: 'Wiadomości', inboxSources: 'SMS i WhatsApp w jednym miejscu',
+  // Nasze Wiadomości (ikona w doku pulpitu): SMS i WhatsApp w jednej liście, nad nią informacja o Tarczy.
+  inboxTitle: 'Wiadomości', inboxSources: 'SMS i WhatsApp w jednym miejscu', inboxShield: 'Chronione przez Tarczę',
+  // Rozmowa jak w zwykłej aplikacji do SMS-ów: pod nazwą nadawcy źródło (i „nie ma w kontaktach”), separator dnia,
+  // a zamiast pola do pisania przyciski albo zdanie, że odpowiedzieć się nie da.
+  notInContacts: 'Nie ma w kontaktach', today: 'Dziś', noReply: 'Na tę wiadomość nie można odpowiedzieć.',
+  warningFrom: 'Tarcza',
   // Licznik na ikonie Wiadomości czyta się „1 nieprzeczytana”; czas świeżej wiadomości w powiadomieniu i na liście.
   unread: 'nieprzeczytana', justNow: 'teraz',
   // Pomocnik (asystent AI): zawsze przedstawia się jako AI (znaczek i pierwsze zdanie) i nic nie klika sam. Pytanie
@@ -105,11 +109,13 @@ export const SCAM_SMS = {
   text: 'InPost: Twoja paczka zostala wstrzymana z powodu nieoplaconej doplaty 1,99 zl. Oplac do dzis: inpost-doplata.top/p/8213',
 };
 
-// Rozmowy w Wiadomościach; source: skąd przyszła wiadomość ('SMS' albo 'WhatsApp', etykieta tekstowa bez logo).
+// Rozmowy w Wiadomościach; source: skąd przyszła wiadomość ('SMS' albo 'WhatsApp', etykieta tekstowa bez logo);
+// time: czas na liście, day i clock: separator dnia i godzina pod dymkiem w rozmowie; tint: kolor kółka z inicjałem.
 export const THREADS = [
-  { id: 'anna', name: 'Anna (córka)', source: 'WhatsApp', text: 'Mamo, będę w niedzielę ok. 14', time: 'wczoraj' },
+  { id: 'anna', name: 'Anna (córka)', source: 'WhatsApp', text: 'Mamo, będę w niedzielę ok. 14', time: 'wczoraj',
+    day: 'Wczoraj', clock: '18:42', tint: 'teal' },
   { id: 'przychodnia', name: 'Przychodnia Zdrowie', source: 'SMS', text: 'Przypominamy o wizycie 12.12 o 10:30.',
-    time: 'pon.' },
+    time: 'pon.', day: 'Poniedziałek', clock: '9:15', tint: 'blue' },
 ];
 
 // Galeria zdjęć seniorki (ilustracje własne, senior/parts/photos.js; bez ludzi). Pomocnik prowadzi do GUIDE_PHOTO.
