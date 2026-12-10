@@ -273,9 +273,9 @@ test('panel wczytany po ramce: i tak pokazuje bieżący krok', async ({ page }) 
   await expectCurrent(page, 'launcher');
 });
 
-test('Głos: bez polskiego głosu przełącznik nieaktywny z opisem, bez błędów (Review Focus 3)', async ({ page }) => {
+test('Głos: bez nagrań i bez polskiego głosu przełącznik nieaktywny z opisem, bez błędów (Review Focus 3)', async ({ page }) => {
   const errors = collectErrors(page);
-  await stubVoice(page, { polish: false });
+  await stubVoice(page, { polish: false, clips: false });
   await openDemo(page);
   await expect(voiceSwitch(page)).toBeDisabled();
   await expect(page.getByText(COPY.demoNoVoice)).toBeVisible();
@@ -284,6 +284,18 @@ test('Głos: bez polskiego głosu przełącznik nieaktywny z opisem, bez błęd�
   await expect(phone(page).getByRole('button', { name: COPY.btnSpeak })).toHaveCount(0);
   expect(await spoken(page)).toEqual([]);
   expect(errors).toEqual([]);
+});
+
+// Komputer z projektorem: Chrome na Linuksie bez polskiego głosu syntezy, ale z nagraniami.
+test('Głos: bez polskiego głosu syntezy przełącznik działa, ramka czyta nagranie', async ({ page }) => {
+  await stubVoice(page, { polish: false });
+  await openDemo(page);
+  await expect(voiceSwitch(page)).toBeEnabled();
+  await expect(voiceSwitch(page)).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByText(COPY.demoNoVoice)).toBeHidden();
+  await stepButton(page, 'thread').click();
+  await expect.poll(() => spoken(page)).toEqual([COPY.warningSpeech]);
+  await expect(phone(page).getByRole('button', { name: COPY.btnSpeak })).toBeVisible();
 });
 
 test('Głos: przełącznik wyłącza czytanie w ramce, także po przeładowaniu ramki', async ({ page }) => {

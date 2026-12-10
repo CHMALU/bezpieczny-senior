@@ -139,7 +139,9 @@ for (const [width, height] of [[390, 844], [360, 640]]) {
       await expect(screen(page, SCREEN_OF[key])).toBeVisible();
       await expectGuideLayout(page, key);
       // Z podpowiedzią karta jest wyższa: dalej się mieści.
-      await page.mouse.click(width - 4, 20); // pasek stanu: dozwolony, bez podpowiedzi
+      // Pasek stanu: dozwolony, bez podpowiedzi. Kliknięcie w element, nie w punkt: z 🔊 karta jest wyższa i na
+      // niskim telefonie strona przewija się tak, że pasek stanu częściowo wychodzi poza okno.
+      await page.evaluate(() => document.querySelector('[data-clock]').click());
       await expect(page.locator('[data-guide-hint]')).toHaveCount(0);
       await page.evaluate(() => document.querySelector('[data-screen] h1, [data-screen] .pulpit').click());
       await expect(page.locator('[data-guide-hint]'), key).toBeVisible();
@@ -240,7 +242,7 @@ test('powiadomienie sprzed Pomocnika chowa się w trakcie prowadzenia i wraca po
 });
 
 test('bez polskiego głosu karta bez 🔊, reszta działa', async ({ page }) => {
-  await stubVoice(page, { polish: false });
+  await stubVoice(page, { polish: false, clips: false });
   await page.goto('senior/?demo=1');
   await gotoStep(page, 'help-gallery');
   await expect(card(page)).toContainText(COPY.guideSteps.gallery);

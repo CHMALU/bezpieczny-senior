@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { COPY } from '../../shared/data.js';
+import { CLIPS } from '../../shared/voice-clips.js';
 
 // axe liczy kontrast na ustalonych kolorach: najpierw czekamy na koniec skończonych animacji (wejście ekranu, pokaz
 // sprawdzania; nieskończone, np. tarcza „Telefon chroniony”, nie niosą tekstu). axe potrzebuje płynącego czasu:
@@ -41,12 +42,15 @@ export async function openStandalone(page) {
   await expect(page.locator('[data-screen=home]')).toBeVisible();
 }
 
-// Podmiana syntezy mowy przed skryptami strony (każda ramka ma własną). getVoices zwraca kopię window.__voices:
+// Podmiana głosu przed skryptami strony (każda ramka ma własną). Synteza: getVoices zwraca kopię window.__voices:
 // angielski i polski lokalny albo tylko angielski; test może dopisać głos i wysłać voiceschanged. speak dopisuje
 // tekst wypowiedzi do window.__spoken, cancel liczy window.__cancels. Utterance też podmieniona: prawdziwa
-// SpeechSynthesisUtterance przyjmuje tylko prawdziwe głosy.
-export const stubVoice = (page, { polish = true } = {}) => page.addInitScript((withPolish) => {
+// SpeechSynthesisUtterance przyjmuje tylko prawdziwe głosy. Nagrania (shared/voice-clips.js): play nic nie gra, tylko
+// dopisuje tekst nagrania do window.__spoken (adres do window.__played); clips: false = przeglądarka bez MP3.
+const CLIP_TEXTS = Object.fromEntries(Object.entries(CLIPS).map(([text, file]) => [file, text]));
+export const stubVoice = (page, { polish = true, clips = true } = {}) => page.addInitScript(([withPolish, texts]) => {
   window.__spoken = [];
+  window.__played = [];
   window.__cancels = 0;
   window.__voices = [{ name: 'English', lang: 'en-US', localService: true, default: true, voiceURI: 'en' }];
   if (withPolish) window.__voices.push({ name: 'Polski', lang: 'pl-PL', localService: true, default: false, voiceURI: 'pl' });
@@ -62,7 +66,16 @@ export const stubVoice = (page, { polish = true } = {}) => page.addInitScript((w
   window.SpeechSynthesisUtterance = class {
     constructor(text = '') { this.text = text; this.lang = ''; this.voice = null; }
   };
-}, polish);
+  if (!texts) {
+    HTMLMediaElement.prototype.canPlayType = () => '';
+    return;
+  }
+  HTMLMediaElement.prototype.play = function play() {
+    window.__played.push(this.src);
+    window.__spoken.push(texts[this.src.split('/').pop()] ?? this.src);
+    return Promise.resolve();
+  };
+}, [polish, clips ? CLIP_TEXTS : null]);
 
 // Polecenie panelu wysłane z drugiej instancji kanału (jak widok demo).
 export const sendCommand = (page, type, payload = {}) => page.evaluate(([t, p]) =>

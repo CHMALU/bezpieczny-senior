@@ -51,9 +51,11 @@ listę, z blokady do rozmowy, z połączenia jak „Rozłącz”). Lewy przycisk
 
 Widokiem demo sterują przyciski panelu albo klawisze (także pilot do slajdów i z kursorem w telefonie): `→`, `PageDown`,
 spacja dalej; `←`, `PageUp` wstecz; `1` start scenariusza SMS; `2` start Pomocnika; `3` start Trybu Anty-AI; `0` od nowa. Lista kroków w panelu
-pokazuje scenariusz, który właśnie trwa. Ostrzeżenie i kroki Pomocnika czyta polski głos przeglądarki (przełącznik
-„Głos” w panelu). Systemowe polskie głosy Linuksa (speech-dispatcher) Chrome pokazuje dopiero po
-uruchomieniu z `--enable-speech-dispatcher`; bez polskiego głosu przełącznik jest nieaktywny, a reszta działa.
+pokazuje scenariusz, który właśnie trwa. Ostrzeżenie i kroki Pomocnika czyta naturalny głos z nagrań MP3 (przełącznik
+„Głos” w panelu; zob. „Głos” niżej), więc nie zależy od głosów zainstalowanych w systemie. Tekst bez nagrania czyta
+polski głos przeglądarki (najpierw naturalny, np. „Google polski”, „Microsoft Zofia Online (Natural)”); bez nagrań
+i bez polskiego głosu przełącznik jest nieaktywny, a reszta działa. Chrome odtwarza dźwięk dopiero po pierwszym
+kliknięciu albo klawiszu na stronie (zasady autoodtwarzania), więc pokaz zaczyna się klawiszem albo przyciskiem panelu.
 
 Strona to statyczne pliki (HTML, CSS, moduły ES) bez kroku budowania i bez zapytań na zewnątrz. Wszystkie ścieżki są
 względne, więc działa też pod podkatalogiem (GitHub Pages: `/bezpieczny-senior/`).
@@ -79,6 +81,23 @@ Przy każdym wdrożeniu zmiany plików:
 
 Ikony PNG powstają z `icons/icon.svg` (jak ikona aplikacji na pulpicie: tarcza w kolorze `--primary` z białym ✓)
 poleceniem `npm run icons` (Chromium z Playwrighta).
+
+## Głos
+
+Stałe teksty czytane na głos (ostrzeżenie, odpowiedź Pomocnika, jego kroki, „Gotowe!”) są nagrane neuronową syntezą
+mowy: `audio/*.mp3` (mono, 48 kb/s, razem ok. 300 KB), mapa tekst → plik w `shared/voice-clips.js`, a odtwarza je
+`shared/voice.js`. Lista tekstów jest w `scripts/glos-teksty.mjs`; test `tests/unit/voice-clips.test.mjs` pilnuje, że
+każdy ma nagranie. Po zmianie czytanego tekstu (albo nowym miejscu czytania, dopisanym do `scripts/glos-teksty.mjs`):
+
+```sh
+python3 -m venv ~/.cache/bs-glos/venv && ~/.cache/bs-glos/venv/bin/pip install edge-tts piper-tts  # raz
+npm run glos                                       # nagrywa brakujące teksty tym samym głosem, usuwa zbędne pliki
+npm run glos -- --voice pl-PL-MarekNeural          # inny głos: wszystkie nagrania od nowa
+npm run glos -- --voice piper:pl_PL-gosia-medium   # Piper lokalnie (model .onnx w ~/.cache/bs-glos/piper)
+```
+
+Skrypt sam poprawia wpisy `audio/` w `ASSETS` w `sw.js`; przy wdrożeniu jak zwykle podbić `CACHE`. Domyślny głos to
+`pl-PL-ZofiaNeural` z `edge-tts` (usługa Microsoftu, wysyła tylko teksty interfejsu), tempo `-5%` (`--rate`).
 
 ## Uruchomienie i testy
 

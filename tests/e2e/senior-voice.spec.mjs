@@ -118,8 +118,8 @@ test.describe('polski głos', () => {
   });
 });
 
-test.describe('brak polskiego głosu (Review Focus 3)', () => {
-  test.beforeEach(async ({ page }) => { await stubVoice(page, { polish: false }); });
+test.describe('bez nagrań (przeglądarka bez MP3) i bez polskiego głosu (Review Focus 3)', () => {
+  test.beforeEach(async ({ page }) => { await stubVoice(page, { polish: false, clips: false }); });
 
   test('🔊 znika, nic nie czyta, bez błędów JS', async ({ page }) => {
     const errors = collectErrors(page);
@@ -151,11 +151,33 @@ test.describe('brak polskiego głosu (Review Focus 3)', () => {
   });
 });
 
-test('przeglądarka bez syntezy mowy: bez 🔊, scenariusz działa, bez błędów JS', async ({ page }) => {
+// Komputer z projektorem: Chrome na Linuksie bez polskiego głosu syntezy. Nagrania i tak czytają, 🔊 jest.
+test('bez polskiego głosu syntezy czytają nagrania: ostrzeżenie w demo i po 🔊, kroki Pomocnika', async ({ page }) => {
+  const errors = collectErrors(page);
+  await stubVoice(page, { polish: false });
+  await page.goto('senior/?demo=1#/home');
+  await gotoStep(page, 'thread');
+  await expect(screen(page, 'thread')).toContainText(SCAM_SMS.text);
+  await expect.poll(() => spoken(page)).toEqual([COPY.warningSpeech]);
+  await speakButton(page).click();
+  expect(await spoken(page)).toEqual([COPY.warningSpeech, COPY.warningSpeech]);
+  const played = await page.evaluate(() => window.__played);
+  expect(played).toHaveLength(2);
+  expect(played[0]).toMatch(/\/bezpieczny-senior\/audio\/[a-z0-9-]+\.mp3$/);
+  const file = await page.request.get(played[0]);
+  expect(file.ok()).toBe(true);
+  expect(file.headers()['content-type']).toBe('audio/mpeg');
+  await gotoStep(page, 'help-gallery');
+  await expect.poll(async () => (await spoken(page)).at(-1)).toBe(COPY.guideSteps.gallery);
+  expect(errors).toEqual([]);
+});
+
+test('przeglądarka bez syntezy mowy i bez MP3: bez 🔊, scenariusz działa, bez błędów JS', async ({ page }) => {
   const errors = collectErrors(page);
   await page.addInitScript(() => {
     Object.defineProperty(window, 'speechSynthesis', { configurable: true, get: () => undefined });
     Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable: true, get: () => undefined });
+    HTMLMediaElement.prototype.canPlayType = () => '';
   });
   await page.goto('senior/?demo=1#/home');
   await gotoStep(page, 'thread');

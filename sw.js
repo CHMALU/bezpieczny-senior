@@ -4,7 +4,7 @@
 // (prototyp jeszcze się zmienia, telefony mają dostać nową wersję), a jej odpowiedź od razu odświeża kopię w pamięci;
 // bez sieci albo gdy sieć nie odpowie w NETWORK_WAIT_MS, kopia z pamięci. Przy każdym wdrożeniu zmiany plików podbić
 // numer w CACHE (README): instalacja pobiera wtedy cały komplet na nowo, a aktywacja kasuje poprzednią wersję.
-const CACHE = "bs-v9";
+const CACHE = "bs-v10";
 const ASSETS = [
   "./",
   "./index.html",
@@ -67,6 +67,7 @@ const ASSETS = [
   "./shared/keys.js",
   "./shared/scenario.js",
   "./shared/voice.js",
+  "./shared/voice-clips.js",
   "./shared/tokens.css",
   "./shared/fonts.css",
   "./shared/fonts/atkinson-hyperlegible-next-latin.woff2",
@@ -75,7 +76,15 @@ const ASSETS = [
   "./icons/icon.svg",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
-  "./icons/maskable-512.png"
+  "./icons/maskable-512.png",
+  "./audio/uwaga-to-wyglada-na-d71d7966.mp3",
+  "./audio/dobrze-pokaze-pani-krok-2e0a9a2a.mp3",
+  "./audio/prosze-dotknac-ikony-wiadomosci-42e4bfcb.mp3",
+  "./audio/prosze-dotknac-rozmowy-z-75262596.mp3",
+  "./audio/prosze-dotknac-przycisku-dodaj-c1ca03b0.mp3",
+  "./audio/prosze-wybrac-zdjecie-kwiatow-b063005e.mp3",
+  "./audio/prosze-dotknac-wyslij-003c5453.mp3",
+  "./audio/gotowe-zdjecie-poszlo-do-c7778c6f.mp3"
 ];
 
 // Pod adresem chmalu.github.io są też inne strony z własnymi pamięciami: kasujemy tylko swoje starsze wersje.
