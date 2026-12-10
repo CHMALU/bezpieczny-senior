@@ -44,7 +44,7 @@ podpowiedź; „Ekran główny” i „Wstecz” kończą prowadzenie. Zdjęcia 
 
 Trzeci scenariusz w panelu, „Tryb Anty-AI: film na Facebooku” (klawisz `3`): na pulpicie ikona „Facebook” otwiera
 tablicę podobną do Facebooka (bez jego logo w aplikacji; osoby, posty i obrazki fikcyjne, rysowane w SVG). Obrazek grupy
-działkowców ma miękką etykietę „Bezpieczny Senior: może być zrobione przez AI” (dotknięcie: krótkie wyjaśnienie).
+działkowców ma miękką etykietę z tarczą „Może być zrobione przez AI” (dotknięcie: krótkie wyjaśnienie).
 Sponsorowany film-reklama z rysowanym „prezenterem z telewizji” po wjeździe w okno staje i dostaje nakładkę Bezpiecznego
 Seniora: „Uwaga: ten film może być fałszywy”, „Dlaczego?” (powody), „Zapytaj rodzinę” (zdarzenie `antyai.ask-family`
 z rodzajem `film-fb`, bez treści; telefon Anny: „Mama pyta, czy film na Facebooku jest prawdziwy.”), „Ukryj reklamę”

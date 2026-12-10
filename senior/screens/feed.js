@@ -1,11 +1,13 @@
 // Tablica w aplikacji społecznościowej (#/feed, ikona „Facebook” na pulpicie): jasna tablica jak w takiej aplikacji,
-// ale bez jej logo w środku. Posty fikcyjne i rysowane (parts/feed-art.js). Tryb Anty-AI działa na niej jako osobna
-// warstwa Bezpiecznego Seniora (zielona tarcza, wyraźnie inna niż tablica):
-// - obrazek grupy działkowców: miękka etykieta „może być zrobione przez AI” z wyjaśnieniem po dotknięciu;
+// ale bez jej logo w środku, krojem systemu telefonu. Posty fikcyjne i rysowane (parts/feed-art.js). Tryb Anty-AI działa
+// na niej jako osobna warstwa Bezpiecznego Seniora (zielona tarcza, krój aplikacji, wyraźnie inna niż tablica):
+// - obrazek grupy działkowców: miękka etykieta z tarczą „Może być zrobione przez AI” z wyjaśnieniem po dotknięciu;
 // - sponsorowany film-reklama: gdy wjedzie w okno, po chwili przykrywa go nakładka (film staje i się rozmywa)
 //   z „Dlaczego?”, „Zapytaj rodzinę”, „Ukryj reklamę” i 🔊; przy „Blokuj” cały post jest zasłonięty („Pokaż mimo to”);
 // - poziom „Wyłączony”: żadnych oznaczeń.
-// Tablica przewija się we własnym pojemniku; przebudowa po dotknięciu zachowuje miejsce, krok panelu przewija do posta.
+// Tablica przewija się we własnym pojemniku razem z nagłówkiem (jak w aplikacji: przy przewijaniu w dół nagłówek
+// i zakładki uciekają). Przebudowa po dotknięciu zachowuje miejsce, a to, co dotknięcie pokazało (wyjaśnienie, powody,
+// potwierdzenie, notka po ukryciu), dociąga w okno; krok panelu przewija do posta tak, żeby treść kroku była cała w oknie.
 import { AI_COPY, FEED } from '../../shared/data-antyai.js';
 import { COPY } from '../../shared/data.js';
 import { pillButton } from '../parts/button.js';
@@ -63,7 +65,7 @@ function photoPost(id, post, tone, art, { square = false, extra = '', label = ''
     + `<p class="post__text">${post.text}</p><div class="post__media">${art}</div>${label}${extra}${footer(post)}</article>`;
 }
 
-// Miękka etykieta przy obrazku z AI: mała szara plakietka, po dotknięciu spokojne wyjaśnienie.
+// Miękka etykieta przy obrazku z AI: spokojna plakietka z tarczą, po dotknięciu wyjaśnienie pod nią.
 function softLabel(state) {
   const open = state.aiSoft;
   return `<button type="button" class="ai-soft" data-action="ai-soft" aria-expanded="${open}"`
@@ -135,17 +137,30 @@ function stories() {
   return `<ul class="stories" aria-label="Relacje" tabindex="0">${own}${others}</ul>`;
 }
 
+// Co na tablicy pokazało się po dotknięciu albo w kroku panelu (data-feed-flags): mount dociąga to w okno.
+function flagsOf(state, level) {
+  const warned = level !== 'off' && state.aiSeen && (level === 'warn' || state.aiRevealed);
+  return [
+    level !== 'off' && state.aiSoft && 'soft',
+    !state.aiHidden && warned && 'seen',
+    !state.aiHidden && warned && state.aiWhy && 'why',
+    !state.aiHidden && warned && state.aiAsked && 'asked',
+    state.aiHidden && 'hidden',
+  ].filter(Boolean).join(' ');
+}
+
 export function render(state, env) {
   const level = levelOf(state);
   const { cake, pumpkin, walk, notice } = FEED.posts;
   const soft = level !== 'off';
   const tabs = ['home', 'video', 'friends', 'shop', 'bell', 'menu']
     .map((name, i) => `<span class="feed__tab${i === 0 ? ' is-active' : ''}">${ico(name)}</span>`).join('');
-  return `<section data-screen="feed" class="screen feed" data-feed-at="${state.feedAt ?? 'top'}">
-  <header class="feed__top"><h1 class="feed__title">${FEED.title}</h1>`
-    + `<span class="feed__tools">${ico('plus')}${ico('search')}${ico('chat')}</span></header>
-  <div class="feed__tabs" aria-hidden="true">${tabs}</div>
+  return `<section data-screen="feed" class="screen feed" data-feed-at="${state.feedAt ?? 'top'}" `
+    + `data-feed-flags="${flagsOf(state, level)}">
   <div class="feed__scroll" data-feed-scroll tabindex="0" role="region" aria-label="${FEED.title}">
+    <header class="feed__top"><h1 class="feed__title">${FEED.title}</h1>`
+    + `<span class="feed__tools">${ico('plus')}${ico('search')}${ico('chat')}</span></header>
+    <div class="feed__tabs" aria-hidden="true">${tabs}</div>
     <div class="composer">${avatar('H', 'me')}<span class="composer__field">${FEED.composer}</span>${ico('photo', 'composer__photo')}</div>
     ${stories()}
     ${photoPost('cake', cake, 'p0', cakePhoto())}
@@ -160,34 +175,71 @@ export function render(state, env) {
 </section>`;
 }
 
-// Miejsce przewinięcia między przebudowami ekranu (dotknięcie „Dlaczego?” przebudowuje całą tablicę).
-const memory = { at: null, top: 0 };
+// Miejsce przewinięcia i stan tablicy między przebudowami ekranu (dotknięcie „Dlaczego?” przebudowuje całą tablicę).
+const memory = { at: null, top: 0, flags: new Set() };
 // Po tylu ms od wjazdu filmu w okno kładziemy na nim nakładkę (widz zdąży zobaczyć, że film „gra”).
 export const WARN_DELAY_MS = 1200;
+// Odstęp treści kroku od górnej i dolnej krawędzi tablicy.
+const AIR = 8;
 
-// Krok panelu: obrazek AI przy górnej krawędzi; film tak, żeby było widać nagłówek posta, a gdy się zmieści, całą
-// nakładkę Bezpiecznego Seniora (jej górna krawędź zawsze w oknie).
-function targetTop(scroller, at) {
-  if (!at.startsWith('ad')) return Math.max(0, (scroller.querySelector(`[data-post="${at}"]`)?.offsetTop ?? 0) - 8);
-  const media = scroller.querySelector('[data-post="ad"] .ad-media') ?? scroller.querySelector('[data-post="ad"]');
-  const layer = scroller.querySelector('[data-ai-layer]');
-  let top = media.offsetTop - 56;
-  if (layer) {
-    const bottom = layer.offsetTop + layer.offsetHeight + 12;
-    top = Math.min(Math.max(top, bottom - scroller.clientHeight), layer.offsetTop - 8);
-  }
-  return Math.max(0, top);
+// Pionowy zakres elementów w pikselach treści tablicy (offsetTop liczony od pojemnika: position: relative w feed.css).
+function span(scroller, ...selectors) {
+  const els = selectors.map((sel) => scroller.querySelector(sel)).filter(Boolean);
+  if (!els.length) return null;
+  return { top: Math.min(...els.map((el) => el.offsetTop)),
+    bottom: Math.max(...els.map((el) => el.offsetTop + el.offsetHeight)) };
+}
+
+// Najważniejszy element tablicy dla danego znacznika (flagsOf) albo dla kroku panelu.
+const KEYS = {
+  soft: ['.ai-soft', '.ai-soft__text'],
+  seen: ['[data-ai-layer]'],
+  why: ['#bs-why'],
+  asked: ['.bs-asked'],
+  hidden: ['[data-post="ad"]'],
+};
+
+function stepKey(scroller, at, flags) {
+  if (at === 'pumpkin') return span(scroller, ...KEYS.soft) ?? span(scroller, '[data-post="pumpkin"] .post__media');
+  const flag = ['hidden', 'asked', 'why'].find((f) => flags.has(f));
+  return (flag && span(scroller, ...KEYS[flag])) ?? span(scroller, '[data-ai-layer]')
+    ?? span(scroller, '[data-post="ad"] .ad-media');
+}
+
+// Przewinięcie, przy którym od `from` widać jak najwięcej, a klucz (key) jest cały w oknie (najpierw jego góra).
+function frame(scroller, from, key) {
+  const height = scroller.clientHeight;
+  let top = from - AIR;
+  if (key.bottom + AIR > top + height) top = key.bottom + AIR - height;
+  top = Math.min(top, key.top - AIR);
+  return Math.max(0, Math.min(top, scroller.scrollHeight - height));
+}
+
+// Krok panelu: od góry posta (autor, „Sponsorowane”), a treść kroku (etykieta z wyjaśnieniem, nakładka, powody,
+// potwierdzenie) cała w oknie.
+function stepTop(scroller, at, flags) {
+  const post = scroller.querySelector(`[data-post="${at === 'pumpkin' ? 'pumpkin' : 'ad'}"]`);
+  const key = stepKey(scroller, at, flags);
+  return key ? frame(scroller, post.offsetTop, key) : Math.max(0, post.offsetTop - AIR);
 }
 
 export function mount(section, env) {
   const scroller = section.querySelector('[data-feed-scroll]');
   const at = section.dataset.feedAt;
+  const flags = new Set(section.dataset.feedFlags.split(' ').filter(Boolean));
+  const fresh = [...flags].filter((f) => !memory.flags.has(f));
+  const dropped = [...memory.flags].some((f) => !flags.has(f));
+  const behavior = !env.entered && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant';
   scroller.scrollTop = env.entered ? 0 : memory.top;
-  if (at !== 'top' && (env.entered || at !== memory.at)) {
-    const smooth = !env.entered && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    scroller.scrollTo({ top: targetTop(scroller, at), behavior: smooth ? 'smooth' : 'instant' });
+  if (at !== 'top' && (env.entered || at !== memory.at || (dropped && !fresh.length))) {
+    scroller.scrollTo({ top: stepTop(scroller, at, flags), behavior });
+  } else if (!env.entered && fresh.length) {
+    // Dotknięcie (albo krok panelu w tym samym miejscu tablicy) coś pokazało: dociągamy to w okno, jak najmniej.
+    const key = span(scroller, ...KEYS[fresh.at(-1)]);
+    if (key) scroller.scrollTo({ top: frame(scroller, scroller.scrollTop + AIR, key), behavior });
   }
   memory.at = at;
+  memory.flags = flags;
   let timer = null;
   let observer = null;
   const watched = section.querySelector('[data-ai-watch]');

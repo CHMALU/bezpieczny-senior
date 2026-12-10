@@ -3,7 +3,6 @@
 // pytanie dotykiem); 'listening': „Słucham…” z falą (bez prawdziwego mikrofonu, app.js po LISTEN_MS zadaje pytanie);
 // 'asked': dymek pytania, odpowiedź Pomocnika i „Zaczynamy” (prowadzenie, parts/guide.js).
 import { COPY } from '../../shared/data.js';
-import { icon } from '../parts/icons.js';
 import { backButton, button } from '../parts/button.js';
 
 const PHASES = {
@@ -27,7 +26,7 @@ export function render(state) {
   return `<section data-screen="helper" data-phase="${phase}" class="screen helper">
   <div class="topbar">${backButton()}</div>
   <h1 class="screen__title helper__title">${COPY.helperTitle} <span class="ai-badge">${COPY.aiBadge}</span></h1>
-  <p class="helper__intro">${icon('help')}<span>${COPY.helperIntro}</span></p>
+  <p class="helper__intro">${COPY.helperIntro}</p>
   ${PHASES[phase]()}
 </section>`;
 }

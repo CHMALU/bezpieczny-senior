@@ -75,8 +75,11 @@ button { font: inherit; color: inherit; }
 
 .icon { flex: none; width: 24px; height: 24px; }
 
-/* Pasek stanu i baner nad pulpitem (pulpit leży pod nimi na całej wysokości) */
-.statusbar, .banner-slot { position: relative; z-index: 1; }
+/* Pasek stanu i baner nad pulpitem (pulpit leży pod nimi na całej wysokości). Pasek stanu zostaje na górze okna przy
+   przewijaniu strony (jak w telefonie), z tłem ekranu; na pulpicie przezroczysty nad zrzutem. */
+.banner-slot { position: relative; z-index: 1; }
+.statusbar { position: sticky; z-index: 1; top: 0; background-color: inherit; }
+#app[data-surface="wallpaper"] .statusbar { background-color: transparent; }
 
 /* Pasek stanu */
 .statusbar {
@@ -338,18 +341,8 @@ button { font: inherit; color: inherit; }
 
 .helper__title { margin-block: 12px 12px; }
 
-.helper__intro {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  margin: 0;
-  padding: 14px 16px;
-  border-radius: 20px;
-  background: var(--surface);
-  line-height: 1.35;
-}
-
-.helper__intro .icon { width: 32px; height: 32px; color: var(--primary); }
+/* Zdanie o AI zwykłym tekstem pod tytułem (bez karty): kartą jest tylko odpowiedź w rozmowie. */
+.helper__intro { margin: 0; line-height: 1.35; }
 .helper .actions { padding-top: 20px; }
 
 .listening {
@@ -795,29 +788,36 @@ button { font: inherit; color: inherit; }
 /* Podgląd zdjęcia: „Wyślij” zaraz pod zdjęciem (nie na dole ekranu, gdzie leży karta Pomocnika) */
 .actions--inline { margin-top: 0; }
 
-/* Galeria: trzy kolumny zdjęć z podpisami; podgląd: duże zdjęcie i „Wyślij” */
+/* Galeria jak w telefonie: siatka kwadratowych miniatur prawie od krawędzi do krawędzi, bez podpisów (nazwa zdjęcia
+   tylko dla czytnika ekranu); podgląd: duże zdjęcie i „Wyślij” */
 .gallery__title, .preview__title { margin-bottom: 4px; }
 .gallery__hint, .preview__to { margin: 0 0 14px; color: var(--text-muted); }
 
-.photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 10px; margin: 0; padding: 0; list-style: none; }
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px; /* tyle, ile odstęp ramki Pomocnika od celu: w ramce nie widać skrawków sąsiednich zdjęć */
+  margin: 0 -12px;
+  padding: 0;
+  list-style: none;
+}
 
 .photo-tile {
-  display: grid;
-  gap: 6px;
+  display: block;
   width: 100%;
   padding: 0;
   border: 0;
-  border-radius: 16px;
+  border-radius: 6px;
   background: none;
-  color: var(--text);
   cursor: pointer;
 }
 
-.photo-tile .photo { display: block; width: 100%; aspect-ratio: 1; border-radius: 16px; }
-.photo-tile__label { font-size: 18px; font-weight: 700; line-height: 1.2; text-align: center; }
+.photo-tile .photo { display: block; width: 100%; aspect-ratio: 1; border-radius: 6px; }
 
 .preview__photo { overflow: hidden; border-radius: 20px; }
 .preview__photo .photo { display: block; width: 100%; aspect-ratio: 3 / 2; max-height: 30dvh; }
+/* Przy prowadzeniu Pomocnika niższe zdjęcie: karta mieści się pod „Wyślij” i nie zasłania adresata */
+#app:has(.guide[data-guide="send"]) .preview__photo .photo { max-height: 20dvh; }
 
 /* Ilustracje zdjęć (parts/photos.js) */
 .ph-sky { fill: var(--photo-sky); }
@@ -850,7 +850,8 @@ button { font: inherit; color: inherit; }
 .ph-whisker { fill: none; stroke: var(--photo-dark); stroke-width: 0.8; stroke-linecap: round; }
 
 /* Prowadzenie Pomocnika (parts/guide.js): warstwa nad ekranem, pod paskiem nawigacji; dotknięć nie łapie (poza kartą).
-   Ramka wokół celu przyciemnia resztę ekranu swoim cieniem; położenie ramki, strzałki i karty ustawia JS. */
+   Ramka wokół celu przyciemnia resztę ekranu swoim cieniem; położenie i promień ramki (co najmniej 16 px) oraz
+   miejsce karty ustawia JS. */
 .guide { position: fixed; z-index: 2; inset: 0; pointer-events: none; }
 
 .guide__ring {
@@ -860,25 +861,10 @@ button { font: inherit; color: inherit; }
     0 0 0 100vmax color-mix(in srgb, var(--text) 62%, transparent);
 }
 
-.guide__arrow {
-  position: fixed;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: var(--primary);
-  color: var(--on-primary);
-  box-shadow: 0 0 0 3px var(--on-primary);
-}
-
-.guide__arrow[data-dir="up"] .icon { rotate: 180deg; }
-.guide__arrow .icon { width: 30px; height: 30px; stroke-width: 2.6; }
-
 /* Zapas pod ekranem w kroku z celem (poza pulpitem): na niskim telefonie cel da się podnieść nad kartę (guide.js). */
 #app:has(.guide[data-guide-for]:not([data-guide="messages"])) .view { padding-bottom: 50dvh; }
 
-/* Karta: na dole nad paskiem nawigacji albo u góry pod paskiem stanu (data-place, gdy na dole zasłoniłaby cel). */
+/* Karta: na dole nad paskiem nawigacji albo u góry pod paskami (data-place, gdy na dole zasłoniłaby cel). */
 .guide__card {
   position: fixed;
   left: 0;
@@ -896,7 +882,8 @@ button { font: inherit; color: inherit; }
   pointer-events: auto;
 }
 
-.guide__card[data-place="top"] { top: calc(env(safe-area-inset-top) + 40px + 12px); bottom: auto; }
+.guide__card[data-place="top"] { top: var(--guide-top, calc(env(safe-area-inset-top) + 40px + 12px)); bottom: auto; }
+/* --guide-top (guide.js): pod paskiem stanu, a w trakcie zdalnej pomocy pod paskiem „Anna widzi Pani ekran” */
 /* Treść karty nigdy szersza niż karta: 🔊 w razie potrzeby schodzi pod „Krok N z 5”. */
 .guide__card { grid-template-columns: minmax(0, 1fr); }
 .guide :focus-visible { outline-color: var(--primary); }
@@ -913,7 +900,7 @@ button { font: inherit; color: inherit; }
   gap: 10px;
   margin: 0;
   padding: 8px 12px;
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--warn-bg);
   line-height: 1.3;
 }

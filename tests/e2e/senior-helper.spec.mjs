@@ -43,6 +43,29 @@ async function expectGuideLayout(page, label) {
   }, { message: label }).toEqual({ target: true, card: true, apart: true });
 }
 
+// Ramka z obwódką (8 px na zewnątrz pudełka, przy pulsowaniu 12 px) cała w oknie i nad paskiem nawigacji; promień
+// co najmniej 16 px.
+async function expectRingInWindow(page, label) {
+  await expect.poll(() => page.locator('[data-guide-ring]').evaluate((ring) => {
+    const r = ring.getBoundingClientRect();
+    const nav = document.querySelector('[data-navbar]').getBoundingClientRect().top;
+    const out = 12;
+    return {
+      inside: r.left - out >= 0 && r.right + out <= innerWidth && r.bottom + out <= nav,
+      radius: parseFloat(getComputedStyle(ring).borderTopLeftRadius) >= 16,
+    };
+  }), { message: label }).toEqual({ inside: true, radius: true });
+}
+
+// Karta Pomocnika nie zasłania elementów ekranu oznaczonych jako ważne dla kroku (np. adresata zdjęcia).
+const keptCovered = (page) => page.evaluate(() => {
+  const c = document.querySelector('[data-guide-card]').getBoundingClientRect();
+  return [...document.querySelectorAll('[data-guide-keep]')].filter((el) => {
+    const r = el.getBoundingClientRect();
+    return r.bottom > c.top && r.top < c.bottom;
+  }).map((el) => el.textContent.trim());
+});
+
 test('cały scenariusz dotykiem: od ekranu aplikacji do „Zdjęcie poszło do Anny”; AI widać; bez pól, linków, sieci i mikrofonu', async ({ page }) => {
   const external = guardExternalRequests(page);
   const errors = collectErrors(page);
@@ -140,6 +163,8 @@ for (const [width, height] of [[390, 844], [360, 640]]) {
       await gotoStep(page, `help-${['messages', 'anna', 'add', 'gallery', 'send'][i]}`);
       await expect(screen(page, SCREEN_OF[key])).toBeVisible();
       await expectGuideLayout(page, key);
+      await expectRingInWindow(page, key);
+      await expect.poll(() => keptCovered(page), { message: key }).toEqual([]); // „Wyślij”: tytuł i adresat widoczne
       // Z podpowiedzią karta jest wyższa: dalej się mieści.
       await page.mouse.click(width - 4, 20); // pasek stanu: dozwolony, bez podpowiedzi
       await expect(page.locator('[data-guide-hint]')).toHaveCount(0);
