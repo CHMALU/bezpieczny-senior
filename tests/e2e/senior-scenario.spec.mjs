@@ -249,7 +249,7 @@ test('komunikat o zgłoszeniu znika po TOAST_MS i nie wraca', async ({ page }) =
   await page.clock.runFor(TOAST_MS - 1); await expect(toast).toBeVisible();
   await page.clock.runFor(1); await expect(toast).toHaveCount(0);
   await goto(page, 'reported'); await expect(toast).toBeVisible(); // skok panelu na krok „zgłoszenie” pokazuje go znowu
-  await page.getByRole('button', { name: COPY.navBack }).click(); // następna nawigacja chowa komunikat
+  await page.goBack(); // następna nawigacja chowa komunikat
   await expect(screen(page, 'home')).toBeVisible();
   await page.goForward(); await expect(screen(page, 'inbox')).toBeVisible();
   await expect(toast).toHaveCount(0);

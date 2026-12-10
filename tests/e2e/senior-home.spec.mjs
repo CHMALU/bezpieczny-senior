@@ -77,9 +77,10 @@ test('kafelki ekranu głównego: Wiadomości → lista (z licznikiem nowych), Tr
   }
   await messages.click();
   await expect(page.locator('[data-screen=inbox]')).toBeVisible();
-  // Lista Wiadomości to ekran główny aplikacji SMS: bez „Wróć”, wychodzi się systemowym Wstecz.
+  // Lista Wiadomości to ekran główny aplikacji SMS: bez „Wróć” (systemowe Wstecz z paska wychodzi na pulpit, jak
+  // z aplikacji); Wstecz przeglądarki wraca na ekran aplikacji.
   await expect(page.locator('[data-screen=inbox]').getByRole('button', { name: COPY.btnBack })).toHaveCount(0);
-  await page.getByRole('button', { name: COPY.navBack }).click();
+  await page.goBack();
   await expect(home).toBeVisible();
   await ai.click();
   await expect(page.locator('[data-screen=antyai]')).toContainText(AI_COPY.settingsLead);
@@ -188,8 +189,8 @@ test('podwójne dotknięcie w jednym miejscu z detail = 1 (jak w Safari) nie kli
   await page.waitForTimeout(450); // po przerwie to już nowe dotknięcie
   await expect(page.locator('[data-screen=inbox]')).toBeVisible();
   await expect(page).toHaveURL(/\?demo=1#\/inbox$/);
-  await tapAt(point);
-  await expect(page.locator('[data-screen=home]')).toBeVisible();
+  await tapAt(point); // systemowe Wstecz z listy Wiadomości: na pulpit
+  await expect(page.locator('[data-screen=launcher]')).toBeVisible();
 });
 
 test('klawiatura: Enter i Spacja działają także tuż po zmianie ekranu', async ({ page }) => {
