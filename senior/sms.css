@@ -3,10 +3,10 @@
    i dół w miejscu pola do pisania. Pasek u góry i dół rozmowy zostają na miejscu przy przewijaniu (sticky). Kolory,
    skala pisma i promienie z ../shared/tokens.css. */
 
-/* Pasek u góry rozmowy */
+/* Pasek u góry rozmowy: przy przewijaniu przyklejony pod paskiem stanu (40 px, senior.css), nie na nim */
 .appbar {
   position: sticky;
-  top: 0;
+  top: 40px;
   z-index: 1;
   display: flex;
   align-items: center;
