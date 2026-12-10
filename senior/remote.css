@@ -1,0 +1,159 @@
+/* Zdalna pomoc (parts/remote.js): karta zgody jak okno systemu, pasek „Anna widzi Pani ekran”, znacznik dotknięcia
+   Anny. Kolory tylko z ../shared/tokens.css. Pasek leży w #app, więc ten plik wczytuje też podgląd u Anny
+   (rodzina/ekran.html). */
+
+/* Karta zgody nad całym ekranem (także nad paskiem nawigacji i warstwą Pomocnika). */
+.remote-consent {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--text) 62%, transparent);
+}
+
+.remote-consent__card {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 406px);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 18px 18px 16px;
+  border-radius: 28px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 0 0 2px var(--primary), 0 16px 40px color-mix(in srgb, var(--text) 40%, transparent);
+}
+
+.remote-consent :focus-visible { outline-color: var(--primary); }
+
+.remote-consent__app {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 18px;
+}
+
+.remote-consent__app .mark { width: 24px; height: 24px; color: var(--primary); }
+.remote-consent__head { display: flex; align-items: center; gap: 12px; }
+.remote-consent__title { margin: 0; font-size: 28px; line-height: 1.2; color: var(--primary-dark); }
+.remote-consent__who { margin: 2px 0 0; font-size: 18px; line-height: 1.3; color: var(--text-muted); }
+.remote-consent__text { margin: 0; font-size: 22px; line-height: 1.35; }
+
+.remote-consent__note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--bubble);
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.remote-consent__note .icon { color: var(--primary); }
+.remote-consent__actions { display: grid; gap: 12px; }
+.remote-consent__actions .btn { min-height: var(--tap-min); }
+
+/* Pasek w trakcie sesji: pod paskiem stanu, przyklejony do góry okna przy przewijaniu, nad warstwą Pomocnika
+   i paskiem nawigacji. Wygląd jak wskaźnik systemu (ciemny, z kropką „na żywo”). */
+.remote-strip {
+  position: sticky;
+  z-index: 4;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 8px 6px;
+  padding: 4px 4px 4px 16px;
+  border-radius: 999px;
+  background: var(--primary-dark);
+  color: var(--on-primary);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.remote-strip__dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--on-primary);
+  animation: remote-live 1.4s ease-in-out infinite alternate;
+}
+
+.remote-strip__text { flex: 1; display: grid; }
+.remote-strip__limit { font-size: 16px; font-weight: 400; }
+
+.remote-strip__end {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 16px 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--primary-dark);
+  font-size: 19px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.remote-strip__end:active { background: var(--bubble); }
+.remote-strip :focus-visible { outline-color: var(--on-primary); }
+
+/* Znacznik dotknięcia Anny: pierścień w punkcie i podpis nad nim; nie łapie dotknięć. */
+.remote-mark {
+  position: fixed;
+  z-index: 11;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.remote-mark__ring {
+  position: absolute;
+  left: -28px;
+  top: -28px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--primary) 30%, transparent);
+  box-shadow: 0 0 0 4px var(--primary), 0 0 0 7px var(--on-primary);
+  animation: remote-tap 600ms ease-out;
+}
+
+.remote-mark__label {
+  position: absolute;
+  left: 0;
+  bottom: 38px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--primary-dark);
+  color: var(--on-primary);
+  font-size: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+  translate: -50% 0;
+}
+
+@keyframes remote-live {
+  from { opacity: 1; }
+  to { opacity: 0.35; }
+}
+
+@keyframes remote-tap {
+  from { transform: scale(1.6); opacity: 0.4; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .remote-strip__dot, .remote-mark__ring { animation: none; }
+}

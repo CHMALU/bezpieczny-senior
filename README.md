@@ -40,6 +40,14 @@ bez treści dla telefonu Anny) albo „Usuń”. Poziom (wyłączony / ostrzegaj
 z karty „Tryb Anty-AI” na ekranie aplikacji; przy „Blokuj” obrazek jest zasłonięty z „Pokaż mimo to”. Kod:
 `shared/scenario-antyai.js` (nakładka na `shared/scenario.js`), `shared/data-antyai.js`, `senior/screens/antyai-*.js`.
 
+Zdalna pomoc (bez kroków w panelu, startuje z telefonu Anny): „Zdalna pomoc” u Anny → na telefonie seniorki karta zgody
+jak okno systemu („Zgadzam się” / „Nie teraz”, za każdym razem). Po zgodzie u seniorki pasek „Anna widzi Pani ekran”
+z „Zakończ” (najdłużej 15 minut, tylko tekst), a u Anny ekran „Ekran mamy” z podglądem na żywo: kopia HTML ekranu
+seniorki (zdarzenia `remote.frame`) w ramce `rodzina/ekran.html` bez skryptów. Dotknięcie podglądu pokazuje u seniorki
+znacznik „Anna dotyka” i po 0,6 s naciska przycisk w tym miejscu. Koniec z dowolnej strony albo „Od nowa” kończy sesję
+u obu. Kod: `shared/remote.js`, `shared/data-zdalna.js`, `senior/parts/remote.js`, `senior/remote.css`,
+`rodzina/mirror.js`.
+
 Telefon z QR (`/senior/` bez `?demo`) prowadzi sam: ekran startowy („Uruchom” włącza pełny ekran na Androidzie, na
 iPhonie jest instrukcja i „Pomiń”), potem pulpit; SMS przychodzi 5 s po wejściu na pulpit, gdziekolwiek senior wtedy
 jest (w trakcie Pomocnika czeka do jego końca), a po zakończeniu u dołu jest „Pokaż jeszcze raz”. Ukryty reset (także w widoku demo): przytrzymać zegar na pasku

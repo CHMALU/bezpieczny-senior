@@ -3,6 +3,7 @@
 // a stan i tak by ich nie przepisał.
 import { EV } from '../shared/bus.js';
 import { NOTICE_TEXT, WEEK_START, scamLabel } from '../shared/data-rodzina.js';
+import { REMOTE_EV } from '../shared/remote.js';
 
 // Zdarzenia spoza kroku 1 (dodają je inne części prototypu): łapane po samym typie.
 export const EXTRA_EV = { ANTYAI_ASK: 'antyai.ask-family', PHOTO_SENT: 'helper.photo-sent' };
@@ -12,10 +13,11 @@ const NOTICE_KIND = {
   [EV.SMS_SUSPICIOUS]: 'sms', [EV.LINK_BLOCKED]: 'link', [EV.SMS_REPORTED]: 'reported',
   [EXTRA_EV.ANTYAI_ASK]: 'antyai', [EXTRA_EV.PHOTO_SENT]: 'photo',
 };
-export const LISTENED = [...Object.keys(NOTICE_KIND), EV.CALL_STARTED, EV.STEP, EV.RESET];
+export const LISTENED = [...Object.keys(NOTICE_KIND), EV.CALL_STARTED, EV.STEP, EV.RESET, REMOTE_EV.ANSWER, REMOTE_EV.END];
 
 export function initialFamilyState() {
-  return { notices: [], week: { ...WEEK_START }, call: null, remoteAsked: false, seq: 0 };
+  // remote: zdalna pomoc (shared/remote.js): idle, asking (prośba wysłana), declined, active (podgląd ekranu), ended.
+  return { notices: [], week: { ...WEEK_START }, call: null, remote: 'idle', seq: 0 };
 }
 
 // Powiadomienie: id rośnie (nowe na górze listy), ten sam rodzaj w rundzie zastępuje poprzedni (np. kilka razy
@@ -36,7 +38,9 @@ function bumpWeek(state, kind) {
   return { ...state, week };
 }
 
-// action: { type, payload } (zdarzenie magistrali albo akcja interfejsu: answer, hangUp, callMama, remoteHelp).
+// action: { type, payload } (zdarzenie magistrali albo akcja interfejsu: answer, hangUp, callMama, remoteHelp,
+// remoteEnd). Zdalna pomoc: prośba tylko, gdy nie czeka już na odpowiedź i sesja nie trwa; odpowiedź mamy liczy się
+// tylko na wysłaną prośbę; koniec z którejkolwiek strony → ended.
 export function familyReduce(state, { type, payload = {} }) {
   if (Object.hasOwn(NOTICE_KIND, type)) {
     const kind = NOTICE_KIND[type];
@@ -59,7 +63,12 @@ export function familyReduce(state, { type, payload = {} }) {
     case 'callMama':
       return state.call ? state : { ...state, call: { from: 'anna', mode: 'outgoing', afterScam: false, scamType: null } };
     case 'remoteHelp':
-      return { ...state, remoteAsked: true };
+      return state.remote === 'asking' || state.remote === 'active' ? state : { ...state, remote: 'asking' };
+    case REMOTE_EV.ANSWER:
+      return state.remote === 'asking' ? { ...state, remote: payload.accepted === true ? 'active' : 'declined' } : state;
+    case REMOTE_EV.END:
+    case 'remoteEnd':
+      return state.remote === 'active' || state.remote === 'asking' ? { ...state, remote: 'ended' } : state;
     default:
       return state;
   }
