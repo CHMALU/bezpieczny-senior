@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ekran mamy (podgląd zdalnej pomocy)</title>
+  <!-- Podgląd ekranu seniorki u Anny (rodzina/mirror.js): tylko style aplikacji seniorki, bez skryptów. Treść (HTML #app
+       z ramek magistrali) wstawia telefon Anny; ramka ma sandbox bez skryptów, a body jest inert (nic się nie klika).
+       Adresy względne jak w senior/index.html (base), animacje i przejścia wyłączone (każda ramka podmienia DOM). -->
+  <base href="../senior/">
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="../shared/fonts.css">
+  <link rel="stylesheet" href="../shared/tokens.css">
+  <link rel="stylesheet" href="senior.css">
+  <link rel="stylesheet" href="motion.css">
+  <link rel="stylesheet" href="antyai.css">
+  <link rel="stylesheet" href="remote.css">
+  <style>
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    html { overflow: hidden; scrollbar-width: none; }
+  </style>
+</head>
+<body inert></body>
+</html>

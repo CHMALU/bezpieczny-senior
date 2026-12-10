@@ -156,6 +156,82 @@ button { font: inherit; color: inherit; }
   font-size: 16px;
 }
 
+/* Mama nie zgodziła się na zdalną pomoc: łagodnie, bez czerwieni. */
+.remote-note--declined { background: var(--warn-bg); color: var(--warn); }
+
+/* Zdalna pomoc: ekran „Ekran mamy” z podglądem (rodzina/mirror.js). Pudełko podglądu zajmuje resztę wysokości;
+   ekran mamy (ramka zmniejszona transform: scale()) leży w nim wyśrodkowany, więc nie wpływa na układ. */
+.remote { gap: 10px; padding-bottom: 12px; }
+.remote__head { display: flex; align-items: center; gap: 10px; color: var(--primary-dark); }
+.remote__title { margin: 0; font-size: 24px; line-height: 1.2; }
+
+.remote__live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.remote__live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.remote__hint { margin: 0; font-size: 15px; line-height: 1.3; color: var(--text-muted); }
+.mirror { position: relative; flex: 1 1 0; min-height: 0; }
+
+.mirror__screen {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--bg);
+  box-shadow: 0 0 0 3px var(--primary), 0 8px 24px color-mix(in srgb, var(--text) 30%, transparent);
+  translate: -50% 0;
+}
+
+.mirror__frame { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; pointer-events: none; }
+.mirror__touch { position: absolute; inset: 0; cursor: pointer; }
+
+.mirror__wait {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 16px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.mirror__wait[hidden] { display: none; }
+
+.mirror__tap {
+  position: absolute;
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--primary) 25%, transparent);
+  box-shadow: 0 0 0 3px var(--primary);
+  pointer-events: none;
+  animation: mirror-tap 0.6s ease-out forwards;
+}
+
+@keyframes mirror-tap {
+  from { transform: scale(0.5); opacity: 1; }
+  to { transform: scale(1.4); opacity: 0; }
+}
+
+.remote__banks { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; color: var(--text-muted); }
+.remote__banks .icon { width: 20px; height: 20px; }
+.remote__end { justify-content: center; }
+
 /* Powiadomienia */
 h2 { margin: 0 0 8px; font-size: 20px; color: var(--primary-dark); }
 .notices__list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -286,5 +362,5 @@ h2 { margin: 0 0 8px; font-size: 20px; color: var(--primary-dark); }
 .btn--hangup:active { background: var(--danger-text); }
 
 @media (prefers-reduced-motion: reduce) {
-  .heads__card, .call__avatar--ringing { animation: none; }
+  .heads__card, .call__avatar--ringing, .mirror__tap { animation: none; }
 }

@@ -1,7 +1,8 @@
 // Aplikacja rodziny na telefonie Anny (córki). Słucha magistrali (shared/bus.js) i pokazuje powiadomienia Androida
 // o tym, co dzieje się na telefonie mamy: tylko rodzaj zdarzenia, nigdy treść SMS-a ani numer nadawcy. „Zadzwoń do
 // Anny” u seniorki → ekran „Mama dzwoni” (kończy się, gdy mama się rozłączy). Reset z panelu czyści powiadomienia.
-// Stan w rodzina/state.js; tu tylko widok (pełne przerysowanie ekranu przy każdej zmianie).
+// „Zdalna pomoc”: prośba do mamy (REMOTE_EV.REQUEST), po jej zgodzie ekran „Ekran mamy” z podglądem i dotykaniem
+// (rodzina/mirror.js). Stan w rodzina/state.js; tu tylko widok (przerysowanie ekranu, gdy zmienił się jego HTML).
 import { createBus, CMD } from '../shared/bus.js';
 import { keyEventCommand } from '../shared/keys.js';
 import { COPY } from '../shared/data.js';
@@ -9,7 +10,10 @@ import { FAMILY_COPY as T, MAMA, scamLabel } from '../shared/data-rodzina.js';
 import { icon, shieldMark } from '../senior/parts/icons.js';
 import { renderStatusBar, updateClock, formatClock, CLOCK_REFRESH_MS } from '../senior/parts/statusbar.js';
 import { renderNavBar } from '../senior/parts/navbar.js';
+import { REMOTE_COPY as R } from '../shared/data-zdalna.js';
+import { REMOTE_EV } from '../shared/remote.js';
 import { familyReduce, initialFamilyState, LISTENED } from './state.js';
+import { renderRemote, mountMirror } from './mirror.js';
 
 const demo = new URLSearchParams(location.search).has('demo');
 // Powiadomienie u góry ekranu (heads-up) znika po HEADS_MS; zostaje na liście.
@@ -45,7 +49,16 @@ const clock = root.querySelector('[data-clock]');
 const bus = createBus();
 let state = initialFamilyState();
 
+// Notatka pod przyciskami: prośba wysłana, mama odmówiła albo pomoc się skończyła.
+const REMOTE_NOTE = {
+  asking: `<p class="remote-note" data-remote-note><strong>${T.remoteSent}</strong> ${T.remoteHint}</p>`,
+  declined: `<p class="remote-note remote-note--declined" data-remote-note><strong>${R.declined}</strong> `
+    + `${R.declinedHint}</p>`,
+  ended: `<p class="remote-note" data-remote-note><strong>${R.ended}</strong></p>`,
+};
+
 function renderHome(s) {
+  const asking = s.remote === 'asking';
   const notices = s.notices.length
     ? `<ul class="notices__list">${s.notices.map((n) => `<li class="notice notice--${n.kind}" data-notice="${n.kind}">`
       + `<span class="notice__icon">${NOTICE_ICON[n.kind]}</span>`
@@ -67,10 +80,10 @@ function renderHome(s) {
     <div class="mama__actions">
       <button type="button" class="btn" data-action="call-mama">${icon('phone')}<span>${T.btnCallMama}</span></button>
       <button type="button" class="btn btn--secondary" data-action="remote-help">`
-    + `${s.remoteAsked ? icon('check') : ownIcon('remote')}<span>${s.remoteAsked ? T.btnRemoteSent : T.btnRemote}</span>`
+    + `${asking ? icon('check') : ownIcon('remote')}<span>${asking ? T.btnRemoteSent : T.btnRemote}</span>`
     + `</button>
     </div>
-    ${s.remoteAsked ? `<p class="remote-note" data-remote-note><strong>${T.remoteSent}</strong> ${T.remoteHint}</p>` : ''}
+    ${REMOTE_NOTE[s.remote] ?? ''}
   </div>
   <section class="notices" aria-labelledby="notices-title">
     <h2 id="notices-title">${T.noticesTitle}</h2>
@@ -167,9 +180,25 @@ function syncHeads() {
   headsTimer = setTimeout(hideHeads, HEADS_MS);
 }
 
+// Ekran przebudowujemy tylko przy zmianie HTML: podgląd ekranu mamy (ramka) nie wczytuje się od nowa przy każdym
+// powiadomieniu, a licznik połączenia zostaje. Ostatnia ramka ekranu mamy czeka na podgląd (np. przyszła przed nim).
+let shownView = '';
+let mirror = null;
+let lastFrame = null;
+
 function render() {
   root.dataset.surface = state.call ? 'call' : 'app';
-  view.innerHTML = state.call ? renderCall(state.call) : renderHome(state);
+  const remote = !state.call && state.remote === 'active';
+  const html = state.call ? renderCall(state.call) : remote ? renderRemote(ownIcon('remote')) : renderHome(state);
+  if (state.remote !== 'active') lastFrame = null;
+  if (html === shownView) return;
+  shownView = html;
+  mirror?.destroy();
+  mirror = null;
+  view.innerHTML = html;
+  if (!remote) return;
+  mirror = mountMirror(view.firstElementChild, (point) => bus.emit(REMOTE_EV.TAP, point));
+  if (lastFrame) mirror.show(lastFrame);
 }
 
 function dispatch(action) {
@@ -184,10 +213,26 @@ function dispatch(action) {
 }
 
 for (const type of LISTENED) bus.on(type, (payload) => dispatch({ type, payload }));
+// Ramki ekranu mamy tylko w trakcie sesji (albo tuż przed nią: zgoda i pierwsza ramka przychodzą razem).
+bus.on(REMOTE_EV.FRAME, (frame) => {
+  if (state.remote !== 'active' && state.remote !== 'asking') return;
+  lastFrame = frame;
+  mirror?.show(frame);
+});
 
 const ACTIONS = {
   'call-mama': () => dispatch({ type: 'callMama' }),
-  'remote-help': () => dispatch({ type: 'remoteHelp' }),
+  // Prośba idzie do mamy tylko raz na wysłanie (drugie dotknięcie „Prośba wysłana” nic nie robi).
+  'remote-help': () => {
+    const before = state.remote;
+    dispatch({ type: 'remoteHelp' });
+    if (state.remote === 'asking' && before !== 'asking') bus.emit(REMOTE_EV.REQUEST);
+  },
+  'remote-end': () => {
+    if (state.remote !== 'active') return;
+    bus.emit(REMOTE_EV.END, { by: 'anna' });
+    dispatch({ type: 'remoteEnd' });
+  },
   answer: () => dispatch({ type: 'answer' }),
   'hang-up': () => dispatch({ type: 'hangUp' }),
   'dismiss-heads': hideHeads,

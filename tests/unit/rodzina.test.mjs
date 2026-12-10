@@ -37,6 +37,6 @@ test('mama dzwoni po ostrzeżeniu; krok inny niż „call” kończy połączeni
   assert.equal(s.call, null);
   s = run([[EV.SMS_SUSPICIOUS, {}], ['remoteHelp'], ['callMama'], [EV.STEP, { step: 'thread' }]], s);
   assert.equal(s.call.from, 'anna'); // połączenie Anny nie zależy od kroków seniorki
-  assert.equal(s.remoteAsked, true);
+  assert.equal(s.remote, 'asking');
   assert.deepEqual(familyReduce(s, { type: EV.RESET }), initialFamilyState());
 });

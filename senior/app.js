@@ -20,6 +20,7 @@ import { renderStatusBar, updateClock, onLongPress, CLOCK_REFRESH_MS } from './p
 import { renderBanner } from './parts/banner.js';
 import { renderNavBar } from './parts/navbar.js';
 import { renderGuide, mountGuide } from './parts/guide.js';
+import { mountRemote } from './parts/remote.js';
 import { pillButton } from './parts/button.js';
 import { playBannerScan } from './parts/scan.js';
 import { reducedMotion, enterScreen } from './motion.js';
@@ -520,6 +521,8 @@ window.addEventListener('hashchange', onHistoryMove);
 
 history.replaceState({ depth, prev: null }, '', state.route);
 render();
+// Zdalna pomoc (parts/remote.js): zgoda, pasek „Anna widzi Pani ekran”, ramki dla telefonu Anny i jej dotknięcia.
+mountRemote(root);
 bus.emit(EV.STEP, { step: anchorStep(state) });
 startAutoSms(state); // PWA zaczyna od razu na ekranie telefonu (pulpit albo ekran z adresu), bez ekranu startowego
 // Głosy dochodzą później (Chrome wczytuje je w tle) albo znikają: 🔊 pojawia się lub znika w otwartej rozmowie.
