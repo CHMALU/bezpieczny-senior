@@ -4,6 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Bezpieczny Senior</title>
+  <!-- Safari na iPhonie robi z numerów, dat i adresów linki (numer nadawcy SMS-a: link tel: i „Zadzwoń”); prototyp nie
+       ma linków wychodzących. Strona z treścią fałszywego SMS-a nie trafia do wyszukiwarek. -->
+  <meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+  <meta name="robots" content="noindex">
   <!-- Instalacja na ekranie początkowym (PWA): manifest, ikona dla iPhone'a (nieprzezroczysta, maskowalna), kolor paska
        przeglądarki = --primary z tokens.css. Zainstalowana aplikacja (display-mode: standalone) pomija ekran startowy. -->
   <link rel="manifest" href="manifest.webmanifest">

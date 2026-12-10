@@ -1,9 +1,14 @@
 /* Aplikacja seniora: style bazowe (kolory i rozmiary z ../shared/tokens.css). */
 *, *::before, *::after { box-sizing: border-box; }
 
+/* Gesty przeglądarki psują udawany telefon: przeciągnięcie w dół (np. po pulpicie albo powiadomieniu) poza pełnym
+   ekranem przeładowuje stronę do ekranu startowego, a podwójne dotknięcie powiększa w Safari. Zegar na pasku stanu ma
+   własne, ostrzejsze touch-action: none (przytrzymanie). */
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  overscroll-behavior: none;
+  touch-action: manipulation;
   background: var(--bubble); /* widać tylko poza telefonem, gdy okno jest szersze niż 430 px */
 }
 

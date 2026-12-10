@@ -19,3 +19,13 @@ test('widok demo ma stopkę z zastrzeżeniem', async ({ page }) => {
   await page.goto('');
   await expect(page.getByText(COPY.footer)).toBeVisible();
 });
+
+// Prototyp poza wyszukiwarkami; Safari na iPhonie nie robi z numeru nadawcy linku tel: (ani z dat i adresów).
+test('strony: noindex; aplikacja seniora bez automatycznych linków z numerów', async ({ page }) => {
+  for (const path of ['', 'senior/']) {
+    await page.goto(path);
+    await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', 'noindex');
+  }
+  await expect(page.locator('meta[name=format-detection]'))
+    .toHaveAttribute('content', 'telephone=no, date=no, address=no, email=no');
+});

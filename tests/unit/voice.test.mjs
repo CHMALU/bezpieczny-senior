@@ -64,20 +64,30 @@ test('createVoice: bez polskiego niedostępny, po voiceschanged z polskim dostę
   assert.deepEqual(changes, [true, false]);
 });
 
-test('createVoice: speak najpierw cancel, potem wypowiedź pl-PL wybranym głosem', () => {
+test('createVoice: speak przy cichej syntezie od razu wypowiedź pl-PL wybranym głosem, bez cancel', () => {
   const local = voice('pl-PL', true, 'Paulina');
   const synth = fakeSynth([voice('pl-PL', false, 'Google polski'), local]);
+  synth.speaking = false;
+  synth.pending = false;
   const v = createVoice(synth, FakeUtterance);
   assert.equal(v.isAvailable(), true);
   v.speak('x');
-  assert.deepEqual(synth.calls.map(([name]) => name), ['cancel', 'speak']);
-  const utterance = synth.calls[1][1];
+  assert.deepEqual(synth.calls.map(([name]) => name), ['speak']);
+  const utterance = synth.calls[0][1];
   assert.ok(utterance instanceof FakeUtterance);
   assert.equal(utterance.text, 'x');
   assert.equal(utterance.lang, 'pl-PL');
   assert.equal(utterance.voice, local);
   v.cancel();
-  assert.deepEqual(synth.calls.map(([name]) => name), ['cancel', 'speak', 'cancel']);
+  assert.deepEqual(synth.calls.map(([name]) => name), ['speak', 'cancel']);
+});
+
+test('createVoice: speak w trakcie mówienia albo z kolejką najpierw cancel (nowa wypowiedź zastępuje starą)', () => {
+  for (const busy of [{ speaking: true, pending: false }, { speaking: false, pending: true }]) {
+    const synth = Object.assign(fakeSynth([voice('pl-PL', true)]), busy);
+    createVoice(synth, FakeUtterance).speak('x');
+    assert.deepEqual(synth.calls.map(([name]) => name), ['cancel', 'speak'], JSON.stringify(busy));
+  }
 });
 
 test('createVoice: bez polskiego głosu speak nic nie mówi', () => {

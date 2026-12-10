@@ -2,3 +2,5 @@ node_modules/
 test-results/
 playwright-report/
 zrzuty/
+# Robocze notatki narzędzi (prywatne ścieżki i nazwiska), nie dla publicznego repo.
+.superpowers/

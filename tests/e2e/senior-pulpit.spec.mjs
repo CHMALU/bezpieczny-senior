@@ -5,7 +5,7 @@ import {
   openAppWithBanner, pulpitAt,
 } from './helpers.mjs';
 
-// Pulpit ze zrzutu telefonu Dawida (One UI): nasza aplikacja i nasze „Wiadomości” wkomponowane w zrzut, żywy zegar
+// Pulpit ze zrzutu prawdziwego telefonu (One UI): nasza aplikacja i nasze „Wiadomości” wkomponowane w zrzut, żywy zegar
 // w miejscu zamalowanego zegara widżetu. Projekt phone (390×844); mały telefon w senior-layout.spec.mjs.
 
 const launcher = (page) => page.locator('[data-screen=launcher]');

@@ -45,10 +45,13 @@ export function createVoice(synth = globalThis.speechSynthesis, Utterance = glob
 
   return {
     isAvailable: () => voice !== null,
-    // Nowa wypowiedź zastępuje poprzednią (bez kolejki).
+    // Nowa wypowiedź zastępuje poprzednią (bez kolejki). cancel() tylko, gdy jest co uciszać: część Safari i Chrome na
+    // Androidzie gubi wypowiedź podaną tuż po cancel().
     speak(text) {
       if (voice === null) return;
-      cancel();
+      try {
+        if (synth.speaking || synth.pending) cancel();
+      } catch { /* bez stanu syntezy: nic do uciszenia */ }
       try {
         const utterance = new Utterance(text);
         utterance.lang = 'pl-PL';
