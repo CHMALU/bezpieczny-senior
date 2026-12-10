@@ -413,6 +413,7 @@ button { font: inherit; color: inherit; }
 
 .banner__btn {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* długi tekst nie poszerza karty (wielokropek niżej) */
   width: 100%;
   padding: 12px 18px 14px;
   border: 0;
@@ -457,6 +458,7 @@ button { font: inherit; color: inherit; }
    podpowiedzią. */
 .banner__shield {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   margin-top: 8px;
   padding-top: 8px;
   border-top: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
@@ -465,7 +467,7 @@ button { font: inherit; color: inherit; }
 .banner__shield > * {
   grid-area: 1 / 1;
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   align-content: center;
   align-items: center;
   column-gap: 12px;
@@ -486,6 +488,9 @@ button { font: inherit; color: inherit; }
 .banner__alert { background: var(--danger); color: var(--on-primary); }
 .banner__alert .icon { width: 24px; height: 24px; }
 .banner__scan-text { color: var(--primary-dark); } /* zwykłą grubością, żeby zmieścił się w jednej linii */
+
+/* Każdy tekst paska w jednej linii (na wąskim ekranie najwyżej z wielokropkiem): obie fazy zawsze tej samej wysokości. */
+:is(.banner__scan-text, .banner__title, .banner__hint) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .banner__progress { height: 6px; margin-top: 6px; overflow: hidden; border-radius: 3px; background: var(--bubble); }
 .banner__progress::after { content: ""; display: block; height: 100%; background: var(--primary); }
 .banner__title { color: var(--danger-text); font-weight: 700; }
@@ -493,38 +498,21 @@ button { font: inherit; color: inherit; }
 [data-banner-phase="scanning"] .banner__result { visibility: hidden; }
 [data-banner-phase="done"] .banner__scanning { visibility: hidden; }
 
-/* Niższe ekrany: powiadomienie bez wiersza aplikacji, a bardzo niskie (np. 360×640) z treścią w 1 linii i mniejszymi
-   odstępami, żeby na pulpicie nie zasłaniało pierwszego rzędu ikon (od ok. 32 % wysokości zrzutu). W aplikacji baner
-   zajmuje miejsce nazwy aplikacji na ekranie głównym, a duży przycisk ma wysokość minimalną, żeby „Pomóż mi”
-   i „Zadzwoń” (w Pomocniku „Wróć”) zmieściły się pod banerem nad paskiem nawigacji; na bardzo niskim mniejsze są też
-   odstępy ekranu głównego. */
+/* Niższe ekrany. Powiadomienie: do 839 px treść w 1 linii, do 759 px mniejsze odstępy, a dopiero na naprawdę niskim
+   (do 719 px, np. 360×640) bez wiersza aplikacji, żeby na pulpicie nie zasłaniało pierwszego rzędu ikon (od ok. 32 %
+   wysokości zrzutu). W aplikacji baner zajmuje miejsce nazwy aplikacji na ekranie głównym, a duży przycisk ma wysokość
+   minimalną; niżej mniejsze są też odstępy ekranu głównego i Pomocnika, żeby wszystkie przyciski (na ekranie głównym
+   „Pomóż mi” i „Zadzwoń”, w Pomocniku „Wróć”) zmieściły się pod banerem nad paskiem nawigacji. */
 @media (max-height: 899px) {
   #app:has([data-banner]) .home .brand { display: none; }
   #app:has([data-banner]) :is(.home, .helper) .btn { min-height: var(--tap-min); }
 }
 
 @media (max-height: 839px) {
-  .banner__app { display: none; }
-}
-
-/* Wąski telefon (np. 360 px): mniejszy znak i odstępy, żeby „Tarcza sprawdza wiadomość…” zmieściło się w jednej linii
-   (faza sprawdzania nie może być wyższa od wyniku). */
-@media (max-width: 379px) {
-  .banner__btn { padding-inline: 14px; }
-  .banner__shield > * { column-gap: 10px; }
-  .banner__scan, .banner__alert { width: 32px; height: 32px; }
-  .banner__scan .mark { width: 28px; height: 28px; }
-  .banner__alert .icon { width: 22px; height: 22px; }
-}
-
-@media (max-height: 759px) {
-  .banner__btn { padding-block: 8px 10px; }
-  .banner__from { font-size: 20px; }
   .banner__text { -webkit-line-clamp: 1; line-clamp: 1; }
-  .banner__shield { margin-top: 6px; padding-top: 6px; }
 }
 
-@media (max-height: 700px) {
+@media (max-height: 799px) {
   #app:has([data-banner]) .home { padding-block: 0 6px; } /* bez przewijania strony */
   #app:has([data-banner]) .home .greeting { margin: 8px 0 10px; font-size: 24px; } /* w jednej linii */
   #app:has([data-banner]) .home .status-ok { padding-block: 8px; }
@@ -533,6 +521,26 @@ button { font: inherit; color: inherit; }
   #app:has([data-banner]) .helper__badge { width: 72px; height: 72px; margin-top: 8px; }
   #app:has([data-banner]) .helper__badge .icon { width: 44px; height: 44px; }
   #app:has([data-banner]) .helper .actions { padding-top: 12px; }
+}
+
+@media (max-height: 759px) {
+  .banner__btn { padding-block: 8px 10px; }
+  .banner__from { font-size: 20px; }
+  .banner__shield { margin-top: 6px; padding-top: 6px; }
+}
+
+@media (max-height: 719px) {
+  .banner__app { display: none; }
+}
+
+/* Wąski telefon (np. 360 px): mniejszy znak i odstępy, żeby „Tarcza sprawdza wiadomość…” zmieściło się całe w jednej
+   linii. */
+@media (max-width: 379px) {
+  .banner__btn { padding-inline: 14px; }
+  .banner__shield > * { column-gap: 10px; }
+  .banner__scan, .banner__alert { width: 32px; height: 32px; }
+  .banner__scan .mark { width: 28px; height: 28px; }
+  .banner__alert .icon { width: 22px; height: 22px; }
 }
 
 /* „Pokaż jeszcze raz” (telefon z sali, po zakończeniu scenariusza): pasek przypięty tuż nad paskiem nawigacji, widać

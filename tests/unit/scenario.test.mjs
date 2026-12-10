@@ -218,6 +218,17 @@ test('baner chowa się tylko przy wejściu do rozmowy oszustwa lub listy', () =>
   assert.equal(reduce(sms, { type: 'open', route: '#/helper' }).route, '#/helper');
 });
 
+test('SMS przychodzi przy otwartej liście Wiadomości: bez banera (lista sama go pokazuje), na innych ekranach z banerem', () => {
+  const list = { ...initialState(), route: '#/inbox' };
+  const onList = reduce(list, { type: 'receiveSms' });
+  assert.deepEqual(onList, { ...list, sms: 'unread', banner: false });
+  assert.equal(stepOf(onList), 'inbox');
+  assert.deepEqual(eventsForTransition(list, onList), [EV.SMS_SUSPICIOUS]);
+  for (const route of ['#/launcher', '#/home', '#/helper', '#/thread/anna', '#/call']) {
+    assert.equal(reduce({ ...initialState(), route }, { type: 'receiveSms' }).banner, true, route);
+  }
+});
+
 test('rozmowa oszustwa przed przyjściem SMS-a (np. stary wpis historii po resecie) prowadzi na listę', () => {
   for (const before of [stateForStep('launcher'), HOME_BEFORE_SMS]) {
     for (const action of [{ type: 'open', route: SCAM_THREAD }, { type: 'openThread', id: 'scam-inpost' }]) {

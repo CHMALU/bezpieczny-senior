@@ -184,6 +184,36 @@ test('wejście do aplikacji przed czasem: SMS przychodzi na ekranie głównym; l
   await expect(page).toHaveURL(/\/senior\/#\/home$/);
 });
 
+test('Wiadomości otwarte przed SMS-em: SMS przychodzi na liście bez banera, potem licznik „1” na pulpicie', async ({ page }) => {
+  await collectEvents(page);
+  await openStart(page);
+  await launch(page);
+  await page.clock.runFor(1000);
+  await messages(page).click();
+  await expect(screen(page, 'inbox')).toBeVisible();
+  await expect(scamItems(page)).toHaveCount(0);
+  await page.clock.runFor(AUTO_SMS_DELAY_MS - 1000);
+  // Lista pokazuje nową podejrzaną wiadomość (etykieta z ⚠), baner nie zasłania listy.
+  await expect(scamItems(page)).toHaveCount(1);
+  await expect(scamItems(page)).toContainText(COPY.suspiciousLabel);
+  await expect(scamItems(page).locator('.icon--warning')).toHaveCount(1);
+  await expect(banner(page)).toHaveCount(0);
+  await expect.poll(() => countEvents(page, EV.SMS_SUSPICIOUS)).toBe(1);
+  // Pulpit: licznik nieprzeczytanej, nadal bez banera; z listy wiadomość otwiera ostrzeżenie.
+  await page.getByRole('navigation', { name: COPY.navLabel })
+    .getByRole('button', { name: COPY.navHome, exact: true }).click();
+  await expect(screen(page, 'launcher')).toBeVisible();
+  await expect(messages(page).locator('[data-badge]')).toBeVisible();
+  await expect(banner(page)).toHaveCount(0);
+  await messages(page).click();
+  await scamItems(page).click();
+  await expect(screen(page, 'thread')).toContainText(COPY.warningTitle);
+  await page.goBack();
+  await page.goBack();
+  await expect(screen(page, 'launcher')).toBeVisible();
+  await expect(messages(page).locator('[data-badge]')).toHaveCount(0);
+});
+
 test('„Usuń i zgłoś” → „Pokaż jeszcze raz” → pulpit; drugi raz SMS znów po 5 s, jeden (Review Focus 5)', async ({ page }) => {
   await collectEvents(page);
   await openStart(page);

@@ -109,7 +109,8 @@ export function reduce(state, action) {
     case 'open':
       return enter(state, action.route);
     case 'receiveSms':
-      return state.sms === 'none' ? { ...state, sms: 'unread', banner: true } : { ...state };
+      // Przy otwartej liście Wiadomości nowa wiadomość pojawia się na liście, więc bez banera (jak przy wejściu na nią).
+      return state.sms === 'none' ? { ...state, sms: 'unread', banner: state.route !== INBOX } : { ...state };
     case 'openThread':
       return enter(state, `#/thread/${action.id}`);
     case 'tapLink':
