@@ -31,15 +31,17 @@
     <section class="section" id="przeglad" aria-labelledby="h-przeglad">
       <div class="section__head">
         <h2 id="h-przeglad">Przegląd</h2>
-        <p class="section__note">Miesiąc zamknięty: listopad 2026 · kwoty netto</p>
+        <p class="section__note">Miesiąc zamknięty: listopad 2026, kwoty netto; oszustwa i otwarte zgłoszenia na dziś</p>
       </div>
       <div class="kpis" data-kpis></div>
-      <div class="card breakeven" data-breakeven></div>
       <div class="grid">
-        <article class="card span-8" aria-labelledby="h-trend">
-          <header class="card__head">
-            <h3 id="h-trend">Płacące rodziny na koniec miesiąca</h3>
-            <p class="card__note">Ostatnie 12 miesięcy</p>
+        <article class="card card--trend span-8" aria-labelledby="h-trend">
+          <header class="card__head card__head--row">
+            <div class="card__title">
+              <h3 id="h-trend">Płacące rodziny na koniec miesiąca</h3>
+              <p class="card__note">Ostatnie 12 miesięcy</p>
+            </div>
+            <div class="breakeven" data-breakeven></div>
           </header>
           <div class="chart" data-chart></div>
         </article>
@@ -82,7 +84,7 @@
     <section class="section" id="obsluga" aria-labelledby="h-obsluga">
       <div class="section__head">
         <h2 id="h-obsluga">Obsługa i jakość</h2>
-        <p class="section__note">Odpowiedź na zgłoszenie i reklamację w 2 dni robocze</p>
+        <p class="section__note">SLA: odpowiedź na zgłoszenie i reklamację w 2 dni robocze</p>
       </div>
       <div class="grid">
         <article class="card span-8" aria-labelledby="h-zgloszenia">
@@ -109,7 +111,7 @@
       </div>
       <article class="card" aria-labelledby="h-lista">
         <header class="card__head card__head--row">
-          <h3 id="h-lista">Lista rodzin</h3>
+          <h3 id="h-lista">Ostatnio aktywne rodziny</h3>
           <p class="card__note" data-clients-count aria-live="polite"></p>
         </header>
         <div class="filters" data-filters></div>

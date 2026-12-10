@@ -1,5 +1,6 @@
 /* Panel firmy (laptop i projektor 1280×720 do 1920×1080). Kolory tylko ze zmiennych ../shared/tokens.css.
-   Rozmiar bazowy rośnie z szerokością okna (15 px przy 1280, 18 px przy 1920), reszta w rem. */
+   Rozmiar bazowy rośnie z szerokością okna (15 px przy 1280, 18 px przy 1920), reszta w rem.
+   Skala tekstu: 0,8 / 0,9 / 1 / 1,35 / 1,85 rem; grubości 400 i 700. */
 html {
   font-size: clamp(14px, calc(0.47vw + 9px), 18px);
   scroll-padding-top: 4.5rem;
@@ -66,11 +67,10 @@ button {
 
 .top__name {
   font-weight: 700;
-  font-size: 1.1rem;
 }
 
 .top__title {
-  font-size: 1.1rem;
+  font-size: 1rem;
   font-weight: 400;
   padding-left: 0.6rem;
   border-left: 1px solid currentColor;
@@ -129,6 +129,7 @@ button {
 .section {
   display: grid;
   gap: 1rem;
+  min-width: 0;
 }
 
 .section__head {
@@ -144,7 +145,7 @@ button {
 .section__note,
 .card__note {
   color: var(--text-muted);
-  font-size: 0.875rem;
+  font-size: 0.9rem;
 }
 
 .grid {
@@ -182,7 +183,12 @@ button {
 }
 
 .card__head h3 {
-  font-size: 1.05rem;
+  font-size: 1rem;
+}
+
+.card__title {
+  display: grid;
+  gap: 0.15rem;
 }
 
 .card__foot {
@@ -190,38 +196,74 @@ button {
   padding-top: 0.75rem;
   border-top: 1px solid var(--bubble);
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: 0.9rem;
 }
 
-/* Kafle KPI. */
+/* Pasek przeglądu: jedno tło, dwie grupy (usługa, listopad wobec planu) rozdzielone jedną linią. */
 .kpis {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 1rem;
-}
-
-.kpi {
-  display: grid;
-  align-content: start;
-  gap: 0.3rem;
-  padding: 1rem 1.1rem;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 4fr);
+  padding: 1rem 1.25rem 1.1rem;
   border: 1px solid var(--bubble);
   border-radius: 0.75rem;
   background: var(--surface);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
 }
 
+.kpis__group {
+  display: grid;
+  align-content: start;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.kpis__group:first-child { padding-right: 1.5rem; }
+
+.kpis__group + .kpis__group {
+  padding-left: 1.5rem;
+  border-left: 1px solid var(--bubble);
+}
+
+.kpis__title {
+  font-size: 1rem;
+}
+
+.kpis__row {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 1.25rem;
+}
+
+.kpi {
+  display: grid;
+  align-content: start;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
 .kpi__label {
   color: var(--text-muted);
-  font-size: 0.875rem;
+  font-size: 0.9rem;
   font-weight: 700;
 }
 
+/* Wartość i plan w jednym wierszu; gdy kolumna jest wąska, plan schodzi tuż pod wartość. */
 .kpi__value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.4rem;
   font-size: 1.85rem;
   font-weight: 700;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
+}
+
+.kpi__plan {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  font-weight: 400;
   white-space: nowrap;
 }
 
@@ -230,53 +272,26 @@ button {
   font-size: 0.8rem;
 }
 
-/* Próg rentowności: opis i pasek postępu. */
+/* Próg rentowności w nagłówku wykresu: obok tytułu po prawej, a gdy karta jest za wąska, pod tytułem do lewej. */
+.card--trend { container-type: inline-size; }
+
 .breakeven {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-  align-items: center;
-  gap: 1rem 2rem;
+  gap: 0.15rem;
+  margin-left: auto;
+  text-align: right;
 }
 
-.breakeven__text {
-  display: grid;
-  gap: 0.3rem;
-}
-
-.breakeven__title {
-  color: var(--text-muted);
-  font-size: 0.875rem;
-}
-
-.breakeven__value {
-  font-size: 1.2rem;
-}
-
-.breakeven__pct {
-  margin-left: 0.4rem;
-  padding: 0.1rem 0.5rem;
-  border-radius: 999px;
-  background: var(--bubble);
-  font-size: 0.9rem;
-  font-weight: 700;
+@container (max-width: 56em) {
+  .breakeven {
+    margin-left: 0;
+    text-align: left;
+  }
 }
 
 .breakeven__note {
   color: var(--text-muted);
-  font-size: 0.85rem;
-}
-
-.progress {
-  height: 1.1rem;
-  border-radius: 999px;
-  background: var(--bubble);
-  overflow: hidden;
-}
-
-.progress__fill {
-  height: 100%;
-  border-radius: 999px;
-  background: var(--primary);
+  font-size: 0.8rem;
 }
 
 /* Wykres liniowy (SVG rysowany w firma.js). */
@@ -296,7 +311,7 @@ button {
 .chart__line { fill: none; stroke: var(--primary); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
 .chart__dot { fill: var(--primary); stroke: var(--surface); stroke-width: 2; }
 .chart__dot--last { fill: var(--primary-dark); }
-.chart__value { fill: var(--text); font-size: 0.95rem; font-weight: 700; }
+.chart__value { fill: var(--text); font-size: 1rem; font-weight: 700; }
 .chart__target { stroke: var(--text-muted); stroke-width: 1.5; stroke-dasharray: 6 5; }
 .chart__target-label { fill: var(--text-muted); font-size: 0.8rem; font-weight: 700; }
 .chart__cursor { stroke: var(--text-muted); stroke-width: 1; }
@@ -317,9 +332,11 @@ button {
 
 .chart__tip[hidden] { display: none; }
 
-/* Poziome słupki (pakiety, oszustwa). */
+/* Poziome słupki (oszustwa): kolumna etykiet ma szerokość najdłuższej etykiety we wszystkich wierszach (subgrid),
+   więc etykieta się nie łamie, a słupki zaczynają się w jednym miejscu. */
 .bars {
   display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
   gap: 0.75rem;
   margin: 0;
   padding: 0;
@@ -328,28 +345,13 @@ button {
 
 .bars__row {
   display: grid;
-  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) 3.5rem;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: 0.75rem;
 }
-
-.bars__group {
-  margin: 0.9rem 0 0.5rem;
-  color: var(--text-muted);
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-
-.bars__group:first-child { margin-top: 0; }
 
 .bars__label {
   font-size: 0.9rem;
-}
-
-.bars__sub {
-  display: block;
-  color: var(--text-muted);
-  font-size: 0.8rem;
 }
 
 .bars__track {
@@ -362,8 +364,6 @@ button {
   border-radius: 0 4px 4px 0;
   background: var(--primary);
 }
-
-.bars__bar--muted { background: var(--os-icon-teal); }
 
 .bars__value {
   text-align: right;
@@ -404,7 +404,7 @@ button {
 .toggle__label {
   margin-right: 0.25rem;
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   font-weight: 700;
 }
 
@@ -414,7 +414,7 @@ button {
   border-radius: 999px;
   background: var(--surface);
   color: var(--text);
-  font-size: 0.875rem;
+  font-size: 0.9rem;
 }
 
 .toggle button:hover { border-color: var(--primary); }
@@ -437,7 +437,13 @@ button {
   margin-bottom: 1rem;
 }
 
-/* Tabele. */
+/* Tabele: na wąskim ekranie przewija się pojemnik tabeli, nie strona. */
+/* position: relative, żeby ukryte podpisy (.visually-hidden) w komórkach przewijały się z tabelą, a nie z całą stroną. */
+.table-scroll {
+  position: relative;
+  min-width: 0;
+}
+
 .table {
   width: 100%;
   border-collapse: collapse;
@@ -445,7 +451,7 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-.table th {
+.table thead th {
   padding: 0 0.75rem 0.5rem 0;
   border-bottom: 1px solid var(--bubble);
   color: var(--text-muted);
@@ -462,6 +468,25 @@ button {
 
 .table tbody tr:last-child td { border-bottom: 0; }
 
+/* Nagłówki wierszy (tabela pakietów) wyglądają jak zwykła komórka; wiersz sumy pogrubiony nad linią. */
+.table tbody th,
+.table tfoot th {
+  padding: 0.55rem 0.75rem 0.55rem 0;
+  border-bottom: 1px solid var(--bubble);
+  font-weight: 400;
+  text-align: left;
+}
+
+.table tbody tr:last-child th { border-bottom: 0; }
+
+.table tfoot th,
+.table tfoot td {
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--text-muted);
+  border-bottom: 0;
+  font-weight: 700;
+}
+
 .table .num {
   text-align: right;
   padding-right: 0;
@@ -469,7 +494,6 @@ button {
 
 .table__domain {
   font-weight: 700;
-  overflow-wrap: anywhere;
 }
 
 .table__kind {
@@ -515,12 +539,12 @@ button {
 }
 
 .quality__value {
-  font-size: 1.6rem;
+  font-size: 1.35rem;
   font-weight: 700;
   line-height: 1.1;
 }
 
-.quality__label { font-size: 0.85rem; }
+.quality__label { font-size: 0.9rem; }
 
 .quality__trend {
   color: var(--text-muted);
@@ -530,16 +554,51 @@ button {
 .foot {
   padding: 1rem 1.75rem 1.5rem;
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   text-align: center;
 }
 
-/* Węższe okno (np. 1280 px z paskiem bocznym przeglądarki): kafle w trzech kolumnach, karty jedna pod drugą. */
+/* Węższe okno (np. 1280 px z paskiem bocznym przeglądarki): grupy paska jedna pod drugą, karty jedna pod drugą. */
 @media (max-width: 1100px) {
-  .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .kpis { grid-template-columns: minmax(0, 1fr); }
+  .kpis__group:first-child { padding: 0 0 1rem; }
+  .kpis__group + .kpis__group {
+    padding: 1rem 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--bubble);
+  }
   .span-4, .span-5, .span-7, .span-8 { grid-column: 1 / -1; }
-  .breakeven { grid-template-columns: 1fr; }
   .top { flex-wrap: wrap; }
+}
+
+/* Telefon (panel jest pod laptopa, ale nie może się rozsypać): nagłówek nie przykleja się, pasek w dwóch kolumnach,
+   szerokie tabele przewijają się w poziomie, słupki z etykietą nad paskiem. */
+@media (max-width: 640px) {
+  html { scroll-padding-top: 0; }
+  .top {
+    position: static;
+    gap: 0.5rem 1rem;
+    padding: 0.7rem 1rem;
+  }
+  .top__nav {
+    flex-wrap: wrap;
+    margin-left: 0;
+  }
+  .top__meta { flex-wrap: wrap; white-space: normal; }
+  .dash { padding: 1rem 1rem 0.5rem; }
+  .section__head { flex-wrap: wrap; gap: 0.25rem 1rem; }
+  .card, .kpis { padding: 1rem; }
+  .kpis__row {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .kpi__value { font-size: 1.35rem; }
+  .table-scroll { overflow-x: auto; }
+  .table-scroll .table { min-width: 34rem; }
+  .table-scroll .table--packages { min-width: 0; }
+  .bars { grid-template-columns: minmax(0, 1fr) max-content; gap: 0.35rem 0.75rem; }
+  .bars__label { grid-column: 1 / -1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
