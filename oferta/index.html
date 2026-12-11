@@ -111,55 +111,96 @@
       <div class="wrap">
         <h2 id="funkcje-title">Cztery moduły w&nbsp;jednej aplikacji</h2>
         <p class="section__lead">Wszystko po polsku, z&nbsp;dużymi przyciskami i&nbsp;czytaniem na głos.</p>
-        <div class="modules">
-          <article class="module">
-            <div class="module__text">
-              <span class="module__icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/><path d="M14.47 9.53l3.54-3.54M14.47 14.47l3.54 3.54M9.53 14.47l-3.54 3.54M9.53 9.53L5.99 5.99"/></svg></span>
-              <h3>Pomocnik</h3>
-              <p>Rodzic naciska „Pomóż mi” i&nbsp;pyta po polsku, na przykład jak wysłać zdjęcie córce. Pomocnik
+        <!-- Pokaz modułów: lista po lewej (jeden rozwinięty opis naraz), telefon po prawej zmienia zrzut. Sam przechodzi
+             dalej co kilka sekund (oferta.js), z przyciskiem „Zatrzymaj”; bez ruchu przy prefers-reduced-motion. -->
+        <div class="showcase" data-showcase>
+          <ol class="features">
+            <li class="feature is-active" data-feature data-whose="Telefon rodzica">
+              <h3 class="feature__head">
+                <button class="feature__btn" type="button" id="f-pomocnik" aria-expanded="true" aria-controls="f-pomocnik-opis">
+                  <svg class="icon feature__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/><path d="M14.47 9.53l3.54-3.54M14.47 14.47l3.54 3.54M9.53 14.47l-3.54 3.54M9.53 9.53L5.99 5.99"/></svg>
+                  <span class="feature__name">Pomocnik</span>
+                  <span class="feature__short">Pokazuje, gdzie dotknąć, i&nbsp;czyta na głos</span>
+                </button>
+              </h3>
+              <div class="feature__body" id="f-pomocnik-opis" role="region" aria-labelledby="f-pomocnik">
+                <div class="feature__inner">
+                  <p>Rodzic naciska „Pomóż mi” i&nbsp;pyta po polsku, na przykład jak wysłać zdjęcie córce. Pomocnik
                 podświetla miejsce, w&nbsp;które trzeba dotknąć, czyta polecenie na głos i&nbsp;czeka, aż rodzic sam wykona krok.</p>
-            </div>
-            <figure class="phone module__phone">
-              <img src="img/guide.webp" width="600" height="1298" loading="lazy"
-                alt="Pomocnik, krok 3 z 5: „Proszę dotknąć przycisku »Dodaj zdjęcie«.” Przycisk jest podświetlony, reszta ekranu przyciemniona.">
-            </figure>
-          </article>
-          <article class="module">
-            <div class="module__text">
-              <span class="module__icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.75l7.25 2.85v5.65c0 4.55-3.05 8.45-7.25 10-4.2-1.55-7.25-5.45-7.25-10V5.6z"/><path d="M8.6 12.1l2.3 2.3 4.6-4.8"/></svg></span>
-              <h3>Tarcza</h3>
-              <p>Rozpoznaje znane sztuczki oszustów, jak dopłata do paczki, „pracownik banku” czy „na wnuczka”. Nad
+                </div>
+              </div>
+              <span class="feature__progress" aria-hidden="true"></span>
+            </li>
+            <li class="feature" data-feature data-whose="Telefon rodzica">
+              <h3 class="feature__head">
+                <button class="feature__btn" type="button" id="f-tarcza" aria-expanded="false" aria-controls="f-tarcza-opis">
+                  <svg class="icon feature__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.75l7.25 2.85v5.65c0 4.55-3.05 8.45-7.25 10-4.2-1.55-7.25-5.45-7.25-10V5.6z"/><path d="M8.6 12.1l2.3 2.3 4.6-4.8"/></svg>
+                  <span class="feature__name">Tarcza</span>
+                  <span class="feature__short">Zatrzymuje podejrzane SMS-y, linki i&nbsp;telefony</span>
+                </button>
+              </h3>
+              <div class="feature__body" id="f-tarcza-opis" role="region" aria-labelledby="f-tarcza">
+                <div class="feature__inner">
+                  <p>Rozpoznaje znane sztuczki oszustów, jak dopłata do paczki, „pracownik banku” czy „na wnuczka”. Nad
                 podejrzaną wiadomością pisze, dlaczego to oszustwo, a&nbsp;link oszustów się nie otworzy.</p>
-            </div>
-            <figure class="phone module__phone">
-              <img src="img/blocked.webp" width="600" height="1298" loading="lazy"
-                alt="Czerwony ekran blokady: „Stop. To oszustwo. Ta strona udaje InPost i chce wyłudzić pieniądze z Pani konta.” i przyciski „Zadzwoń do Anny”, „Usuń i zgłoś” i „Wróć”.">
-            </figure>
-          </article>
-          <article class="module">
-            <div class="module__text">
-              <span class="module__icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="5" width="14" height="14" rx="2.5"/><path d="M9 2.5V5M15 2.5V5M9 19v2.5M15 19v2.5M2.5 9H5M2.5 15H5M19 9h2.5M19 15h2.5"/><text x="12" y="15" font-size="7" font-weight="800" text-anchor="middle" fill="currentColor" stroke="none">AI</text></svg></span>
-              <h3>Tryb Anty-AI</h3>
-              <p>Oznacza zdjęcia i&nbsp;filmy, które mogą być zrobione przez sztuczną inteligencję. Fałszywą reklamę
+                </div>
+              </div>
+              <span class="feature__progress" aria-hidden="true"></span>
+            </li>
+            <li class="feature" data-feature data-whose="Telefon rodzica">
+              <h3 class="feature__head">
+                <button class="feature__btn" type="button" id="f-antyai" aria-expanded="false" aria-controls="f-antyai-opis">
+                  <svg class="icon feature__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="5" width="14" height="14" rx="2.5"/><path d="M9 2.5V5M15 2.5V5M9 19v2.5M15 19v2.5M2.5 9H5M2.5 15H5M19 9h2.5M19 15h2.5"/><text x="12" y="15" font-size="7" font-weight="800" text-anchor="middle" fill="currentColor" stroke="none">AI</text></svg>
+                  <span class="feature__name">Tryb <span class="nowrap">Anty-AI</span></span>
+                  <span class="feature__short">Oznacza zdjęcia i&nbsp;filmy z&nbsp;AI</span>
+                </button>
+              </h3>
+              <div class="feature__body" id="f-antyai-opis" role="region" aria-labelledby="f-antyai">
+                <div class="feature__inner">
+                  <p>Oznacza zdjęcia i&nbsp;filmy, które mogą być zrobione przez sztuczną inteligencję. Fałszywą reklamę
                 ze „znanym prezenterem” zatrzymuje i&nbsp;wyjaśnia, dlaczego może być oszustwem.</p>
-            </div>
-            <figure class="phone module__phone">
-              <img src="img/ai-video.webp" width="600" height="1298" loading="lazy"
-                alt="Sponsorowany film na tablicy z postami zatrzymany nakładką: „Uwaga: ten film może być fałszywy. Prawdopodobnie zrobił go komputer (AI).” i przyciski „Zapytaj rodzinę”, „Dlaczego?”, „Ukryj reklamę”.">
-            </figure>
-          </article>
-          <article class="module">
-            <div class="module__text">
-              <span class="module__icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.25"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16.2 14.1a4.75 4.75 0 0 1 5.3 5.4"/></svg></span>
-              <h3>Rodzina</h3>
-              <p>Twoja aplikacja powiadomi Cię, gdy Tarcza coś zatrzyma albo rodzic zapyta, czy film jest prawdziwy.
+                </div>
+              </div>
+              <span class="feature__progress" aria-hidden="true"></span>
+            </li>
+            <li class="feature" data-feature data-whose="Twój telefon">
+              <h3 class="feature__head">
+                <button class="feature__btn" type="button" id="f-rodzina" aria-expanded="false" aria-controls="f-rodzina-opis">
+                  <svg class="icon feature__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.25"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16.2 14.1a4.75 4.75 0 0 1 5.3 5.4"/></svg>
+                  <span class="feature__name">Rodzina</span>
+                  <span class="feature__short">Alert o&nbsp;zdarzeniu, nigdy treść wiadomości</span>
+                </button>
+              </h3>
+              <div class="feature__body" id="f-rodzina-opis" role="region" aria-labelledby="f-rodzina">
+                <div class="feature__inner">
+                  <p>Twoja aplikacja powiadomi Cię, gdy Tarcza coś zatrzyma albo rodzic zapyta, czy film jest prawdziwy.
                 Widzisz tylko rodzaj zdarzenia, nigdy treść wiadomości.</p>
-            </div>
-            <figure class="phone module__phone">
-              <img src="img/anna-notices.webp" width="600" height="1298" loading="lazy"
+                </div>
+              </div>
+              <span class="feature__progress" aria-hidden="true"></span>
+            </li>
+          </ol>
+          <div class="showcase__stage">
+            <svg class="showcase__mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M12 2.75l7.25 2.85v5.65c0 4.55-3.05 8.45-7.25 10-4.2-1.55-7.25-5.45-7.25-10V5.6z"/>
+            </svg>
+            <p class="showcase__whose" data-whose-label aria-hidden="true">Telefon rodzica</p>
+            <figure class="phone showcase__phone" data-phone>
+              <img class="showcase__shot is-active" data-shot src="img/guide.webp" width="600" height="1298"
+                alt="Pomocnik, krok 3 z 5: „Proszę dotknąć przycisku »Dodaj zdjęcie«.” Przycisk jest podświetlony, reszta ekranu przyciemniona.">
+              <img class="showcase__shot" data-shot src="img/blocked.webp" width="600" height="1298" aria-hidden="true"
+                alt="Czerwony ekran blokady: „Stop. To oszustwo. Ta strona udaje InPost i chce wyłudzić pieniądze z Pani konta.” i przyciski „Zadzwoń do Anny”, „Usuń i zgłoś” i „Wróć”.">
+              <img class="showcase__shot" data-shot src="img/ai-video.webp" width="600" height="1298" aria-hidden="true"
+                alt="Sponsorowany film na tablicy z postami zatrzymany nakładką: „Uwaga: ten film może być fałszywy. Prawdopodobnie zrobił go komputer (AI).” i przyciski „Zapytaj rodzinę”, „Dlaczego?”, „Ukryj reklamę”.">
+              <img class="showcase__shot" data-shot src="img/anna-notices.webp" width="600" height="1298" aria-hidden="true"
                 alt="Telefon córki: „Mama”, „Tarcza działa, sprawdzone przed chwilą”, przyciski „Zadzwoń” i „Zdalna pomoc” oraz powiadomienia, np. „Link oszustów zablokowany. Mama próbowała otworzyć stronę z SMS-a.”">
             </figure>
-          </article>
+            <button class="showcase__pause" type="button" data-pause hidden>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-icon-pause><path d="M9 6v12M15 6v12"/></svg>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-icon-play hidden><path d="M8 5.5v13l10.5-6.5z"/></svg>
+              <span data-pause-label>Zatrzymaj</span>
+            </button>
+          </div>
         </div>
 
         <h3 class="gallery__title">Tak to wygląda u&nbsp;rodzica i&nbsp;u&nbsp;Ciebie</h3>
@@ -376,48 +417,48 @@
         <h2 id="pytania-title">Częste pytania</h2>
         <div class="faq">
           <details>
-            <summary>Czy będę widzieć wiadomości mamy albo taty?</summary>
+            <summary><span class="faq__q">Czy będę widzieć wiadomości mamy albo taty?</span></summary>
             <p>Nie. Aplikacja Rodzina pokazuje tylko rodzaj zdarzenia, na przykład „Podejrzany
               SMS u mamy”, i&nbsp;podsumowanie tygodnia. Treść wiadomości i&nbsp;rozmów zostaje na telefonie rodzica. Ekran rodzica
               zobaczysz tylko w&nbsp;zdalnej pomocy, gdy rodzic się na to zgodzi.</p>
           </details>
           <details>
-            <summary>Mój rodzic gubi się w&nbsp;nowych aplikacjach. Czy da sobie radę?</summary>
+            <summary><span class="faq__q">Mój rodzic gubi się w&nbsp;nowych aplikacjach. Czy da sobie radę?</span></summary>
             <p>Aplikacja ma duże przyciski, mówi po polsku i&nbsp;czyta na głos. Instalację możesz przejść z&nbsp;rodzicem przez
               telefon, z&nbsp;papierową instrukcją w&nbsp;ręku, albo zamówić zdalną konfigurację (79&nbsp;zł, w&nbsp;pakiecie Spokój+
               w&nbsp;cenie).</p>
           </details>
           <details>
-            <summary>Czym to się różni od darmowej ochrony u&nbsp;operatora?</summary>
+            <summary><span class="faq__q">Czym to się różni od darmowej ochrony u&nbsp;operatora?</span></summary>
             <p>Ochrona operatora i&nbsp;CERT Polska sprawdzają głównie linki. Bezpieczny Senior łączy ochronę z&nbsp;pomocą krok
               po kroku przy codziennych sprawach i&nbsp;z&nbsp;alertami dla rodziny. Tryb <span class="nowrap">Anty-AI</span> oznacza też podejrzane treści,
               a&nbsp;nie tylko adresy stron.</p>
           </details>
           <details>
-            <summary>Co, jeśli aplikacja nie rozpozna oszustwa?</summary>
+            <summary><span class="faq__q">Co, jeśli aplikacja nie rozpozna oszustwa?</span></summary>
             <p>Może się to zdarzyć: żadna ochrona nie działa w&nbsp;100%, dlatego tego nie obiecujemy. Aplikacja uczy
               rodzica rozpoznawać typowe sztuczki, a&nbsp;hasło rodzinne pomaga przy telefonach „od wnuczka”. Nowe
               oszustwa dopisujemy w&nbsp;aktualizacjach.</p>
           </details>
           <details>
-            <summary>Czy <span class="nowrap">Anty-AI</span> wykryje każdy fałszywy film?</summary>
+            <summary><span class="faq__q">Czy <span class="nowrap">Anty-AI</span> wykryje każdy fałszywy film?</span></summary>
             <p>Nie. Dziś żaden program nie rozpozna wszystkich treści zrobionych przez sztuczną inteligencję, nasz też
               nie. Tryb <span class="nowrap">Anty-AI</span> oznacza to, co może być zrobione przez AI, a&nbsp;przy podejrzanej reklamie zatrzymuje film
               i&nbsp;wyjaśnia dlaczego. Przy okazji uczy rodzica, po czym rozpoznać fałszywkę, a&nbsp;w&nbsp;razie wątpliwości podsuwa
               „Zapytaj rodzinę”.</p>
           </details>
           <details>
-            <summary>Czy ktoś obcy może się połączyć zdalnie?</summary>
+            <summary><span class="faq__q">Czy ktoś obcy może się połączyć zdalnie?</span></summary>
             <p>Nie. Zdalna pomoc łączy tylko z&nbsp;telefonem rodziny dodanym przy konfiguracji. Nie ma kodów ani numerów,
               które oszust mógłby wyciągnąć przez telefon. Rodzic za każdym razem sam się zgadza, widzi pasek „Anna
               widzi Pani ekran” i&nbsp;może zakończyć w&nbsp;każdej chwili. Aplikacje banków są zasłonięte.</p>
           </details>
           <details>
-            <summary>Na jakich telefonach działa aplikacja?</summary>
+            <summary><span class="faq__q">Na jakich telefonach działa aplikacja?</span></summary>
             <p>Na smartfonach z&nbsp;Androidem. Wersji na iPhone'a na razie nie ma.</p>
           </details>
           <details>
-            <summary>Jak zrezygnować i&nbsp;gdzie złożyć reklamację?</summary>
+            <summary><span class="faq__q">Jak zrezygnować i&nbsp;gdzie złożyć reklamację?</span></summary>
             <p>Subskrypcję anulujesz w&nbsp;każdej chwili w&nbsp;Google&nbsp;Play, a&nbsp;przez pierwsze 30&nbsp;dni nic nie płacisz. Masz też
               14&nbsp;dni na odstąpienie od umowy zawartej przez internet. Reklamacje przyjmujemy w&nbsp;aplikacji lub mailem
               i&nbsp;odpowiadamy w&nbsp;2&nbsp;dni robocze.</p>

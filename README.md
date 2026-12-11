@@ -16,7 +16,7 @@ Wersja na żywo (GitHub Pages z gałęzi `main`): <https://chmalu.github.io/bezp
 |---|---|
 | `/` | widok demo na projektor: telefon seniora w ramce i panel sterowania scenariuszem |
 | `/senior/` | aplikacja seniora, samodzielnie na telefonie |
-| `/oferta/` | strona sprzedażowa dla płacącego dziecka (moduły ze zrzutami, zdalna pomoc za zgodą, cennik, pytania); „Wypróbuj…” otwiera okno „To prototyp”; zrzuty telefonów seniora i Anny robi `scripts/oferta-img.mjs` |
+| `/oferta/` | strona sprzedażowa dla płacącego dziecka (pokaz czterech modułów: lista i jeden telefon, który sam przechodzi do następnego modułu z „Zatrzymaj”, bez ruchu przy ograniczonym ruchu; zdalna pomoc za zgodą, cennik, pytania); „Wypróbuj…” otwiera okno „To prototyp”; zrzuty telefonów seniora i Anny robi `scripts/oferta-img.mjs` |
 
 Przebieg scenariusza (kroki w panelu widoku demo): Pulpit telefonu → SMS przychodzi → Lista wiadomości → Ostrzeżenie
 w rozmowie → Blokada linku → Telefon do Anny → Usunięta i zgłoszona → Ekran aplikacji („Dziś zatrzymano 1 oszustwo.”).

@@ -28,9 +28,9 @@ test('oferta: hasło, ceny, stopka, zrzuty; bez zapytań na zewnątrz i bez form
 
 test('oferta: cztery moduły ze zrzutami, sekcja „Zdalna pomoc” z zabezpieczeniami, pytania o Anty-AI i obcych', async ({ page }) => {
   await page.goto('oferta/');
-  const modules = page.locator('#funkcje .module');
-  await expect(modules).toHaveCount(4);
-  for (const module of await modules.all()) await expect(module.locator('img')).toHaveCount(1);
+  const showcase = page.locator('[data-showcase]');
+  await expect(showcase.locator('[data-feature]')).toHaveCount(4);
+  await expect(showcase.locator('[data-shot]')).toHaveCount(4);
   const remote = page.getByRole('region', { name: 'Zdalna pomoc, tylko za zgodą' });
   await expect(remote).toBeVisible();
   await expect(remote.locator('img')).toHaveCount(3);
@@ -43,6 +43,41 @@ test('oferta: cztery moduły ze zrzutami, sekcja „Zdalna pomoc” z zabezpiecz
   const faq = page.locator('.faq summary');
   await expect(faq.filter({ hasText: 'Czy Anty-AI wykryje każdy fałszywy film?' })).toHaveCount(1);
   await expect(faq.filter({ hasText: 'Czy ktoś obcy może się połączyć zdalnie?' })).toHaveCount(1);
+  // Tekst pytania to jeden element obok znaku „+”: inaczej flex rozsuwa kawałki tekstu (było przy „Anty-AI”).
+  for (const summary of await faq.all()) await expect(summary.locator('> *')).toHaveCount(1);
+});
+
+test('oferta: pokaz modułów sam przechodzi dalej, wybór modułu go zatrzymuje, „Rodzina” jest na Twoim telefonie', async ({ page }) => {
+  await page.goto('oferta/');
+  const showcase = page.locator('[data-showcase]');
+  await showcase.scrollIntoViewIfNeeded();
+  const expanded = showcase.locator('.feature__btn[aria-expanded="true"]');
+  await expect(expanded).toHaveCount(1);
+  await expect(expanded).toContainText('Pomocnik');
+  await expect(showcase).toHaveClass(/is-auto/);
+  // Jeden cykl paska trwa --sc-cycle (7 s); po nim rozwinięty jest następny moduł.
+  await expect(expanded).toContainText('Tarcza', { timeout: 10_000 });
+  await page.getByRole('button', { name: /^Rodzina/ }).click();
+  await expect(showcase).not.toHaveClass(/is-auto/);
+  await expect(expanded).toContainText('Rodzina');
+  await expect(showcase.locator('[data-whose-label]')).toHaveText('Twój telefon');
+  await expect(showcase.getByRole('region', { name: 'Rodzina' })).toBeVisible();
+  await expect(showcase.getByRole('region', { name: 'Pomocnik' })).toBeHidden();
+  const visibleShots = showcase.locator('[data-shot]:not([aria-hidden="true"])');
+  await expect(visibleShots).toHaveCount(1);
+  await expect(visibleShots).toHaveAttribute('src', 'img/anna-notices.webp');
+  await expect(page.getByRole('button', { name: 'Odtwórz' })).toBeVisible();
+  await expectNoA11yViolations(page);
+});
+
+test('oferta: przy ograniczonym ruchu pokaz modułów stoi i nie ma przycisku „Zatrzymaj”', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('oferta/');
+  const showcase = page.locator('[data-showcase]');
+  await expect(showcase).not.toHaveClass(/is-auto/);
+  await expect(showcase.locator('[data-pause]')).toBeHidden();
+  await page.getByRole('button', { name: /^Tarcza/ }).click();
+  await expect(showcase.locator('[data-shot].is-active')).toHaveAttribute('src', 'img/blocked.webp');
 });
 
 test('oferta: „Wypróbuj 30 dni za darmo” i linki stopki otwierają okno „To prototyp”, „Zamknij” je zamyka', async ({ page }) => {

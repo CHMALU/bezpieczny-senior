@@ -1,7 +1,7 @@
 /* Strona sprzedażowa (oferta/): dla płacącego dziecka (35–55 lat), nie dla seniora. Kolory tylko ze zmiennych
    shared/tokens.css (cienie i tła z color-mix tych samych kolorów), czcionka z shared/fonts.css. Rozmiary własne
-   (niżej), bo --text-base 20 i --tap-min 64 są dla aplikacji seniora. Bez animacji poza płynnym przewijaniem do
-   sekcji (tylko bez prefers-reduced-motion). */
+   (niżej), bo --text-base 20 i --tap-min 64 są dla aplikacji seniora. Ruch tylko w dwóch miejscach: płynne
+   przewijanie do sekcji i pokaz modułów (#funkcje); przy prefers-reduced-motion żadnego. */
 
 :root {
   /* Pismo: 16 dopiski, 18 tekst, 22 tytuły kart i planów; większe stopnie tylko w nagłówkach sekcji i w hero. */
@@ -210,32 +210,156 @@ a { color: var(--primary); text-underline-offset: 0.15em; }
 .notice__title { margin-top: 4px; font-weight: 700; }
 .notice__text { font-size: var(--o-small); }
 
-/* Moduły: opis i zrzut z prototypu; jedna kolumna na każdej szerokości (tekst ok. 60 znaków w linii). Na telefonie
-   karta trzyma opis razem ze zrzutem pod nim; od 700 px zrzut stoi obok opisu, więc karty nie ma, a krótki opis jest
-   na środku wysokości zrzutu. */
-.modules { display: grid; gap: 20px; margin-top: 32px; }
-.module {
+/* Moduły (#funkcje): ciemna scena z listą i jednym telefonem. Jeden opis rozwinięty naraz, telefon pokazuje jego
+   zrzut; nad telefonem czyj to telefon (moduł Rodzina jest na telefonie dziecka). Za telefonem duża tarcza ze znaku
+   marki. Pasek pod aktywnym modułem odmierza czas do następnego (oferta.js przechodzi dalej po animationiteration;
+   animacja jest nieskończona, bo nowy moduł i tak zaczyna ją od zera, a testy nie czekają na jej koniec).
+   Tekst na scenie: biały 11:1, przygaszony (80% bieli) 8:1; ikony i pasek w morskim 3,7:1 (elementy nietekstowe). */
+.showcase {
+  --sc-bg: var(--primary-dark);
+  --sc-text: var(--on-primary);
+  --sc-muted: color-mix(in srgb, var(--on-primary) 80%, var(--primary-dark));
+  --sc-accent: var(--os-icon-teal);
+  --sc-row: color-mix(in srgb, var(--on-primary) 9%, var(--primary-dark));
+  --sc-cycle: 7s;
   display: grid;
-  gap: 24px;
-  align-items: start;
-  padding: 24px;
+  grid-template-areas: "stage" "list";
+  gap: 28px;
+  margin-top: 32px;
+  padding: 28px 16px 20px;
   border-radius: var(--o-radius);
-  background: var(--bg);
+  background: var(--sc-bg);
+  color: var(--sc-text);
+  overflow: hidden;
 }
-.module__phone { width: min(100%, 220px); justify-self: center; }
-.module__icon {
-  display: inline-grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
+.showcase :focus-visible { outline-color: var(--sc-text); }
+
+.features { grid-area: list; list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; align-content: center; }
+.feature {
+  position: relative;
   border-radius: var(--o-radius-sm);
-  background: var(--primary);
-  color: var(--on-primary);
-  margin-bottom: 14px;
+  transition: background-color 0.3s ease;
 }
-.module__icon .icon { width: 26px; height: 26px; }
-.module h3 { margin-bottom: 8px; }
-.module p { color: var(--text-muted); }
+.feature.is-active { background: var(--sc-row); }
+.feature__head { margin: 0; font-size: inherit; color: inherit; }
+.feature__btn {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 14px;
+  align-items: center;
+  width: 100%;
+  min-height: var(--o-tap);
+  padding: 14px 16px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.feature__icon { grid-row: span 2; width: 28px; height: 28px; color: var(--sc-accent); }
+.feature__name { font-size: var(--o-h3); font-weight: 700; line-height: 1.2; }
+.feature__short { font-size: var(--o-small); color: var(--sc-muted); }
+.feature:not(.is-active) .feature__btn:hover .feature__name { text-decoration: underline; text-underline-offset: 0.15em; }
+.feature.is-active .feature__short { display: none; }
+.feature.is-active .feature__icon { grid-row: auto; }
+
+/* Rozwijanie opisu: wysokość z 0fr do 1fr (bez mierzenia w JS); zwinięty opis jest ukryty także dla czytników. */
+.feature__body {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows 0.35s ease, visibility 0s linear 0.35s;
+}
+.feature.is-active .feature__body { grid-template-rows: 1fr; visibility: visible; transition-delay: 0s; }
+.feature__inner { overflow: hidden; }
+.feature__inner p { padding: 0 16px 18px 58px; color: var(--sc-muted); max-width: 34em; }
+
+.feature__progress {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 0;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--sc-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  opacity: 0;
+}
+.showcase.is-auto .feature.is-active .feature__progress {
+  opacity: 1;
+  animation: showcase-fill var(--sc-cycle) linear infinite;
+}
+.showcase.is-held .feature__progress { animation-play-state: paused; }
+@keyframes showcase-fill { to { transform: scaleX(1); } }
+
+/* Telefon na scenie: zrzuty jeden na drugim, aktywny wjeżdża lekko z dołu. */
+.showcase__stage {
+  grid-area: stage;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+}
+.showcase__mark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 150%;
+  max-width: 420px;
+  transform: translate(-50%, -48%);
+  fill: var(--primary);
+}
+.showcase__whose {
+  position: relative;
+  padding: 2px 14px;
+  border-radius: 999px;
+  background: var(--sc-row);
+  font-size: var(--o-small);
+  font-weight: 700;
+}
+.showcase__phone {
+  position: relative;
+  width: 210px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--on-primary) 14%, transparent),
+    0 24px 48px -16px color-mix(in srgb, var(--text) 80%, transparent);
+  touch-action: pan-y;
+}
+.showcase__shot { transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.showcase__shot:not(.is-active) {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  width: calc(100% - 14px);
+  opacity: 0;
+  transform: translateY(14px) scale(0.985);
+}
+.showcase__pause {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid color-mix(in srgb, var(--on-primary) 35%, transparent);
+  border-radius: 999px;
+  background: var(--sc-bg);
+  color: var(--sc-text);
+  font: inherit;
+  font-size: var(--o-small);
+  font-weight: 700;
+  cursor: pointer;
+}
+.showcase__pause:hover { background: var(--sc-row); }
+.showcase__pause[hidden],
+.showcase__pause [hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .feature, .feature__body, .showcase__shot { transition: none; }
+}
 
 /* Zrzuty z prototypu */
 .gallery__title { margin-top: 56px; font-size: var(--o-h3-big); }
@@ -430,9 +554,8 @@ a { color: var(--primary); text-underline-offset: 0.15em; }
   .top__nav { gap: 0 22px; }
   .top__nav a:not([href="#cennik"]) { display: inline-flex; }
   .extras, .rules, .guards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .modules { gap: 56px; margin-top: 48px; }
-  .module { grid-template-columns: minmax(0, 1fr) 200px; gap: 40px; padding: 0; background: none; align-items: center; }
-  .module__phone { width: 100%; }
+  .showcase { grid-template-areas: "list stage"; grid-template-columns: minmax(0, 1fr) 230px; gap: 32px; padding: 40px 28px; margin-top: 40px; }
+  .showcase__phone { width: 100%; }
   .gallery { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
   .remote .remote__shots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .remote__shots li:last-child { grid-column: auto; width: auto; }
@@ -447,8 +570,8 @@ a { color: var(--primary); text-underline-offset: 0.15em; }
   .example { display: flex; align-items: center; gap: 24px; max-width: none; }
   .example .notice { width: 420px; }
   .plans { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .modules { max-width: 860px; }
-  .module { grid-template-columns: minmax(0, 1fr) 190px; gap: 64px; }
+  .showcase { grid-template-columns: minmax(0, 1fr) 300px; column-gap: 72px; padding: 56px 64px 56px 40px; }
+  .showcase__stage { padding-inline: 20px; }
   .remote { gap: 48px; }
   .remote .remote__shots { width: 100%; max-width: 820px; margin-inline: auto; gap: 40px; }
   .guards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
