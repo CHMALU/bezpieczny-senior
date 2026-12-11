@@ -37,8 +37,12 @@ test('telefon Anny: obok seniora, powiadomienia z kroków SMS bez treści i nume
   const heads = anna(page).locator('[data-heads]');
   await expect(heads).toContainText(NOTICE_TITLE.sms());
   await expect(heads).toContainText(NOTICE_TEXT.sms(LABEL));
-  await expect(anna(page).locator('.week__list')).toContainText('48 sprawdzonych wiadomości');
-  await expect(anna(page).locator('.week__list')).toContainText('3 zatrzymane oszustwa');
+  await expect(anna(page).locator('.week')).toContainText('48 sprawdzonych wiadomości');
+  await expect(anna(page).locator('.week')).toContainText('3 zatrzymane oszustwa');
+  // Kropka za każdą sprawdzoną wiadomość, zatrzymane oszustwa czerwone (na końcu).
+  await expect(anna(page).locator('.week__dots .week__dot')).toHaveCount(48);
+  await expect(anna(page).locator('.week__dots .week__dot--stopped')).toHaveCount(3);
+  await expect(anna(page).locator('.shield-state')).toContainText(FAMILY_COPY.shieldStopped);
   // W demo powiadomienie u góry zostaje do następnego kroku seniorki (puenta kroku nie znika po kilku sekundach).
   await stepButton(page, 'inbox').click();
   await expect(heads.locator('button')).toHaveCount(0);
@@ -78,9 +82,9 @@ test('telefon Anny samodzielnie: „Zdalna pomoc” wysyła prośbę, „Zadzwo�
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('rodzina/');
-  // Rozmiary zwykłej aplikacji: przyciski w jednym wierszu, po 48 px.
+  // Rozmiary zwykłej aplikacji: przyciski w jednym wierszu, po 56 px (średni przycisk Material 3).
   for (const name of [FAMILY_COPY.btnCallMama, FAMILY_COPY.btnRemote]) {
-    expect((await page.getByRole('button', { name }).boundingBox()).height).toBe(48);
+    expect((await page.getByRole('button', { name }).boundingBox()).height).toBe(56);
   }
   await page.getByRole('button', { name: FAMILY_COPY.btnRemote }).click();
   await expect(page.getByText(FAMILY_COPY.remoteSent)).toBeVisible();
