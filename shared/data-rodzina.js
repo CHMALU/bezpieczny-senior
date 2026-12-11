@@ -23,8 +23,11 @@ export function plural(n, [one, few, many]) {
 export const FAMILY_COPY = {
   title: 'Telefon Anny',
   appName: 'Bezpieczny Senior',
-  // Jedna linia stanu Tarczy pod imieniem mamy.
-  protected: 'Tarcza działa, sprawdzone przed chwilą',
+  // Stan Tarczy pod imieniem mamy: te same słowa co na ekranie aplikacji mamy („Telefon jest chroniony”), pod nimi
+  // linia stanu; po zatrzymanym oszustwie (powiadomienie o SMS-ie, linku albo zgłoszeniu) mówi o nim, jak u mamy.
+  shieldTitle: 'Telefon jest chroniony',
+  protected: 'Sprawdzone przed chwilą',
+  shieldStopped: 'Dziś zatrzymano 1 oszustwo',
   btnCallMama: 'Zadzwoń',
   btnRemote: 'Zdalna pomoc',
   btnRemoteSent: 'Prośba wysłana',
@@ -32,13 +35,16 @@ export const FAMILY_COPY = {
   remoteSent: 'Czekam na zgodę mamy…',
   remoteHint: 'Połączymy się, gdy mama zgodzi się na swoim telefonie.',
   weekTitle: 'Ten tydzień',
-  // Formy do plural(): „47 sprawdzonych wiadomości”, „2 zatrzymane oszustwa”, „6 pytań do Pomocnika”.
+  // Formy do plural(): „47 sprawdzonych wiadomości”, „2 zatrzymane oszustwa”, „6 pytań do Pomocnika”. Pod liczbą
+  // sprawdzonych wiadomości kropka za każdą (zatrzymane oszustwa na czerwono, na końcu).
   weekChecked: ['sprawdzona wiadomość', 'sprawdzone wiadomości', 'sprawdzonych wiadomości'],
   weekStopped: ['zatrzymane oszustwo', 'zatrzymane oszustwa', 'zatrzymanych oszustw'],
   weekHelper: ['pytanie do Pomocnika', 'pytania do Pomocnika', 'pytań do Pomocnika'],
   noticesTitle: 'Powiadomienia',
   noticesToday: 'Dziś',
-  noticesEmpty: 'Brak nowych powiadomień. Damy znać, gdy coś się wydarzy.',
+  // Pusty stan listy (wiersz w karcie „Dziś”): spokój, nie brak treści; opis mówi, co tu się pojawi.
+  noticesEmptyTitle: 'Nic podejrzanego',
+  noticesEmpty: 'Damy znać od razu, gdy Tarcza coś zatrzyma albo mama o coś zapyta.',
   privacy: 'Nie widzisz treści wiadomości mamy, tylko rodzaj zdarzenia.',
   justNow: 'teraz',
   // Połączenie: mama dzwoni (po „Zadzwoń do Anny” u seniorki) albo Anna dzwoni do mamy. Nazwa na ekranie zawsze

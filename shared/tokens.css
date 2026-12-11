@@ -24,6 +24,9 @@
   --avatar-violet: #5B3F8C;
   --avatar-rose: #9A2F5C;
   --avatar-brown: #8A4A14;
+  /* Telefon Anny, „Ten tydzień”: kropka za każdą sprawdzoną wiadomość (grafika, 3,7:1 na bieli). Jaśniejsza niż
+     --danger (zatrzymane oszustwo), żeby czerwone kropki odróżniały się także przy daltonizmie (ΔE 16 przy deuteranopii). */
+  --week-dot: #2E9488;
 
   /* Pulpit: zrzut ekranu telefonu (One UI, ciemne niebo); tło poza zrzutem, białe podpisy i zegar z cieniem. */
   --wallpaper: #000000;

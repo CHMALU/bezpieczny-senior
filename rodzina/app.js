@@ -34,6 +34,9 @@ const OWN_ICONS = {
   question: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.5"/>'
     + '<path d="M12 16.6h.01" stroke-width="2.6"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  // Prywatność („Nie widzisz treści…”): przekreślone oko.
+  hidden: '<path d="M2.75 12S6.25 5.75 12 5.75 21.25 12 21.25 12 17.75 18.25 12 18.25 2.75 12 2.75 12z"/>'
+    + '<circle cx="12" cy="12" r="2.75"/><path d="M4.5 4.5l15 15"/>',
 };
 const ownIcon = (name) => '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
   + `stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${OWN_ICONS[name]}</svg>`;
@@ -64,29 +67,54 @@ const REMOTE_NOTE = {
     + `${R.declinedHint}</span></p>`,
 };
 
-// Wiersz listy powiadomień: ikona rodzaju, tytuł, opis, godzina. Najnowszy ma tło „nowe”.
+// Wiersz listy powiadomień: ikona rodzaju, tytuł, opis, pod nimi godzina (tytuł mieści się w jednym wierszu także
+// przy większym piśmie). Najnowszy ma tło „nowe”.
 const renderNotice = (n, i) => `<li class="notice notice--${n.kind}${i === 0 ? ' notice--new' : ''}" `
   + `data-notice="${n.kind}"><span class="notice__icon">${NOTICE_ICON[n.kind]}</span>`
   + `<span class="notice__body"><span class="notice__title">${n.title}</span>`
-  + `<span class="notice__text">${n.text}</span></span><time class="notice__time">${timeOf(n)}</time></li>`;
+  + `<span class="notice__text">${n.text}</span><time class="notice__time">${timeOf(n)}</time></span></li>`;
+
+// Pusty stan: ten sam wiersz w tej samej karcie „Dziś” co powiadomienie (pierwsze powiadomienie zajmuje jego miejsce),
+// z ✓ zamiast znaku zdarzenia.
+const EMPTY_NOTICE = `<div class="notice notice--calm"><span class="notice__icon">${icon('check')}</span>`
+  + `<span class="notice__body"><span class="notice__title">${T.noticesEmptyTitle}</span>`
+  + `<span class="notice__text">${T.noticesEmpty}</span></span></div>`;
+
+// Oszustwo zatrzymane dziś: powiadomienie o SMS-ie, linku albo zgłoszeniu (jak „Dziś zatrzymano 1 oszustwo.” u mamy).
+const SCAM_KINDS = new Set(['sms', 'link', 'reported']);
+
+// Ten tydzień: liczba sprawdzonych wiadomości, pod nią kropka za każdą (wykres jednostkowy, bez wymyślonego rozkładu
+// na dni): zwykłe morskie, zatrzymane oszustwa czerwone na końcu, więc nowe oszustwo dochodzi jako ostatnia kropka.
+// Kropki są ozdobą dla oka (liczby niesie tekst), legenda pod nimi ma tę samą czerwoną kropkę.
+function renderWeek(week) {
+  const stopped = Math.min(week.stopped, week.checked);
+  const dots = '<span class="week__dot"></span>'.repeat(week.checked - stopped)
+    + '<span class="week__dot week__dot--stopped"></span>'.repeat(stopped);
+  const count = (value, forms) => `<span><strong>${value}</strong> ${plural(value, forms)}</span>`;
+  return `<div class="week__card">
+      <p class="week__total">${count(week.checked, T.weekChecked)}</p>
+      <div class="week__dots" aria-hidden="true">${dots}</div>
+      <p class="week__stopped"><span class="week__dot week__dot--stopped" aria-hidden="true"></span>`
+    + `${count(week.stopped, T.weekStopped)}</p>
+      <p class="week__helper">${icon('help')}${count(week.helper, T.weekHelper)}</p>
+    </div>`;
+}
 
 function renderHome(s) {
   const asking = s.remote === 'asking';
   const notices = s.notices.length
-    ? `<div class="notices__card"><p class="notices__day">${T.noticesToday}</p>`
-      + `<ul class="notices__list">${s.notices.map(renderNotice).join('')}</ul></div>`
-    : `<p class="notices__empty">${T.noticesEmpty}</p>`;
-  const stat = (value, forms) => `<li><strong>${value}</strong> ${plural(value, forms)}</li>`;
+    ? `<ul class="notices__list">${s.notices.map(renderNotice).join('')}</ul>` : EMPTY_NOTICE;
+  const stoppedToday = s.notices.some((n) => SCAM_KINDS.has(n.kind));
   return `<section data-screen="family-home" class="screen home">
   <header class="appbar">${shieldMark()}<span class="appbar__name">${T.appName}</span></header>
   <section class="mama" aria-labelledby="mama-name">
     <div class="mama__head">
       <span class="avatar" aria-hidden="true">${MAMA.initial}</span>
-      <div>
-        <h1 class="mama__name" id="mama-name">${MAMA.name}</h1>
-        <p class="mama__status">${T.protected}</p>
-      </div>
+      <h1 class="mama__name" id="mama-name">${MAMA.name}</h1>
     </div>
+    <p class="shield-state">${shieldMark()}<span class="shield-state__text">`
+    + `<strong class="shield-state__title">${T.shieldTitle}</strong>`
+    + `<span class="shield-state__sub">${stoppedToday ? T.shieldStopped : T.protected}</span></span></p>
     <div class="mama__actions">
       <button type="button" class="btn" data-action="call-mama">${icon('phone')}<span>${T.btnCallMama}</span></button>
       <button type="button" class="btn btn--tonal" data-action="remote-help"${asking ? ' aria-disabled="true"' : ''}>`
@@ -95,14 +123,14 @@ function renderHome(s) {
     ${REMOTE_NOTE[s.remote] ?? ''}
   </section>
   <section class="notices" aria-labelledby="notices-title">
-    <h2 id="notices-title">${T.noticesTitle}</h2>
-    ${notices}
-    <p class="notices__privacy">${T.privacy}</p>
+    <div class="notices__head"><h2 id="notices-title">${T.noticesTitle}</h2>`
+    + `<span class="notices__day">${T.noticesToday}</span></div>
+    <div class="notices__card">${notices}</div>
+    <p class="notices__privacy">${ownIcon('hidden')}<span>${T.privacy}</span></p>
   </section>
   <section class="week" aria-labelledby="week-title">
     <h2 id="week-title">${T.weekTitle}</h2>
-    <ul class="week__list">${stat(s.week.checked, T.weekChecked)}${stat(s.week.stopped, T.weekStopped)}`
-    + `${stat(s.week.helper, T.weekHelper)}</ul>
+    ${renderWeek(s.week)}
   </section>
   ${demo ? '' : `<p class="footer">${COPY.footer}</p>`}
 </section>`;
